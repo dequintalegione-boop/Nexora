@@ -57,6 +57,10 @@ export interface PomodoroSettings {
   longBreakMinutes: number
   cyclesBeforeLongBreak: number
   autoStartNext: boolean
+  /** Play a short chime when a Pomodoro phase ends (app open). Default true. */
+  soundEnabled?: boolean
+  /** Show a browser notification when a Pomodoro phase ends (if permission granted). Default true. */
+  notifyOnPhaseEnd?: boolean
 }
 
 export interface ActivePomodoroState {
@@ -281,6 +285,17 @@ export interface ActiveTimer {
   pomodoro?: ActivePomodoroState
 }
 
+/** Named dashboard layout preset (PRODUCT_SPECIFICATION §3.2). */
+export interface DashboardLayout {
+  id: string
+  name: string
+  widgetOrder: string[]
+  hiddenWidgets: string[]
+  /** Optional per-widget grid span hints, e.g. { week: "md:col-span-2" }. */
+  widgetSpans?: Record<string, string>
+  updatedAt?: string
+}
+
 export interface Settings {
   /** Legacy rename map; still applied when taskStatuses is absent. */
   taskStatusLabels?: Partial<Record<string, string>>
@@ -304,6 +319,12 @@ export interface Settings {
   weekStartsOn: 0 | 1
   widgetOrder: string[]
   hiddenWidgets: string[]
+  /** Live per-widget grid span classes, e.g. { week: "md:col-span-2" }. */
+  widgetSpans?: Record<string, string>
+  /** Saved dashboard layout presets. Active arrangement is always widgetOrder/hiddenWidgets. */
+  dashboardLayouts?: DashboardLayout[]
+  /** Currently applied layout id (or undefined for ad-hoc arrangement). */
+  activeLayoutId?: string
 }
 
 export interface Persisted {
