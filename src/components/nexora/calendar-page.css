@@ -1,11 +1,11 @@
 :root {
-  --nexora-calendar-bg: #202020;
+  --nexora-calendar-bg: #0a0f0d;
   --nexora-calendar-panel: #222426;
   --nexora-calendar-line: rgba(255, 255, 255, .09);
   --nexora-calendar-line-strong: rgba(255, 255, 255, .15);
   --nexora-calendar-muted: rgba(226, 232, 240, .48);
   --nexora-calendar-today: rgba(43, 74, 91, .2);
-  --nexora-calendar-accent: #38a8ef;
+  --nexora-calendar-accent: var(--color-accent);
 }
 
 .nexora-calendar-page {
@@ -71,8 +71,8 @@
 
 .nexora-calendar-control:focus,
 .nexora-calendar-search:focus {
-  border-color: rgba(56, 168, 239, .65);
-  box-shadow: 0 0 0 2px rgba(56, 168, 239, .1);
+  border-color: color-mix(in srgb, var(--color-accent) 65%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
 .nexora-calendar-search {
@@ -89,9 +89,9 @@
   align-items: center;
   justify-content: center;
   gap: .35rem;
-  border: 1px solid rgba(56, 168, 239, .32);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 32%, transparent);
   border-radius: 5px;
-  background: rgba(56, 168, 239, .12);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
   color: #8bcfff;
   padding: .25rem .65rem;
   font-size: .7rem;
@@ -100,8 +100,8 @@
 }
 
 .nexora-calendar-new:hover:not(:disabled) {
-  background: rgba(56, 168, 239, .2);
-  border-color: rgba(56, 168, 239, .55);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
 }
 
 .nexora-calendar-new:disabled {
@@ -173,8 +173,8 @@
 }
 
 .nexora-calendar-view-button[aria-pressed="true"] {
-  border-color: rgba(56, 168, 239, .2);
-  background: rgba(56, 168, 239, .15);
+  border-color: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 15%, transparent);
   color: #91d0ff;
 }
 
@@ -240,7 +240,7 @@
   top: 0;
   left: 0;
   z-index: 12;
-  background: #202020;
+  background: #0a0f0d;
   box-shadow: 1px 0 var(--nexora-calendar-line-strong);
 }
 
@@ -248,7 +248,7 @@
   position: sticky;
   left: 0;
   z-index: 9;
-  background: #202020;
+  background: #0a0f0d;
   box-shadow: 1px 0 var(--nexora-calendar-line-strong);
 }
 
@@ -260,14 +260,14 @@
   position: sticky;
   top: 0;
   z-index: 8;
-  background: #202020;
+  background: #0a0f0d;
 }
 
 .nexora-calendar-day-title {
   position: sticky;
   top: 0;
   z-index: 8;
-  background: #202020;
+  background: #0a0f0d;
 }
 
 .nexora-calendar-day-header button {
@@ -295,7 +295,7 @@
 
 .nexora-calendar-all-day-label,
 .nexora-calendar-all-day {
-  background: #202020;
+  background: #0a0f0d;
   border-color: var(--nexora-calendar-line);
 }
 
@@ -316,7 +316,7 @@
 }
 
 .nexora-calendar-grid-column {
-  background: #202020;
+  background: #0a0f0d;
 }
 
 .nexora-calendar-today-column {
@@ -343,7 +343,7 @@
 }
 
 .nexora-calendar-drop-target {
-  background: rgba(56, 168, 239, .13) !important;
+  background: color-mix(in srgb, var(--color-accent) 13%, transparent) !important;
   box-shadow: inset 0 0 0 1px rgba(90, 190, 255, .72);
 }
 
@@ -358,7 +358,7 @@
 
 .nexora-calendar-selection span {
   padding: .2rem .35rem;
-  color: #a8dafa;
+  color: var(--color-accent-hover);
   font-size: .63rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -549,7 +549,7 @@
 
 
 .nexora-calendar-agenda {
-  background: #202020;
+  background: #0a0f0d;
 }
 
 .nexora-calendar-agenda-day {
@@ -559,7 +559,7 @@
 }
 
 .nexora-calendar-agenda-today {
-  background: linear-gradient(90deg, rgba(56, 168, 239, .075), transparent 70%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 8%, transparent), transparent 70%);
   box-shadow: inset 2px 0 var(--nexora-calendar-accent);
 }
 
@@ -616,8 +616,8 @@
 }
 
 .nexora-calendar-agenda-actions button:hover:not(:disabled) {
-  border-color: rgba(56, 168, 239, .32);
-  background: rgba(56, 168, 239, .1);
+  border-color: color-mix(in srgb, var(--color-accent) 32%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
   color: #a4d8ff;
 }
 
@@ -681,8 +681,8 @@
 
 .nexora-calendar-mini-toggle:hover,
 .nexora-calendar-mini-toggle[aria-expanded="true"] {
-  border-color: rgba(56, 168, 239, .32);
-  background: rgba(56, 168, 239, .1);
+  border-color: color-mix(in srgb, var(--color-accent) 32%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
   color: #a4d8ff;
 }
 
@@ -743,8 +743,8 @@
 }
 
 .nexora-calendar-mini-header .nexora-calendar-mini-today {
-  border-color: rgba(56, 168, 239, .24);
-  background: rgba(56, 168, 239, .1);
+  border-color: color-mix(in srgb, var(--color-accent) 24%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
   color: #9bd5ff;
   padding: .15rem .4rem;
   font-size: .62rem;
@@ -806,8 +806,8 @@
 }
 
 .nexora-calendar-mini-day-selected {
-  border-color: rgba(56, 168, 239, .58);
-  background: rgba(56, 168, 239, .13);
+  border-color: color-mix(in srgb, var(--color-accent) 58%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 13%, transparent);
   color: #d3edff;
 }
 
@@ -975,8 +975,8 @@
 }
 
 .nexora-calendar-zoom button:hover:not(:disabled) {
-  border-color: rgba(56, 168, 239, .48);
-  background: rgba(56, 168, 239, .1);
+  border-color: color-mix(in srgb, var(--color-accent) 48%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
   color: #a4d8ff;
 }
 
@@ -994,7 +994,7 @@
 
 .nexora-calendar-card {
   border-radius: 4px;
-  background: #202020;
+  background: #0a0f0d;
 }
 
 .nexora-calendar-card .nexora-calendar-scroll {
@@ -1003,7 +1003,7 @@
 
 .nexora-calendar-header-corner {
   min-height: 2.35rem;
-  background: #202020;
+  background: #0a0f0d;
 }
 
 .nexora-calendar-day-header button {
@@ -1044,12 +1044,12 @@
 }
 
 .nexora-calendar-grid-column {
-  background: #202020;
+  background: #0a0f0d;
 }
 
 .nexora-calendar-today-column {
   background: #242c30;
-  box-shadow: inset 1px 0 rgba(56, 168, 239, .72), inset -1px 0 rgba(56, 168, 239, .72);
+  box-shadow: inset 1px 0 color-mix(in srgb, var(--color-accent) 72%, transparent), inset -1px 0 color-mix(in srgb, var(--color-accent) 72%, transparent);
 }
 
 .nexora-calendar-slot-hour {
@@ -1091,11 +1091,11 @@
 @supports (background: color-mix(in srgb, white 10%, black)) {
   .nexora-calendar-event,
   .nexora-calendar-event-chip {
-    background: color-mix(in srgb, currentColor 7%, #202020);
+    background: color-mix(in srgb, currentColor 7%, #0a0f0d);
   }
 
   .nexora-calendar-time-entry {
-    background: color-mix(in srgb, #2dd4bf 8%, #202020);
+    background: color-mix(in srgb, #2dd4bf 8%, #0a0f0d);
   }
 }
 
@@ -1163,8 +1163,8 @@
 
 .nexora-calendar-fit-button:hover,
 .nexora-calendar-fit-button[aria-pressed="true"] {
-  border-color: rgba(56, 168, 239, .38);
-  background: rgba(56, 168, 239, .12);
+  border-color: color-mix(in srgb, var(--color-accent) 38%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
   color: #a4d8ff;
 }
 
@@ -1209,3 +1209,913 @@
     margin-left: 0;
   }
 }
+
+
+/* ==========================================================================
+   TaskNotes-style planner theme: flat dark surface, ghost toolbar, link day
+   headers, outlined event blocks and a floating quick-create form.
+   Kept last so it wins over the earlier layers.
+   ========================================================================== */
+.nexora-calendar-page {
+  --nc-bg: #0a0f0d;
+  --nc-line: rgba(255, 255, 255, .06);
+  --nc-line-hour: rgba(255, 255, 255, .11);
+  --nc-text: var(--color-text);
+  --nc-muted: var(--color-text-muted);
+  --nc-link: var(--color-accent);
+  --nc-today-bg: color-mix(in srgb, var(--color-accent) 7%, #0a0f0d);
+  --nc-today-line: color-mix(in srgb, var(--color-accent) 38%, transparent);
+  --nc-header-h: 2.35rem;
+  color: var(--nc-text);
+  font-size: .8rem;
+}
+
+/* --- toolbar ------------------------------------------------------------ */
+.nexora-calendar-page .nexora-calendar-toolbar {
+  position: relative;
+  z-index: 61;
+  min-height: 2rem;
+  justify-content: space-between;
+  padding: 0 .1rem;
+}
+
+.nexora-calendar-page .nexora-calendar-toolbar-title {
+  gap: .45rem;
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.nexora-calendar-page .nexora-calendar-count {
+  color: var(--nc-muted);
+  font-size: .68rem;
+  font-weight: 400;
+}
+
+.nexora-calendar-page .nexora-calendar-toolbar-actions {
+  gap: .1rem;
+  flex-wrap: nowrap;
+}
+
+.nexora-calendar-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.nexora-calendar-tool {
+  position: relative;
+  display: inline-flex;
+  min-height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--nc-muted);
+  padding: .2rem .5rem;
+  font-size: .72rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.nexora-calendar-tool:hover:not(:disabled),
+.nexora-calendar-tool[aria-expanded="true"] {
+  background: rgba(255, 255, 255, .07);
+  color: rgba(248, 250, 252, .95);
+}
+
+.nexora-calendar-tool:focus-visible {
+  outline: 2px solid rgba(125, 211, 252, .85);
+  outline-offset: 1px;
+}
+
+.nexora-calendar-tool:disabled {
+  cursor: not-allowed;
+  opacity: .4;
+}
+
+.nexora-calendar-tool-dot {
+  width: .35rem;
+  height: .35rem;
+  border-radius: 999px;
+  background: var(--nc-link);
+}
+
+.nexora-calendar-tool.nexora-calendar-new {
+  border: 0;
+  background: transparent;
+  color: var(--nc-muted);
+  font-weight: 400;
+}
+
+.nexora-calendar-tool.nexora-calendar-new:hover:not(:disabled) {
+  background: rgba(255, 255, 255, .07);
+  color: rgba(248, 250, 252, .95);
+}
+
+.nexora-calendar-page .nexora-calendar-search {
+  width: min(11rem, 28vw);
+  min-height: 1.75rem;
+  border-color: rgba(255, 255, 255, .14);
+  background: #1a1a1a;
+}
+
+.nexora-calendar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: transparent;
+}
+
+.nexora-calendar-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 70;
+  display: flex;
+  width: 17rem;
+  max-width: calc(100vw - 1.5rem);
+  flex-direction: column;
+  gap: .15rem;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 8px;
+  background: #272727;
+  padding: .4rem;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .5);
+}
+
+.nexora-calendar-menu-wide {
+  width: 19.5rem;
+}
+
+.nexora-calendar-menu-row,
+.nexora-calendar-menu-check {
+  display: flex;
+  min-height: 1.9rem;
+  align-items: center;
+  gap: .6rem;
+  border-radius: 4px;
+  padding: .15rem .4rem;
+  color: rgba(226, 232, 240, .82);
+  font-size: .72rem;
+}
+
+.nexora-calendar-menu-row {
+  justify-content: space-between;
+}
+
+.nexora-calendar-menu-check {
+  cursor: pointer;
+}
+
+.nexora-calendar-menu-check:hover {
+  background: rgba(255, 255, 255, .05);
+}
+
+.nexora-calendar-menu-check input {
+  width: .85rem;
+  height: .85rem;
+  accent-color: var(--nexora-calendar-accent);
+}
+
+.nexora-calendar-menu .nexora-calendar-control {
+  min-width: 7.5rem;
+  max-width: 10rem;
+}
+
+.nexora-calendar-menu-sep {
+  height: 1px;
+  margin: .2rem 0;
+  background: var(--nc-line);
+}
+
+.nexora-calendar-menu-reset {
+  margin-top: .2rem;
+  border-radius: 4px;
+  padding: .35rem .5rem;
+  color: var(--nc-muted);
+  font-size: .7rem;
+  text-align: left;
+}
+
+.nexora-calendar-menu-reset:hover {
+  background: rgba(255, 255, 255, .06);
+  color: rgba(248, 250, 252, .95);
+}
+
+/* --- navigation row ------------------------------------------------------ */
+.nexora-calendar-page .nexora-calendar-period-bar {
+  min-height: 2.1rem;
+  border-bottom: 0;
+  padding-bottom: .2rem;
+}
+
+.nexora-calendar-page .nexora-calendar-navigation {
+  gap: .1rem;
+}
+
+.nexora-calendar-page .nexora-calendar-icon-button,
+.nexora-calendar-page .nexora-calendar-today {
+  color: var(--nc-muted);
+}
+
+.nexora-calendar-page .nexora-calendar-today {
+  font-size: .72rem;
+  padding-inline: .6rem;
+}
+
+.nexora-calendar-page .nexora-calendar-period-title {
+  color: rgba(226, 232, 240, .82);
+  font-size: .98rem;
+  font-weight: 400;
+  text-transform: none;
+}
+
+.nexora-calendar-page .nexora-calendar-view-switch {
+  gap: .05rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.nexora-calendar-page .nexora-calendar-view-button {
+  min-width: 1.75rem;
+  padding-inline: .45rem;
+  color: var(--nc-muted);
+  font-size: .72rem;
+  font-weight: 500;
+}
+
+.nexora-calendar-page .nexora-calendar-view-button[aria-pressed="true"] {
+  border-color: transparent;
+  background: rgba(255, 255, 255, .1);
+  color: #fff;
+}
+
+/* --- surface ------------------------------------------------------------- */
+.nexora-calendar-page .nexora-calendar-card {
+  border: 0;
+  border-top: 1px solid var(--nc-line-hour);
+  border-radius: 0;
+  background: var(--nc-bg);
+  box-shadow: none;
+}
+
+.nexora-calendar-page .nexora-calendar-card .nexora-calendar-scroll {
+  min-height: 24rem;
+  max-height: calc(100dvh - 10.5rem);
+}
+
+/* --- day header ----------------------------------------------------------- */
+.nexora-calendar-page .nexora-calendar-day-header {
+  height: var(--nc-header-h);
+  border-bottom: 1px solid var(--nc-line-hour);
+  background: var(--nc-bg);
+}
+
+.nexora-calendar-page .nexora-calendar-day-header > * {
+  min-width: 0;
+}
+
+.nexora-calendar-page .nexora-calendar-day-link {
+  display: flex;
+  height: 100%;
+  min-height: var(--nc-header-h);
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid var(--nc-line);
+  background: transparent;
+  color: var(--nc-link);
+  font-size: .75rem;
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  text-underline-offset: .2rem;
+  cursor: pointer;
+}
+
+.nexora-calendar-page .nexora-calendar-day-link:hover {
+  background: rgba(255, 255, 255, .04);
+}
+
+.nexora-calendar-page .nexora-calendar-day-header .nexora-calendar-today-header {
+  background: var(--nc-today-bg);
+  color: var(--color-accent-hover);
+  box-shadow: inset 1px 0 var(--nc-today-line), inset -1px 0 var(--nc-today-line);
+}
+
+.nexora-calendar-page .nexora-calendar-day-title {
+  height: var(--nc-header-h);
+  border-bottom: 1px solid var(--nc-line-hour);
+  background: var(--nc-bg);
+  color: var(--nc-link);
+  font-size: .78rem;
+  font-weight: 400;
+}
+
+/* --- all-day strip --------------------------------------------------------- */
+.nexora-calendar-page .nexora-calendar-all-day-row {
+  position: sticky;
+  top: var(--nc-header-h);
+  z-index: 7;
+  background: var(--nc-bg);
+}
+
+.nexora-calendar-page .nexora-calendar-all-day-label {
+  min-height: 2.6rem;
+  align-items: center;
+  border-color: var(--nc-line);
+  border-bottom: 2px solid rgba(255, 255, 255, .22);
+  color: rgba(226, 232, 240, .75);
+  font-size: .72rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.nexora-calendar-page .nexora-calendar-all-day {
+  min-height: 2.6rem;
+  border-color: var(--nc-line);
+  border-bottom: 2px solid rgba(255, 255, 255, .22);
+  background: var(--nc-bg);
+  cursor: cell;
+}
+
+.nexora-calendar-page .nexora-calendar-all-day.nexora-calendar-today-column {
+  background: var(--nc-today-bg);
+}
+
+/* --- grid ------------------------------------------------------------------ */
+.nexora-calendar-page .nexora-calendar-grid-column {
+  border-color: var(--nc-line);
+  background: var(--nc-bg);
+}
+
+.nexora-calendar-page .nexora-calendar-today-column {
+  background: var(--nc-today-bg);
+  box-shadow: inset 1px 0 var(--nc-today-line), inset -1px 0 var(--nc-today-line);
+}
+
+.nexora-calendar-page .nexora-calendar-slot {
+  cursor: cell;
+}
+
+.nexora-calendar-page .nexora-calendar-slot-hour { border-color: var(--nc-line-hour); }
+.nexora-calendar-page .nexora-calendar-slot-half { border-color: rgba(255, 255, 255, .075); }
+.nexora-calendar-page .nexora-calendar-slot-quarter { border-color: rgba(255, 255, 255, .03); }
+
+.nexora-calendar-page .nexora-calendar-slot:hover {
+  background: rgba(255, 255, 255, .035);
+}
+
+.nexora-calendar-page .nexora-calendar-time-gutter {
+  border-color: var(--nc-line-hour);
+  background: var(--nc-bg);
+}
+
+.nexora-calendar-page .nexora-calendar-time-label {
+  color: rgba(226, 232, 240, .62);
+  font-size: .7rem;
+}
+
+.nexora-calendar-page .nexora-calendar-selection {
+  border-radius: 6px;
+  border-color: color-mix(in srgb, var(--color-accent) 90%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+}
+
+/* --- events ---------------------------------------------------------------- */
+.nexora-calendar-page .nexora-calendar-event,
+.nexora-calendar-page .nexora-calendar-time-entry {
+  display: flex;
+  flex-direction: column;
+  gap: .05rem;
+  border-width: 1px;
+  border-radius: 6px;
+  padding: .28rem .45rem;
+  background: color-mix(in srgb, currentColor 6%, var(--nc-bg));
+  box-shadow: none;
+  line-height: 1.25;
+}
+
+.nexora-calendar-page .nexora-calendar-event:hover {
+  background: color-mix(in srgb, currentColor 12%, var(--nc-bg));
+  box-shadow: none;
+  filter: none;
+}
+
+.nexora-calendar-event-time {
+  display: block;
+  font-size: .66rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  opacity: .9;
+}
+
+.nexora-calendar-event-title {
+  display: block;
+  overflow: hidden;
+  font-size: .78rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+.nexora-calendar-page .nexora-calendar-event-chip {
+  border-radius: 5px;
+  padding: .2rem .4rem;
+  font-size: .7rem;
+  font-weight: 600;
+  background: color-mix(in srgb, currentColor 6%, var(--nc-bg));
+  box-shadow: none;
+}
+
+.nexora-calendar-page .nexora-calendar-priority-none {
+  border-color: rgba(255, 255, 255, .78) !important;
+  color: #ededed !important;
+}
+
+.nexora-calendar-page .nexora-calendar-priority-low {
+  border-color: rgba(94, 168, 255, .85) !important;
+  color: #7ab8ff !important;
+}
+
+.nexora-calendar-page .nexora-calendar-priority-medium {
+  border-color: rgba(245, 166, 35, .95) !important;
+  color: #f5a623 !important;
+}
+
+.nexora-calendar-page .nexora-calendar-priority-high {
+  border-color: rgba(255, 138, 31, .95) !important;
+  color: #ff8a1f !important;
+}
+
+.nexora-calendar-page .nexora-calendar-priority-critical {
+  border-color: rgba(238, 45, 61, .98) !important;
+  color: #ee2d3d !important;
+}
+
+.nexora-calendar-page .nexora-calendar-time-entry {
+  border-color: rgba(45, 212, 191, .6);
+  color: #6fd9cb;
+}
+
+.nexora-calendar-more {
+  display: block;
+  padding: 0 .3rem;
+  color: var(--nc-muted);
+  font-size: .66rem;
+}
+
+/* --- month / year / list --------------------------------------------------- */
+.nexora-calendar-page .nexora-calendar-card [data-calendar-drop-day]:not([data-calendar-drop-grid]):not([data-calendar-drop-all-day]) {
+  border-color: var(--nc-line);
+  cursor: cell;
+}
+
+.nexora-calendar-page .nexora-calendar-card section[class*="111518"] {
+  background: var(--nc-bg);
+}
+
+/* --- quick create popover --------------------------------------------------- */
+.nexora-quick-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 79;
+  background: transparent;
+}
+
+.nexora-quick {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  width: 20rem;
+  max-width: calc(100vw - 1rem);
+  flex-direction: column;
+  gap: .6rem;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 10px;
+  background: #272727;
+  padding: .8rem;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .55);
+  animation: nexora-quick-in 120ms ease-out;
+}
+
+@keyframes nexora-quick-in {
+  from { opacity: 0; transform: translateY(4px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.nexora-quick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.nexora-quick-date {
+  display: block;
+  color: var(--nc-muted);
+  font-size: .72rem;
+}
+
+.nexora-quick-date::first-letter {
+  text-transform: uppercase;
+}
+
+.nexora-quick-close {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 4px;
+  color: var(--nc-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.nexora-quick-close:hover {
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+}
+
+.nexora-quick-input {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 6px;
+  background: #1b1b1b;
+  padding: .5rem .6rem;
+  color: rgba(248, 250, 252, .95);
+  font-size: .85rem;
+  outline: none;
+}
+
+.nexora-quick-input:focus {
+  border-color: color-mix(in srgb, var(--color-accent) 80%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 15%, transparent);
+}
+
+.nexora-quick-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  color: var(--nc-muted);
+  font-size: .72rem;
+}
+
+.nexora-quick-time .nexora-calendar-control {
+  min-width: 5.2rem;
+}
+
+.nexora-quick-toggle {
+  margin-left: auto;
+  border-radius: 4px;
+  padding: .2rem .4rem;
+  color: var(--nc-link);
+  font-size: .7rem;
+}
+
+.nexora-quick-toggle:hover {
+  background: rgba(255, 255, 255, .06);
+}
+
+.nexora-quick-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .4rem;
+}
+
+.nexora-quick-actions .nexora-calendar-tool {
+  border: 1px solid rgba(255, 255, 255, .14);
+  padding-inline: .75rem;
+}
+
+.nexora-quick-actions .nexora-calendar-tool.nexora-calendar-new {
+  border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  color: var(--color-accent-hover);
+}
+
+.nexora-quick-actions .nexora-calendar-tool.nexora-calendar-new:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  color: #fff;
+}
+
+/* --- small screens ----------------------------------------------------------- */
+@media (max-width: 640px) {
+  .nexora-calendar-page .nexora-calendar-toolbar {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .nexora-calendar-page .nexora-calendar-toolbar-actions {
+    width: auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nexora-calendar-menu {
+    position: fixed;
+    top: 3.2rem;
+    right: .5rem;
+    left: .5rem;
+    width: auto;
+    max-width: none;
+  }
+
+  .nexora-calendar-page .nexora-calendar-period-title {
+    font-size: .85rem;
+  }
+
+  .nexora-quick {
+    right: .5rem;
+    left: .5rem !important;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexora-quick { animation: none; }
+}
+
+/* --- move / resize affordances ---------------------------------------------- */
+.nexora-calendar-page .nexora-calendar-event:not(:disabled) {
+  cursor: grab;
+}
+
+.nexora-calendar-page .nexora-calendar-event:active {
+  cursor: grabbing;
+}
+
+.nexora-calendar-page .nexora-calendar-resize-handle {
+  height: .6rem !important;
+  opacity: .3;
+  cursor: ns-resize;
+}
+
+.nexora-calendar-page .nexora-calendar-event:hover .nexora-calendar-resize-handle,
+.nexora-calendar-page .nexora-calendar-resize-handle:hover,
+.nexora-calendar-page .nexora-calendar-resize-handle:active {
+  opacity: 1;
+}
+
+.nexora-calendar-page .nexora-calendar-resize-handle:hover {
+  background: rgba(255, 255, 255, .12);
+}
+
+
+/* ==========================================================================
+   Halo skin: the TaskNotes layout above, drawn with Nexora's design system
+   (near-black base, green accent, glass panels, pill segment switch).
+   ========================================================================== */
+.nexora-calendar-page {
+  font-family: var(--font-sans);
+  --nc-glass:
+    linear-gradient(180deg, rgba(255, 255, 255, .055) 0%, rgba(255, 255, 255, .012) 40%),
+    rgba(9, 13, 11, .86);
+}
+
+/* the calendar sits on a glass card like every other Nexora surface */
+.nexora-calendar-page .nexora-calendar-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, .045) 0%, rgba(255, 255, 255, .01) 55%),
+    rgba(10, 15, 13, .66);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 18px 50px rgba(0, 0, 0, .35);
+  overflow: hidden;
+}
+
+.nexora-calendar-page .nexora-calendar-day-header,
+.nexora-calendar-page .nexora-calendar-day-title,
+.nexora-calendar-page .nexora-calendar-all-day-row,
+.nexora-calendar-page .nexora-calendar-all-day,
+.nexora-calendar-page .nexora-calendar-all-day-label,
+.nexora-calendar-page .nexora-calendar-time-gutter,
+.nexora-calendar-page .nexora-calendar-corner,
+.nexora-calendar-page .nexora-calendar-header-corner {
+  background: #0a0f0d;
+}
+
+.nexora-calendar-page .nexora-calendar-grid-column {
+  background: transparent;
+}
+
+.nexora-calendar-page .nexora-calendar-day-link {
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  font-weight: 500;
+}
+
+.nexora-calendar-page .nexora-calendar-day-link:hover {
+  color: var(--color-accent-hover);
+}
+
+.nexora-calendar-page .nexora-calendar-day-header .nexora-calendar-today-header {
+  color: var(--color-accent-hover);
+  background: var(--nc-today-bg);
+}
+
+.nexora-calendar-page .nexora-calendar-today-column,
+.nexora-calendar-page .nexora-calendar-all-day.nexora-calendar-today-column {
+  background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+}
+
+/* view switch = Nexora pill segment (.seg) */
+.nexora-calendar-page .nexora-calendar-view-switch {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, .035);
+}
+
+.nexora-calendar-page .nexora-calendar-view-button {
+  min-width: 1.9rem;
+  min-height: 1.6rem;
+  border: 0;
+  border-radius: 9999px;
+  transition: color .25s var(--ease-apple), background .35s var(--ease-out-expo);
+}
+
+.nexora-calendar-page .nexora-calendar-view-button:hover {
+  color: var(--color-text);
+}
+
+.nexora-calendar-page .nexora-calendar-view-button[aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 28%, transparent) inset;
+}
+
+.nexora-calendar-page .nexora-calendar-today {
+  border: 1px solid var(--color-border);
+  border-radius: 9999px;
+}
+
+.nexora-calendar-page .nexora-calendar-today:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  color: var(--color-accent);
+}
+
+.nexora-calendar-tool {
+  border-radius: 9999px;
+  transition: background .25s var(--ease-apple), color .25s var(--ease-apple);
+}
+
+.nexora-calendar-tool.nexora-calendar-new {
+  color: var(--color-accent);
+}
+
+.nexora-calendar-tool.nexora-calendar-new:hover:not(:disabled) {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+/* menus and the quick form are floating glass panels */
+.nexora-calendar-menu,
+.nexora-quick {
+  border: 1px solid rgba(255, 255, 255, .085);
+  border-radius: var(--radius-md);
+  background: var(--nc-glass);
+  backdrop-filter: blur(36px) saturate(170%);
+  -webkit-backdrop-filter: blur(36px) saturate(170%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .06) inset,
+    0 30px 80px rgba(0, 0, 0, .55),
+    0 0 90px color-mix(in srgb, var(--color-accent) 4%, transparent);
+}
+
+.nexora-quick {
+  border-radius: var(--radius-lg);
+  animation: pop-up .28s var(--ease-out-expo) both;
+  transform-origin: top left;
+}
+
+.nexora-calendar-page .nexora-calendar-search,
+.nexora-quick-input,
+.nexora-calendar-menu .nexora-calendar-control,
+.nexora-quick .nexora-calendar-control {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, .04);
+  color: var(--color-text);
+}
+
+.nexora-quick-input:focus,
+.nexora-calendar-page .nexora-calendar-search:focus {
+  border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.nexora-quick-actions .nexora-calendar-tool {
+  border-radius: 9999px;
+  border-color: var(--color-border);
+}
+
+.nexora-quick-actions .nexora-calendar-tool.nexora-calendar-new {
+  border-color: color-mix(in srgb, var(--color-accent) 38%, transparent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.nexora-quick-actions .nexora-calendar-tool.nexora-calendar-new:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
+  color: #fff;
+}
+
+/* events: soft glow instead of flat fills */
+.nexora-calendar-page .nexora-calendar-event {
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 7%, #0a0f0d);
+  transition: background .25s var(--ease-apple), box-shadow .25s var(--ease-apple);
+}
+
+.nexora-calendar-page .nexora-calendar-event:hover {
+  background: color-mix(in srgb, currentColor 13%, #0a0f0d);
+  box-shadow: 0 0 18px color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.nexora-calendar-page .nexora-calendar-priority-none { border-color: rgba(255, 255, 255, .7) !important; color: #f2f5f4 !important; }
+.nexora-calendar-page .nexora-calendar-priority-low { border-color: rgba(125, 190, 255, .85) !important; color: #86c1ff !important; }
+.nexora-calendar-page .nexora-calendar-priority-medium { border-color: color-mix(in srgb, var(--color-warning) 90%, transparent) !important; color: var(--color-warning) !important; }
+.nexora-calendar-page .nexora-calendar-priority-high { border-color: rgba(255, 159, 67, .92) !important; color: #ff9f43 !important; }
+.nexora-calendar-page .nexora-calendar-priority-critical { border-color: color-mix(in srgb, var(--color-danger) 95%, transparent) !important; color: var(--color-danger) !important; }
+
+.nexora-calendar-page .nexora-calendar-selection {
+  border-color: color-mix(in srgb, var(--color-accent) 85%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+
+.nexora-calendar-page .nexora-calendar-card .nexora-calendar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .12) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexora-quick,
+  .nexora-calendar-tool,
+  .nexora-calendar-page .nexora-calendar-event,
+  .nexora-calendar-page .nexora-calendar-view-button {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* --- context menu (right click on a task) ------------------------------------ */
+.nexora-calendar-ctx {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  width: 14.2rem;
+  flex-direction: column;
+  gap: 1px;
+  padding: .3rem;
+  border: 1px solid rgba(255, 255, 255, .085);
+  border-radius: var(--radius-md);
+  background: var(--nc-glass);
+  backdrop-filter: blur(36px) saturate(170%);
+  -webkit-backdrop-filter: blur(36px) saturate(170%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 30px 80px rgba(0, 0, 0, .55);
+  animation: pop-up .2s var(--ease-out-expo) both;
+  transform-origin: top left;
+}
+
+.nexora-calendar-ctx-title {
+  margin: 0;
+  padding: .35rem .55rem .4rem;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: .68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nexora-calendar-ctx button {
+  border-radius: 8px;
+  padding: .45rem .55rem;
+  color: var(--color-text);
+  font-size: .76rem;
+  text-align: left;
+}
+
+.nexora-calendar-ctx button:hover,
+.nexora-calendar-ctx button:focus-visible {
+  background: rgba(255, 255, 255, .07);
+  outline: none;
+}
+
+.nexora-calendar-ctx button.is-danger {
+  color: var(--color-danger);
+}
+
+.nexora-calendar-ctx button.is-danger:hover {
+  background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexora-calendar-ctx { animation: none; }
+}
+
