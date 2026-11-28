@@ -5,6 +5,7 @@ import {
   getNextPomodoroPhase,
   getPomodoroPhaseDurationMs,
   normalizePomodoroSettings,
+  pomodoroPhaseLabel,
 } from "./pomodoro.ts"
 
 test("normalizes Pomodoro defaults and clamps invalid settings", () => {
@@ -23,6 +24,8 @@ test("normalizes Pomodoro defaults and clamps invalid settings", () => {
       longBreakMinutes: 12,
       cyclesBeforeLongBreak: 12,
       autoStartNext: true,
+      soundEnabled: true,
+      notifyOnPhaseEnd: true,
     },
   )
 })
@@ -58,4 +61,19 @@ test("short breaks return to focus without resetting the cycle count", () => {
     phase: "focus",
     completedFocusCycles: 2,
   })
+})
+
+test("normalizePomodoroSettings includes sound and notify defaults", () => {
+  const defaults = normalizePomodoroSettings(null)
+  assert.equal(defaults.soundEnabled, true)
+  assert.equal(defaults.notifyOnPhaseEnd, true)
+  const custom = normalizePomodoroSettings({ soundEnabled: false, notifyOnPhaseEnd: false })
+  assert.equal(custom.soundEnabled, false)
+  assert.equal(custom.notifyOnPhaseEnd, false)
+})
+
+test("pomodoroPhaseLabel covers all phases", () => {
+  assert.equal(pomodoroPhaseLabel("focus"), "Фокус")
+  assert.equal(pomodoroPhaseLabel("short_break"), "Короткий перерыв")
+  assert.equal(pomodoroPhaseLabel("long_break"), "Длинный перерыв")
 })
