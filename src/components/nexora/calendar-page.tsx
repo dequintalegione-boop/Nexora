@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent } from "react"
 import { format } from "date-fns"
 import { ru } from "date-fns/locale"
-import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Play, Plus } from "lucide-react"
+import { CalendarDays, CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Filter, Play, Plus, RefreshCw, Search, SlidersHorizontal } from "lucide-react"
 import {
   addDays,
   isoDate,
@@ -29,7 +29,6 @@ import { useNexora } from "@/lib/nexora/store"
 import { useUI } from "@/lib/nexora/ui-store"
 import type { Task } from "@/lib/nexora/types"
 import { cn } from "@/lib/cn"
-import { Card } from "./ui"
 import "./calendar-page.css"
 
 /** Calendar views supported by the internal Nexora task calendar. */
@@ -119,7 +118,7 @@ function isTaskOnDay(task: Task, day: string) {
 }
 
 function formatRange(start: number, end: number) {
-  return `${localTimeLabel(start)} – ${localTimeLabel(end)}`
+  return `${localTimeLabel(start)} - ${localTimeLabel(end)}`
 }
 
 function monthName(year: number, month: number) {
@@ -166,6 +165,11 @@ export function CalendarPage() {
   const slotSelectionRef = useRef<SlotSelectionDraft | null>(null)
   const [selectedDuration, setSelectedDuration] = useState(60)
   const [showComposer, setShowComposer] = useState(false)
+  const [quickDay, setQuickDay] = useState(today)
+  const [quickAnchor, setQuickAnchor] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
+  const [panel, setPanel] = useState<"filter" | "properties" | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [ctxMenu, setCtxMenu] = useState<{ task: CalendarTask; x: number; y: number } | null>(null)
   const [showTimeEntries, setShowTimeEntries] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
   const [filterProjectId, setFilterProjectId] = useState("")
@@ -174,6 +178,7 @@ export function CalendarPage() {
   const [filterTag, setFilterTag] = useState("")
   const [touchTaskDrag, setTouchTaskDrag] = useState<TouchTaskDrag | null>(null)
   const touchTaskDragRef = useRef<TouchTaskDrag | null>(null)
+  const dragGrabMinutesRef = useRef(0)
   const draggedTaskRef = useRef<CalendarTask | null>(null)
   const suppressTouchClickRef = useRef(false)
 
@@ -307,6 +312,8 @@ export function CalendarPage() {
   const addTask = useNexora((s) => s.addTask)
   const updateTask = useNexora((s) => s.updateTask)
   const materializeTaskOccurrence = useNexora((s) => s.materializeTaskOccurrence)
+  const removeTask = useNexora((s) => s.removeTask)
+  const skipVirtualTaskOccurrence = useNexora((s) => s.skipVirtualTaskOccurrence)
   const setTaskId = useUI((s) => s.setTaskId)
   const setTaskOccurrence = useUI((s) => s.setTaskOccurrence)
   const priorityLabels = getTaskPriorityLabels(settings)
@@ -652,6 +659,7 @@ export function CalendarPage() {
         onPointerMove={moveTouchTaskDrag}
         onPointerUp={finishTouchTaskDrag}
         onPointerCancel={cancelTouchTaskDrag}
+        onContextMenu={(event) => openContextMenu(event, task)}
         onClick={(event) => {
           if (handleTouchTaskClick(event)) return
           event.stopPropagation()
@@ -713,7 +721,14 @@ export function CalendarPage() {
     const id = event.dataTransfer.getData("text/task-id")
     const source = resolveCalendarTaskSource(id)
     if (!source) return
-    updateTask(source.id, getCalendarDropPatch(source.task, day, minutes))
+    const oldStart = source.task.startAt ? new Date(source.task.startAt).getTime() : NaN
+    const oldEnd = source.task.endAt ? new Date(source.task.endAt).getTime() : NaN
+    const duration = Number.isFinite(oldStart) && Number.isFinite(oldEnd) && oldEnd > oldStart
+      ? Math.min(24 * 60, Math.round((oldEnd - oldStart) / 60000))
+      : 60
+    const start = Math.max(0, Math.min(minutes - dragGrabMinutesRef.current, 24 * 60 - duration))
+    updateTask(source.id, getCalendarDropPatch(source.task, day, start))
+    dragGrabMinutesRef.current = 0
     draggedTaskRef.current = null
   }
 
@@ -820,14 +835,20 @@ export function CalendarPage() {
     return true
   }
 
-  const selectSlot = (day: string, minutes: number | null) => {
-    setSelected(day)
+  /** Open the floating quick-create form next to the clicked cell without moving the visible range. */
+  const selectSlot = (day: string, minutes: number | null, anchor?: { x: number; y: number }, duration = 60) => {
+    setQuickDay(day)
     setSelectedSlot(minutes)
-    setSelectedDuration(60)
+    setSelectedDuration(duration)
     setDraft("")
+    setPanel(null)
+    if (anchor) setQuickAnchor(anchor)
     setShowComposer(true)
-    const date = parseISODate(day)
-    setCursor({ year: date.getFullYear(), month: date.getMonth() })
+  }
+
+  const closeComposer = () => {
+    setShowComposer(false)
+    setDraft("")
   }
 
   const handleResizeStart = (
@@ -921,11 +942,12 @@ export function CalendarPage() {
     const range = getCalendarSelectionRange(current.anchorMinutes, deltaSteps, snapMinutes, current.slotStart, current.slotEnd)
     slotSelectionRef.current = null
     setSlotSelection(null)
-    setSelectedDate(current.day)
-    setSelectedSlot(range.start)
-    setSelectedDuration(deltaSteps === 0 ? 60 : range.end - range.start)
-    setShowComposer(true)
-    setDraft("")
+    selectSlot(
+      current.day,
+      range.start,
+      { x: event.clientX, y: event.clientY },
+      deltaSteps === 0 ? 60 : range.end - range.start,
+    )
   }
 
   const cancelTimeSelection = () => {
@@ -943,7 +965,7 @@ export function CalendarPage() {
     return (
       <>
         <div
-          className="grid min-w-full"
+          className="nexora-calendar-all-day-row grid min-w-full"
           style={{ gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(9.5rem, 1fr))` }}
         >
           <div className="nexora-calendar-all-day-label nexora-calendar-time-gutter border-r border-white/10 px-2 py-3 text-[10px] font-medium uppercase tracking-wide text-white/45">
@@ -964,7 +986,7 @@ export function CalendarPage() {
                 )}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={handleAllDayDrop(day)}
-                onClick={() => selectSlot(day, null)}
+                onClick={(event) => selectSlot(day, null, { x: event.clientX, y: event.clientY })}
               >
                 {visible.map((task) => renderEventChip(task, day))}
                 {allDay.length > visible.length && (
@@ -1056,12 +1078,12 @@ export function CalendarPage() {
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault()
-                        selectSlot(day, minutes)
+                        const rect = event.currentTarget.getBoundingClientRect()
+                        selectSlot(day, minutes, { x: rect.left + 24, y: rect.top + 8 })
                       }
                     }}
                     onDragOver={(event) => event.preventDefault()}
                     onDrop={handleSlotDrop(day, minutes)}
-                    title={`Создать задачу в ${localTimeLabel(minutes)}`}
                   />
                 ))}
 
@@ -1099,10 +1121,18 @@ export function CalendarPage() {
                       onPointerCancel={cancelTouchTaskDrag}
                       onDragStart={(event) => {
                         draggedTaskRef.current = task
+                        // Remember where inside the block it was grabbed so the drop keeps that point under the cursor.
+                        const blockTop = event.currentTarget.getBoundingClientRect().top
+                        const grabSteps = Math.max(0, Math.floor((event.clientY - blockTop) / gridSlotHeight))
+                        dragGrabMinutesRef.current = Math.min(grabSteps * snapMinutes, Math.max(0, rawEnd - rawStart - snapMinutes))
                         event.dataTransfer.setData("text/task-id", task.id)
                         event.dataTransfer.effectAllowed = "move"
                       }}
-                      onDragEnd={() => { draggedTaskRef.current = null }}
+                      onDragEnd={() => {
+                        draggedTaskRef.current = null
+                        dragGrabMinutesRef.current = 0
+                      }}
+                      onContextMenu={(event) => openContextMenu(event, task)}
                       onClick={(event) => {
                         if (handleTouchTaskClick(event)) return
                         event.stopPropagation()
@@ -1124,10 +1154,10 @@ export function CalendarPage() {
                       }}
                       title={`${task.title} · ${formatRange(previewStart, previewEnd)}${task.virtualOccurrence ? " · повторение" : ""}`}
                     >
-                      <span className="block text-[10px] font-semibold tabular-nums leading-tight opacity-85">
+                      <span className="nexora-calendar-event-time">
                         {formatRange(previewStart, previewEnd)}
                       </span>
-                      <span className="mt-0.5 block overflow-hidden text-ellipsis text-[11px] font-semibold leading-tight">
+                      <span className="nexora-calendar-event-title">
                         {task.title}
                       </span>
                       {task.dueDate === day ? (
@@ -1212,8 +1242,8 @@ export function CalendarPage() {
                     style={{ top: ((nowMinutes - slotStart) / snapMinutes) * gridSlotHeight }}
                     aria-label="Текущее время"
                   >
-                    <span className="-ml-1.5 h-2.5 w-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.65)]" />
-                    <span className="h-px flex-1 bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.45)]" />
+                    <span className="-ml-1.5 h-2.5 w-2.5 rounded-full bg-accent shadow-[0_0_10px_var(--color-accent-glow)]" />
+                    <span className="h-px flex-1 bg-accent shadow-[0_0_8px_var(--color-accent-glow)]" />
                   </div>
                 ) : null}
               </div>
@@ -1224,23 +1254,61 @@ export function CalendarPage() {
     )
   }
 
-  const handleCreateTask = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const value = draft.trim()
+  const createQuickTask = (openDetails: boolean) => {
+    const value = draft.trim() || (openDetails ? "Новая задача" : "")
     if (!value) return
     const schedulePatch = selectedSlot === null
-      ? { scheduledDate: selected }
-      : getCalendarCreatePatch(selected, selectedSlot, selectedDuration)
+      ? { scheduledDate: quickDay, allDay: true }
+      : getCalendarCreatePatch(quickDay, selectedSlot, selectedDuration)
     const id = addTask({
       title: value,
       status: "planned",
       priority: "none",
       ...schedulePatch,
     })
-    setDraft("")
-    setSelectedSlot(null)
+    closeComposer()
+    if (openDetails) setTaskId(id)
+  }
+
+  const handleCreateTask = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    createQuickTask(false)
+  }
+
+  const openNewFromButton = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const day = view === "day" || view === "year" || view === "month" || view === "list" || view === "agenda" ? selected : today
+    const start = Math.min(22 * 60, (now.getHours() + 1) * 60)
+    selectSlot(day, start, { x: rect.right - 300, y: rect.bottom + 8 })
+  }
+
+  const openContextMenu = (event: ReactMouseEvent, task: CalendarTask) => {
+    event.preventDefault()
+    event.stopPropagation()
     setShowComposer(false)
-    setTaskId(id)
+    setPanel(null)
+    setCtxMenu({ task, x: event.clientX, y: event.clientY })
+  }
+
+  const duplicateCalendarTask = (task: CalendarTask) => {
+    addTask({
+      title: `${task.title} (копия)`,
+      description: task.description,
+      notes: task.notes,
+      status: "planned",
+      priority: task.priority,
+      projectId: task.projectId,
+      projectIds: task.projectIds,
+      directionId: task.directionId,
+      tags: task.tags,
+      contexts: task.contexts,
+      estimatedMinutes: task.estimatedMinutes,
+      scheduledDate: task.scheduledDate,
+      dueDate: task.dueDate,
+      startAt: task.startAt,
+      endAt: task.endAt,
+      allDay: task.allDay,
+    })
   }
 
   const setSelectedDate = (day: string) => {
@@ -1292,82 +1360,221 @@ export function CalendarPage() {
     })
   }
 
+  // Keyboard: ← / → change period, T = today, N = new task. Ignored while typing or with modifiers.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return
+      if (showComposer || ctxMenu) return
+      if (event.key === "ArrowLeft") {
+        event.preventDefault()
+        shift(-1)
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault()
+        shift(1)
+      } else if (event.key === "t" || event.key === "T" || event.key === "е" || event.key === "Е") {
+        event.preventDefault()
+        goToday()
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  })
+
   return (
     <div className="nexora-calendar-page mx-auto w-full max-w-none space-y-3 pb-6">
       <div className="nexora-calendar-toolbar">
         <div className="nexora-calendar-toolbar-title">
-          <CalendarDays size={16} />
+          <CheckCheck size={15} />
           <span>Календарь</span>
-          <span className="nexora-calendar-count">{filteredCalendarTasks.length} задач</span>
+          <span className="nexora-calendar-count">{filteredCalendarTasks.length} результатов</span>
         </div>
 
         <div className="nexora-calendar-toolbar-actions">
-          <select
-            className="nexora-calendar-control"
-            value={filterProjectId}
-            onChange={(event) => setFilterProjectId(event.target.value)}
-            aria-label="Фильтр по проекту"
-            title="Проект"
-          >
-            <option value="">Все проекты</option>
-            {projects.filter((project) => !project.archived).map((project) => (
-              <option key={project.id} value={project.id}>{project.title}</option>
-            ))}
-          </select>
-          <select
-            className="nexora-calendar-control"
-            value={filterStatus}
-            onChange={(event) => setFilterStatus(event.target.value)}
-            aria-label="Фильтр по статусу"
-            title="Статус"
-          >
-            <option value="">Все статусы</option>
-            {statusDefinitions.map((status) => (
-              <option key={status.id} value={status.id}>{status.label}</option>
-            ))}
-          </select>
-          <select
-            className="nexora-calendar-control"
-            value={filterTag}
-            onChange={(event) => setFilterTag(event.target.value)}
-            aria-label="Фильтр по метке"
-            title="Метка"
-          >
-            <option value="">Все метки</option>
-            {calendarTags.map((tag) => (
-              <option key={tag} value={tag}>{tag}</option>
-            ))}
-          </select>
-          <select
-            className="nexora-calendar-control"
-            value={filterPriority}
-            onChange={(event) => setFilterPriority(event.target.value)}
-            aria-label="Фильтр по приоритету"
-            title="Приоритет"
-          >
-            <option value="">Все приоритеты</option>
-            {Object.entries(priorityLabels).map(([id, label]) => (
-              <option key={id} value={id}>{label}</option>
-            ))}
-          </select>
-          <input
-            type="search"
-            className="nexora-calendar-search"
-            placeholder="Поиск"
-            aria-label="Поиск задач"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-          />
-          <button
-            type="button"
-            className="nexora-calendar-new"
-            onClick={() => {
-              setDraft("")
-              setSelectedSlot(null)
-              setSelectedDuration(60)
-              setShowComposer(true)
-            }}
-          >
+          <div className="nexora-calendar-menu-wrap">
+            <button
+              type="button"
+              className="nexora-calendar-tool"
+              aria-expanded={panel === "filter"}
+              onClick={() => setPanel(panel === "filter" ? null : "filter")}
+            >
+              <Filter size={14} />
+              Фильтр
+              {filterProjectId || filterStatus || filterTag || filterPriority ? <span className="nexora-calendar-tool-dot" /> : null}
+            </button>
+            {panel === "filter" ? (
+              <div className="nexora-calendar-menu" role="dialog" aria-label="Фильтр">
+                <label className="nexora-calendar-menu-row">
+                  <span>Проект</span>
+                  <select className="nexora-calendar-control" value={filterProjectId} onChange={(event) => setFilterProjectId(event.target.value)}>
+                    <option value="">Все проекты</option>
+                    {projects.filter((project) => !project.archived).map((project) => (
+                      <option key={project.id} value={project.id}>{project.title}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="nexora-calendar-menu-row">
+                  <span>Статус</span>
+                  <select className="nexora-calendar-control" value={filterStatus} onChange={(event) => setFilterStatus(event.target.value)}>
+                    <option value="">Все статусы</option>
+                    {statusDefinitions.map((status) => (
+                      <option key={status.id} value={status.id}>{status.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="nexora-calendar-menu-row">
+                  <span>Метка</span>
+                  <select className="nexora-calendar-control" value={filterTag} onChange={(event) => setFilterTag(event.target.value)}>
+                    <option value="">Все метки</option>
+                    {calendarTags.map((tag) => (
+                      <option key={tag} value={tag}>{tag}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="nexora-calendar-menu-row">
+                  <span>Приоритет</span>
+                  <select className="nexora-calendar-control" value={filterPriority} onChange={(event) => setFilterPriority(event.target.value)}>
+                    <option value="">Все приоритеты</option>
+                    {Object.entries(priorityLabels).map(([id, label]) => (
+                      <option key={id} value={id}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  className="nexora-calendar-menu-reset"
+                  onClick={() => {
+                    setFilterProjectId("")
+                    setFilterStatus("")
+                    setFilterTag("")
+                    setFilterPriority("")
+                  }}
+                >
+                  Сбросить фильтры
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="nexora-calendar-menu-wrap">
+            <button
+              type="button"
+              className="nexora-calendar-tool"
+              aria-expanded={panel === "properties"}
+              onClick={() => setPanel(panel === "properties" ? null : "properties")}
+            >
+              <SlidersHorizontal size={14} />
+              Свойства
+            </button>
+            {panel === "properties" ? (
+              <div className="nexora-calendar-menu nexora-calendar-menu-wide" role="dialog" aria-label="Свойства календаря">
+                <label className="nexora-calendar-menu-check">
+                  <input type="checkbox" checked={showScheduled} onChange={(event) => setShowScheduled(event.target.checked)} />
+                  Запланировано
+                </label>
+                <label className="nexora-calendar-menu-check">
+                  <input type="checkbox" checked={showDue} onChange={(event) => setShowDue(event.target.checked)} />
+                  Дедлайны
+                </label>
+                <label className="nexora-calendar-menu-check">
+                  <input type="checkbox" checked={showTimeEntries} onChange={(event) => setShowTimeEntries(event.target.checked)} />
+                  Фактическое время
+                </label>
+                <label className="nexora-calendar-menu-check">
+                  <input type="checkbox" checked={showWeekends} onChange={(event) => setShowWeekends(event.target.checked)} />
+                  Выходные
+                </label>
+                <div className="nexora-calendar-menu-sep" />
+                <label className="nexora-calendar-menu-row">
+                  <span>Шаг сетки</span>
+                  <select
+                    className="nexora-calendar-control"
+                    value={snapMinutes}
+                    onChange={(event) => updateSettings({ calendarSnapMinutes: Number(event.target.value) as 15 | 30 | 60 })}
+                  >
+                    <option value={15}>15 мин</option>
+                    <option value={30}>30 мин</option>
+                    <option value={60}>1 час</option>
+                  </select>
+                </label>
+                <div className="nexora-calendar-menu-row">
+                  <span>Масштаб</span>
+                  <div className="nexora-calendar-zoom" role="group" aria-label="Масштаб сетки">
+                    <button
+                      type="button"
+                      aria-label="Уменьшить масштаб"
+                      disabled={pixelsPerHour <= 20}
+                      onClick={() => updateSettings({ calendarFitToWindow: false, calendarPixelsPerHour: Math.max(20, pixelsPerHour - 11) })}
+                    >−</button>
+                    <output aria-live="polite">{pixelsPerHour} px/ч</output>
+                    <button
+                      type="button"
+                      aria-label="Увеличить масштаб"
+                      disabled={pixelsPerHour >= 200}
+                      onClick={() => updateSettings({ calendarFitToWindow: false, calendarPixelsPerHour: Math.min(200, pixelsPerHour + 11) })}
+                    >+</button>
+                  </div>
+                </div>
+                <label className="nexora-calendar-menu-check">
+                  <input type="checkbox" checked={fitToWindow} onChange={(event) => updateSettings({ calendarFitToWindow: event.target.checked })} />
+                  Вписать диапазон в окно
+                </label>
+                <label className="nexora-calendar-menu-row">
+                  <span>Время с</span>
+                  <select
+                    className="nexora-calendar-control"
+                    value={slotStartHour}
+                    onChange={(event) => setSlotStartHour(Math.min(Number(event.target.value), slotEndHour - 1))}
+                  >
+                    {Array.from({ length: 24 }, (_, hour) => hour).filter((hour) => hour < slotEndHour).map((hour) => (
+                      <option key={hour} value={hour}>{localTimeLabel(hour * 60)}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="nexora-calendar-menu-row">
+                  <span>Время до</span>
+                  <select
+                    className="nexora-calendar-control"
+                    value={slotEndHour}
+                    onChange={(event) => setSlotEndHour(Math.max(Number(event.target.value), slotStartHour + 1))}
+                  >
+                    {Array.from({ length: 24 }, (_, hour) => hour + 1).filter((hour) => hour > slotStartHour).map((hour) => (
+                      <option key={hour} value={hour}>{localTimeLabel(hour * 60)}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="nexora-calendar-menu-row">
+                  <span>Дней в режиме «{dayCount}Д»</span>
+                  <select className="nexora-calendar-control" value={dayCount} onChange={(event) => setDayCount(Number(event.target.value))}>
+                    {Array.from({ length: 9 }, (_, i) => i + 2).map((count) => (
+                      <option key={count} value={count}>{count}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            ) : null}
+          </div>
+
+          {searchOpen || searchQuery ? (
+            <input
+              type="search"
+              className="nexora-calendar-search"
+              placeholder="Поиск"
+              aria-label="Поиск задач"
+              autoFocus
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              onBlur={() => { if (!searchQuery) setSearchOpen(false) }}
+            />
+          ) : (
+            <button type="button" className="nexora-calendar-tool" onClick={() => setSearchOpen(true)}>
+              <Search size={14} />
+              Поиск
+            </button>
+          )}
+
+          <button type="button" className="nexora-calendar-tool nexora-calendar-new" onClick={openNewFromButton}>
             <Plus size={14} />
             Новый
           </button>
@@ -1377,11 +1584,20 @@ export function CalendarPage() {
       <div className="nexora-calendar-period-bar">
         <div className="nexora-calendar-navigation">
           <button type="button" className="nexora-calendar-icon-button" aria-label="Предыдущий период" onClick={() => shift(-1)}>
-            <ChevronLeft size={16} />
+            <ChevronLeft size={17} />
+          </button>
+          <button type="button" className="nexora-calendar-icon-button" aria-label="Следующий период" onClick={() => shift(1)}>
+            <ChevronRight size={17} />
           </button>
           <button type="button" className="nexora-calendar-today" onClick={goToday}>Сегодня</button>
-          <button type="button" className="nexora-calendar-icon-button" aria-label="Следующий период" onClick={() => shift(1)}>
-            <ChevronRight size={16} />
+          <button
+            type="button"
+            className="nexora-calendar-icon-button"
+            aria-label="Обновить"
+            title="Обновить"
+            onClick={() => setNow(new Date())}
+          >
+            <RefreshCw size={14} />
           </button>
           <div className="nexora-calendar-mini" ref={miniCalendarRef}>
             <button
@@ -1477,13 +1693,13 @@ export function CalendarPage() {
 
         <div className="nexora-calendar-view-switch" role="group" aria-label="Вид календаря">
           {([
-            ["year", "Год"],
-            ["month", "Месяц"],
-            ["week", "Неделя"],
-            ["days", `${dayCount} дн.`],
-            ["day", "День"],
-            ["list", "Список"],
-            ["agenda", "Повестка"],
+            ["year", "Г"],
+            ["month", "М"],
+            ["week", "Н"],
+            ["days", `${dayCount}Д`],
+            ["day", "Д"],
+            ["list", "С"],
+            ["agenda", "П"],
           ] as const).map(([id, label]) => (
             <button
               key={id}
@@ -1499,119 +1715,16 @@ export function CalendarPage() {
         </div>
       </div>
 
-      <div className="nexora-calendar-filterbar">
-        <label className="nexora-calendar-toggle">
-          <input type="checkbox" checked={showScheduled} onChange={(event) => setShowScheduled(event.target.checked)} />
-          Запланировано
-        </label>
-        <label className="nexora-calendar-toggle">
-          <input type="checkbox" checked={showDue} onChange={(event) => setShowDue(event.target.checked)} />
-          Дедлайны
-        </label>
-        <label className="nexora-calendar-toggle">
-          <input type="checkbox" checked={showTimeEntries} onChange={(event) => setShowTimeEntries(event.target.checked)} />
-          Фактическое время
-        </label>
-        {(view === "week" || view === "days" || view === "agenda") ? (
-          <label className="nexora-calendar-toggle">
-            <input type="checkbox" checked={showWeekends} onChange={(event) => setShowWeekends(event.target.checked)} />
-            Выходные
-          </label>
-        ) : null}
+      {panel ? <div className="nexora-calendar-backdrop" onPointerDown={() => setPanel(null)} /> : null}
 
-        <div className="nexora-calendar-filter-spacer" />
-
-        {(view === "days" || view === "week" || view === "day") ? (
-          <div className="nexora-calendar-range-controls">
-            <label>Шаг
-              <select
-                className="nexora-calendar-control"
-                value={snapMinutes}
-                onChange={(event) => updateSettings({ calendarSnapMinutes: Number(event.target.value) as 15 | 30 | 60 })}
-                aria-label="Шаг сетки"
-              >
-                <option value={15}>15 мин</option>
-                <option value={30}>30 мин</option>
-                <option value={60}>1 час</option>
-              </select>
-            </label>
-            <button
-              type="button"
-              className="nexora-calendar-fit-button"
-              aria-pressed={fitToWindow}
-              title="Вписать весь диапазон времени в окно"
-              onClick={() => updateSettings({ calendarFitToWindow: !fitToWindow })}
-            >
-              Вписать
-            </button>
-            <div className="nexora-calendar-zoom" role="group" aria-label="Масштаб сетки">
-              <span>Масштаб</span>
-              <button
-                type="button"
-                aria-label="Уменьшить масштаб"
-                title="Уменьшить масштаб"
-                disabled={pixelsPerHour <= 20}
-                onClick={() => updateSettings({
-                  calendarFitToWindow: false,
-                  calendarPixelsPerHour: Math.max(20, pixelsPerHour - 11),
-                })}
-              >−</button>
-              <output aria-live="polite">{pixelsPerHour} px/ч</output>
-              <button
-                type="button"
-                aria-label="Увеличить масштаб"
-                title="Увеличить масштаб"
-                disabled={pixelsPerHour >= 200}
-                onClick={() => updateSettings({
-                  calendarFitToWindow: false,
-                  calendarPixelsPerHour: Math.min(200, pixelsPerHour + 11),
-                })}
-              >+</button>
-            </div>
-            {view === "days" ? (
-              <label>Дней
-                <select className="nexora-calendar-control" value={dayCount} onChange={(event) => setDayCount(Number(event.target.value))}>
-                  {Array.from({ length: 9 }, (_, i) => i + 2).map((count) => (
-                    <option key={count} value={count}>{count}</option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-            {view !== "day" ? (
-              <label>Время
-                <select
-                  className="nexora-calendar-control"
-                  value={slotStartHour}
-                  onChange={(event) => setSlotStartHour(Math.min(Number(event.target.value), slotEndHour - 1))}
-                >
-                  {Array.from({ length: 24 }, (_, hour) => hour).filter((hour) => hour < slotEndHour).map((hour) => (
-                    <option key={hour} value={hour}>{localTimeLabel(hour * 60)}</option>
-                  ))}
-                </select>
-                <span>—</span>
-                <select
-                  className="nexora-calendar-control"
-                  value={slotEndHour}
-                  onChange={(event) => setSlotEndHour(Math.max(Number(event.target.value), slotStartHour + 1))}
-                >
-                  {Array.from({ length: 24 }, (_, hour) => hour + 1).filter((hour) => hour > slotStartHour).map((hour) => (
-                    <option key={hour} value={hour}>{localTimeLabel(hour * 60)}</option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-
-      <Card className="nexora-calendar-card overflow-hidden p-0">
+      <div className="nexora-calendar-card">
         {view === "year" ? (
           <div className="grid grid-cols-2 gap-px bg-white/[0.07] p-px sm:grid-cols-3 xl:grid-cols-4">
             {yearCells.map(({ month, days }) => (
               <section key={month} className="min-w-0 bg-[#111518] p-3">
                 <button
                   type="button"
-                  className="mb-2 text-sm font-semibold capitalize text-white/85 hover:text-sky-300"
+                  className="mb-2 text-sm font-semibold capitalize text-white/85 hover:text-accent"
                   onClick={() => {
                     setCursor({ year: cursor.year, month })
                     setSelected(isoDate(new Date(cursor.year, month, 1)))
@@ -1639,12 +1752,12 @@ export function CalendarPage() {
                         className={cn(
                           "relative mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[10px] transition hover:bg-white/10",
                           date.getMonth() !== month && "opacity-25",
-                          day === today && "bg-sky-400 font-semibold text-slate-950 hover:bg-sky-300",
-                          day === selected && day !== today && "ring-1 ring-inset ring-sky-300/70",
+                          day === today && "bg-accent font-semibold text-slate-950 hover:bg-accent",
+                          day === selected && day !== today && "ring-1 ring-inset ring-accent/70",
                         )}
                       >
                         {date.getDate()}
-                        {hasItems && day !== today ? <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-sky-300" /> : null}
+                        {hasItems && day !== today ? <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-accent" /> : null}
                       </button>
                     )
                   })}
@@ -1675,18 +1788,19 @@ export function CalendarPage() {
                     className={cn(
                       "min-h-[7.5rem] border-b border-r border-white/[0.07] p-1.5 transition hover:bg-white/[0.025]",
                       !inMonth && "opacity-35",
-                      isToday && "bg-sky-400/[0.06]",
-                      isSelected && "ring-1 ring-inset ring-sky-300/55",
+                      isToday && "bg-accent/[0.06]",
+                      isSelected && "ring-1 ring-inset ring-accent/55",
                       touchTaskDrag?.active && touchTaskDrag.target?.day === day && "nexora-calendar-drop-target",
                     )}
                     onDragOver={(event) => event.preventDefault()}
                     onDrop={handleDayDrop(day)}
-                    onClick={() => setSelectedDate(day)}
+                    title="Нажмите, чтобы добавить задачу"
+                    onClick={(event) => selectSlot(day, null, { x: event.clientX, y: event.clientY })}
                   >
                     <div className="mb-1 flex items-center justify-between px-0.5">
                       <span className={cn(
                         "inline-flex h-6 w-6 items-center justify-center rounded-full text-xs",
-                        isToday && "bg-sky-400 font-semibold text-slate-950",
+                        isToday && "bg-accent font-semibold text-slate-950",
                       )}>
                         {parseISODate(day).getDate()}
                       </span>
@@ -1717,12 +1831,12 @@ export function CalendarPage() {
                 <button
                   key={day}
                   type="button"
-                  className={cn(
-                    "border-l border-white/10 py-3 transition hover:bg-white/[0.04]",
-                    day === today && "nexora-calendar-today-header bg-sky-400/[0.07] text-sky-300",
-                    day === selected && "font-semibold",
-                  )}
-                  onClick={() => setSelectedDate(day)}
+                  className={cn("nexora-calendar-day-link", day === today && "nexora-calendar-today-header")}
+                  title="Открыть день"
+                  onClick={() => {
+                    setSelectedDate(day)
+                    setView("day")
+                  }}
                 >
                   <span className="block text-[11px] font-medium tabular-nums">
                     {format(parseISODate(day), "EEE d.MM", { locale: ru })}
@@ -1747,12 +1861,12 @@ export function CalendarPage() {
                 <button
                   key={day}
                   type="button"
-                  className={cn(
-                    "border-l border-white/10 py-3 transition hover:bg-white/[0.04]",
-                    day === today && "nexora-calendar-today-header bg-sky-400/[0.07] text-sky-300",
-                    day === selected && "font-semibold",
-                  )}
-                  onClick={() => setSelectedDate(day)}
+                  className={cn("nexora-calendar-day-link", day === today && "nexora-calendar-today-header")}
+                  title="Открыть день"
+                  onClick={() => {
+                    setSelectedDate(day)
+                    setView("day")
+                  }}
                 >
                   <span className="block text-[11px] font-medium tabular-nums">{format(parseISODate(day), "EEE d.MM", { locale: ru })}</span>
                 </button>
@@ -1821,7 +1935,7 @@ export function CalendarPage() {
                   <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
-                      className={cn("text-left text-sm font-semibold capitalize", isToday ? "text-sky-300" : "text-white/80")}
+                      className={cn("text-left text-sm font-semibold capitalize", isToday ? "text-accent" : "text-white/80")}
                       onClick={() => setSelectedDate(day)}
                     >
                       {format(parseISODate(day), "EEEE, d MMMM", { locale: ru })}
@@ -1976,7 +2090,7 @@ export function CalendarPage() {
                     type="button"
                     className={cn(
                       "mb-2 text-left text-sm font-semibold capitalize",
-                      day === today ? "text-sky-300" : "text-white/80",
+                      day === today ? "text-accent" : "text-white/80",
                     )}
                     onClick={() => {
                       setSelectedDate(day)
@@ -2037,39 +2151,151 @@ export function CalendarPage() {
             })}
           </div>
         ) : null}
-      </Card>
+      </div>
+
+      {ctxMenu ? (
+        <>
+          <div
+            className="nexora-quick-backdrop"
+            onPointerDown={() => setCtxMenu(null)}
+            onContextMenu={(event) => {
+              event.preventDefault()
+              setCtxMenu(null)
+            }}
+          />
+          <div
+            className="nexora-calendar-ctx"
+            role="menu"
+            style={{
+              left: Math.max(8, Math.min(ctxMenu.x, (typeof window === "undefined" ? 1200 : window.innerWidth) - 232)),
+              top: Math.max(8, Math.min(ctxMenu.y, (typeof window === "undefined" ? 800 : window.innerHeight) - 250)),
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setCtxMenu(null)
+            }}
+          >
+            <p className="nexora-calendar-ctx-title">{ctxMenu.task.title}</p>
+            <button type="button" role="menuitem" autoFocus onClick={() => { onEventClick(ctxMenu.task); setCtxMenu(null) }}>
+              Открыть
+            </button>
+            {doneStatusId && !isDoneStatus(ctxMenu.task.status, settings) ? (
+              <button type="button" role="menuitem" onClick={() => { completeAgendaTask(ctxMenu.task); setCtxMenu(null) }}>
+                Завершить
+              </button>
+            ) : null}
+            {!activeTimer ? (
+              <button type="button" role="menuitem" onClick={() => { startAgendaTimer(ctxMenu.task); setCtxMenu(null) }}>
+                Запустить таймер
+              </button>
+            ) : null}
+            <button type="button" role="menuitem" onClick={() => { duplicateCalendarTask(ctxMenu.task); setCtxMenu(null) }}>
+              Дублировать
+            </button>
+            {ctxMenu.task.virtualOccurrence && ctxMenu.task.recurrenceParentId && ctxMenu.task.occurrenceDate ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  skipVirtualTaskOccurrence(ctxMenu.task.recurrenceSeriesId ?? ctxMenu.task.recurrenceParentId!, ctxMenu.task.occurrenceDate!)
+                  setCtxMenu(null)
+                }}
+              >
+                Пропустить повторение
+              </button>
+            ) : null}
+            {!ctxMenu.task.virtualOccurrence ? (
+              <button
+                type="button"
+                role="menuitem"
+                className="is-danger"
+                onClick={() => { removeTask(ctxMenu.task.id); setCtxMenu(null) }}
+              >
+                Удалить
+              </button>
+            ) : null}
+          </div>
+        </>
+      ) : null}
 
       {showComposer ? (
-        <Card className="nexora-calendar-composer">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-semibold capitalize">
-                {format(parseISODate(selected), "EEEE, d MMMM", { locale: ru })}
-              </h2>
-              <p className="mt-1 text-xs text-white/55">
-                {selected === today ? "Сегодня" : "Выбранная дата"}
-                {selectedSlot === null
-                  ? " · задача на весь день"
-                  : ` · ${localTimeLabel(selectedSlot)}–${localTimeLabel(Math.min(selectedSlot + selectedDuration, 24 * 60))}`}
-              </p>
+        <>
+          <div className="nexora-quick-backdrop" onPointerDown={closeComposer} />
+          <form
+            className="nexora-quick"
+            style={{
+              left: Math.max(8, Math.min(quickAnchor.x, (typeof window === "undefined" ? 1200 : window.innerWidth) - 324)),
+              top: Math.max(8, Math.min(quickAnchor.y, (typeof window === "undefined" ? 800 : window.innerHeight) - 250)),
+            }}
+            onSubmit={handleCreateTask}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.stopPropagation()
+                closeComposer()
+              }
+            }}
+          >
+            <div className="nexora-quick-head">
+              <span className="nexora-quick-date">{format(parseISODate(quickDay), "EEEE, d MMMM", { locale: ru })}</span>
+              <button type="button" className="nexora-quick-close" aria-label="Закрыть" onClick={closeComposer}>×</button>
             </div>
-            <button type="button" className="nexora-calendar-cancel" onClick={() => setShowComposer(false)}>
-              Отмена
-            </button>
-          </div>
-          <form className="mt-3 flex flex-wrap gap-2" onSubmit={handleCreateTask}>
             <input
-              className="field min-w-[14rem] flex-1"
-              placeholder={selectedSlot === null ? "Быстро добавить задачу на этот день" : `Новая задача · ${localTimeLabel(selectedSlot)}`}
+              className="nexora-quick-input"
+              placeholder="Название задачи"
+              autoFocus
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
             />
-            <button className="nexora-calendar-new" type="submit" disabled={!draft.trim()}>
-              <Plus size={14} />
-              Добавить задачу
-            </button>
+            <div className="nexora-quick-time">
+              {selectedSlot === null ? (
+                <span>Весь день</span>
+              ) : (
+                <>
+                  <input
+                    type="time"
+                    step={900}
+                    className="nexora-calendar-control"
+                    aria-label="Начало"
+                    value={localTimeLabel(selectedSlot)}
+                    onChange={(event) => {
+                      const [h, m] = event.target.value.split(":").map(Number)
+                      if (Number.isNaN(h) || Number.isNaN(m)) return
+                      setSelectedSlot(h * 60 + m)
+                    }}
+                  />
+                  <span>—</span>
+                  <input
+                    type="time"
+                    step={900}
+                    className="nexora-calendar-control"
+                    aria-label="Конец"
+                    value={localTimeLabel(Math.min(selectedSlot + selectedDuration, 24 * 60 - 1))}
+                    onChange={(event) => {
+                      const [h, m] = event.target.value.split(":").map(Number)
+                      if (Number.isNaN(h) || Number.isNaN(m)) return
+                      setSelectedDuration(Math.max(15, h * 60 + m - selectedSlot))
+                    }}
+                  />
+                </>
+              )}
+              <button
+                type="button"
+                className="nexora-quick-toggle"
+                onClick={() => setSelectedSlot(selectedSlot === null ? 9 * 60 : null)}
+              >
+                {selectedSlot === null ? "Указать время" : "На весь день"}
+              </button>
+            </div>
+            <div className="nexora-quick-actions">
+              <button type="button" className="nexora-calendar-tool" onClick={() => createQuickTask(true)}>
+                Подробнее
+              </button>
+              <button type="submit" className="nexora-calendar-tool nexora-calendar-new" disabled={!draft.trim()}>
+                <Plus size={14} />
+                Создать
+              </button>
+            </div>
           </form>
-        </Card>
+        </>
       ) : null}
     </div>
   )
