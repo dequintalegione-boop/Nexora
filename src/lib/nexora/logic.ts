@@ -137,12 +137,14 @@ export function isTodayTask(task: Task, today: string): boolean {
 export interface Suggestion {
   task: Task
   reasons: string[]
+  score?: number
 }
 
+/** @deprecated Prefer pickNextAction from ./next-action for full scoring. */
 export function suggestTask(
   tasks: Task[],
   today: string,
-  options?: { minutes?: number; energy?: number; skip?: string[] },
+  options?: { minutes?: number; energy?: number; skip?: string[]; projects?: Project[] },
 ): Suggestion | null {
   const skip = new Set(options?.skip ?? [])
   let best: { task: Task; reasons: string[]; score: number } | null = null
@@ -150,9 +152,9 @@ export function suggestTask(
     if (!isOpenTask(task) || skip.has(task.id) || task.status === "waiting") continue
     if (isBlocked(task, tasks)) continue
     const reasons: string[] = []
-    let score = PRIORITY_SCORE[task.priority]
+    let score = PRIORITY_SCORE[task.priority] ?? 0
     if (task.priority === "high" || task.priority === "critical") {
-      reasons.push(`приоритет — ${PRIORITY_LABEL[task.priority].toLowerCase()}`)
+      reasons.push(`приоритет — ${(PRIORITY_LABEL[task.priority] ?? task.priority).toLowerCase()}`)
     }
     if (task.dueDate && task.dueDate < today) {
       score += 6
@@ -187,15 +189,27 @@ export function suggestTask(
         reasons.push("короткое дело при низкой энергии")
       } else score -= 2
     }
+    const updated = (task.updatedAt || task.createdAt || "").slice(0, 10)
+    if (updated && updated <= addDays(today, -7)) {
+      score += 2
+      reasons.push("давно не обновлялась")
+    }
+    if (options?.projects?.length) {
+      const ids = new Set([task.projectId, ...(task.projectIds ?? [])].filter(Boolean) as string[])
+      if (options.projects.some((p) => ids.has(p.id) && isStaleProject(p, today))) {
+        score += 2
+        reasons.push("проект давно без обновлений")
+      }
+    }
     if (reasons.length === 0) reasons.push("ничего срочнее не нашлось")
     const due = task.dueDate ?? "9999-99-99"
     const bestDue = best?.task.dueDate ?? "9999-99-99"
     if (!best || score > best.score || (score === best.score && due < bestDue)) {
-      best = { task, reasons: reasons.slice(0, 3), score }
+      best = { task, reasons: reasons.slice(0, 4), score }
     }
   }
   if (!best) return null
-  return { task: best.task, reasons: best.reasons }
+  return { task: best.task, reasons: best.reasons, score: best.score }
 }
 
 export function dayTaskPool(tasks: Task[], today: string): Task[] {
@@ -261,17 +275,25 @@ export function buildReminders(input: {
       items.push({
         id: `habit-${habit.id}`,
         title: habit.title,
-        detail: "Привычка на сегодня ещё не отмечена",
+        detail: "Привычка на сегодня",
         to: "/habits",
       })
     }
+  }
+  if (!input.entries.some((e) => e.date === input.today)) {
+    items.push({
+      id: "journal-today",
+      title: "Дневник",
+      detail: "Нет записи за сегодня",
+      to: "/journal",
+    })
   }
   for (const goal of input.goals) {
     if (goalNeedsReview(goal, input.today)) {
       items.push({
         id: `goal-${goal.id}`,
         title: goal.title,
-        detail: "Цель с прошедшим сроком",
+        detail: "Срок цели прошёл",
         to: "/goals",
       })
     }
@@ -281,14 +303,10 @@ export function buildReminders(input: {
       items.push({
         id: `project-${project.id}`,
         title: project.title,
-        detail: "Проект давно не обновлялся",
+        detail: "Проект без обновлений",
         to: "/projects",
       })
     }
   }
-  return items.slice(0, 14)
-}
-
-export function entryMood(entries: DailyEntry[], date: string): number | undefined {
-  return entries.find((entry) => entry.date === date)?.mood
+  return items.slice(0, 12)
 }
