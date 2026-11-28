@@ -18,7 +18,15 @@ import { parseQuickTaskInput } from "@/lib/nexora/quick-task"
 import { createTaskFilterGroup, matchesTaskFilterGroup, type TaskFilterGroup } from "@/lib/nexora/task-filters"
 import { TaskFilterBuilder } from "./task-filter-builder"
 import { getKanbanColumns, getKanbanDropPatch, getKanbanTaskColumnIds } from "@/lib/nexora/kanban"
-import { buildTaskInputFromTemplate, createTaskTemplateFromTask } from "@/lib/nexora/task-templates"
+import {
+  buildTaskInputFromTemplate,
+  createTaskTemplateFromTask,
+  exportTaskTemplatePack,
+  filterTemplatesByCategory,
+  listTemplateCategories,
+  mergeImportedTemplates,
+  parseTaskTemplatePack,
+} from "@/lib/nexora/task-templates"
 import type { KanbanGroupBy } from "@/lib/nexora/kanban"
 
 export function TasksPage() {
@@ -48,6 +56,7 @@ export function TasksPage() {
   const setKanbanGroupBy = useUI((s) => s.setKanbanGroupBy)
   const taskTemplates = useUI((s) => s.taskTemplates)
   const saveTaskTemplate = useUI((s) => s.saveTaskTemplate)
+  const replaceTaskTemplates = useUI((s) => s.replaceTaskTemplates)
   const removeTaskTemplate = useUI((s) => s.removeTaskTemplate)
 
   const [view, setView] = useState<"active" | "archive" | "trash">("active")
@@ -64,6 +73,11 @@ export function TasksPage() {
   const [viewName, setViewName] = useState("")
   const [templateName, setTemplateName] = useState("")
   const [templateId, setTemplateId] = useState("")
+  const [templateCategory, setTemplateCategory] = useState("")
+  const [templateDueOffset, setTemplateDueOffset] = useState("")
+  const [templateScheduledOffset, setTemplateScheduledOffset] = useState("")
+  const [templateCategoryFilter, setTemplateCategoryFilter] = useState("all")
+  const [templateImportMessage, setTemplateImportMessage] = useState("")
   const [bulkScheduledDate, setBulkScheduledDate] = useState("")
   const [bulkDueDate, setBulkDueDate] = useState("")
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([])
@@ -171,12 +185,29 @@ export function TasksPage() {
     selectedTasks.forEach((task) => updateTask(task.id, { projectId: projectId || undefined, projectIds: projectId ? [projectId] : [] }))
     clearSelection()
   }
+  const templateCategories = useMemo(() => listTemplateCategories(taskTemplates), [taskTemplates])
+  const visibleTemplates = useMemo(
+    () => filterTemplatesByCategory(taskTemplates, templateCategoryFilter),
+    [taskTemplates, templateCategoryFilter],
+  )
+
   const handleSaveTemplate = () => {
     const task = selectedTasks[0]
     const name = templateName.trim()
     if (!task || !name) return
-    saveTaskTemplate(createTaskTemplateFromTask(task, name))
+    const dueOffsetDays = templateDueOffset.trim() === "" ? undefined : Number(templateDueOffset)
+    const scheduledOffsetDays = templateScheduledOffset.trim() === "" ? undefined : Number(templateScheduledOffset)
+    saveTaskTemplate(
+      createTaskTemplateFromTask(task, name, {
+        category: templateCategory.trim() || undefined,
+        dueOffsetDays: Number.isFinite(dueOffsetDays) ? dueOffsetDays : undefined,
+        scheduledOffsetDays: Number.isFinite(scheduledOffsetDays) ? scheduledOffsetDays : undefined,
+      }),
+    )
     setTemplateName("")
+    setTemplateCategory("")
+    setTemplateDueOffset("")
+    setTemplateScheduledOffset("")
   }
   const createFromTemplate = () => {
     const template = taskTemplates.find((item) => item.id === templateId)
@@ -190,6 +221,37 @@ export function TasksPage() {
     setTaskOccurrence(null)
     setTaskId(id)
     setTemplateId("")
+  }
+
+  const exportTemplates = () => {
+    const pack = exportTaskTemplatePack(taskTemplates)
+    const blob = new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement("a")
+    anchor.href = url
+    anchor.download = `nexora-task-templates-${new Date().toISOString().slice(0, 10)}.json`
+    anchor.click()
+    URL.revokeObjectURL(url)
+    setTemplateImportMessage(`Экспортировано шаблонов: ${taskTemplates.length}`)
+  }
+
+  const importTemplatesFromFile = async (file: File | null) => {
+    if (!file) return
+    try {
+      const text = await file.text()
+      const parsed = parseTaskTemplatePack(JSON.parse(text))
+      if (!parsed.ok) {
+        setTemplateImportMessage(parsed.errors.join(" · ") || "Импорт не удался")
+        return
+      }
+      const merged = mergeImportedTemplates(taskTemplates, parsed.imported, "rename")
+      replaceTaskTemplates(merged)
+      const msg = [`Импортировано: ${parsed.imported.length}`]
+      if (parsed.warnings.length) msg.push(`предупреждений: ${parsed.warnings.length}`)
+      setTemplateImportMessage(msg.join(" · "))
+    } catch (error) {
+      setTemplateImportMessage(error instanceof Error ? error.message : "Не удалось прочитать файл")
+    }
   }
 
   const quickSuggestions = useMemo(() => {
@@ -277,18 +339,60 @@ export function TasksPage() {
         )}
       </div>
 
-      {view === "active" && taskTemplates.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-3">
-          <span className="text-xs text-muted">Шаблоны задач</span>
-          <Select value={templateId} onChange={(event) => setTemplateId(event.target.value)} className="min-w-48">
-            <option value="">Выберите шаблон...</option>
-            {taskTemplates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
-          </Select>
-          <Button size="sm" onClick={createFromTemplate} disabled={!templateId}>Создать задачу</Button>
-          {taskTemplates.map((template) => <Button key={template.id} size="sm" variant="ghost" title={`Удалить шаблон ${template.name}`} onClick={() => removeTaskTemplate(template.id)}>× {template.name}</Button>)}
+      {view === "active" && (
+        <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.025] p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted">Шаблоны</span>
+            <Select value={templateCategoryFilter} onChange={(e) => setTemplateCategoryFilter(e.target.value)} className="min-w-36">
+              <option value="all">Все категории</option>
+              <option value="__none__">Без категории</option>
+              {templateCategories.map((category) => (
+                <option key={category} value={category}>{category}</option>
+              ))}
+            </Select>
+            <Select value={templateId} onChange={(event) => setTemplateId(event.target.value)} className="min-w-48">
+              <option value="">Выбрать шаблон…</option>
+              {visibleTemplates.map((template) => (
+                <option key={template.id} value={template.id}>
+                  {template.category ? `[${template.category}] ` : ""}{template.name}
+                  {template.recurrenceRule ? " · серия" : ""}
+                </option>
+              ))}
+            </Select>
+            <Button size="sm" onClick={createFromTemplate} disabled={!templateId}>Создать задачу</Button>
+            <Button size="sm" variant="secondary" onClick={exportTemplates} disabled={taskTemplates.length === 0}>Экспорт JSON</Button>
+            <label className="inline-flex cursor-pointer items-center">
+              <span className="sr-only">Импорт шаблонов</span>
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(event) => {
+                  void importTemplatesFromFile(event.target.files?.[0] ?? null)
+                  event.target.value = ""
+                }}
+              />
+              <span className="rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-white/70 hover:bg-white/[0.06]">Импорт JSON</span>
+            </label>
+          </div>
+          {visibleTemplates.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {visibleTemplates.map((template) => (
+                <Button
+                  key={template.id}
+                  size="sm"
+                  variant="ghost"
+                  title={`Удалить шаблон ${template.name}`}
+                  onClick={() => removeTaskTemplate(template.id)}
+                >
+                  × {template.name}
+                </Button>
+              ))}
+            </div>
+          )}
+          {templateImportMessage && <p className="text-xs text-muted">{templateImportMessage}</p>}
         </div>
       )}
-
       <div className="flex flex-wrap gap-2">
         <div className="flex flex-wrap gap-1 rounded-lg border border-white/10 p-1">
           <Button size="sm" variant={view === "active" ? "primary" : "ghost"} onClick={() => setView("active")}>Активные</Button>
@@ -387,6 +491,12 @@ export function TasksPage() {
           {selectedTasks.length === 1 && (
             <>
               <Input value={templateName} onChange={(e) => setTemplateName(e.target.value)} placeholder="Имя шаблона" className="max-w-40" />
+              <Input value={templateCategory} onChange={(e) => setTemplateCategory(e.target.value)} placeholder="Категория" className="max-w-32" list="nexora-template-categories" />
+              <datalist id="nexora-template-categories">
+                {templateCategories.map((category) => <option key={category} value={category} />)}
+              </datalist>
+              <Input type="number" value={templateDueOffset} onChange={(e) => setTemplateDueOffset(e.target.value)} placeholder="Срок +дн" className="w-24" title="Смещение срока в днях от даты создания" />
+              <Input type="number" value={templateScheduledOffset} onChange={(e) => setTemplateScheduledOffset(e.target.value)} placeholder="План +дн" className="w-24" title="Смещение плана в днях от даты создания" />
               <Button size="sm" variant="secondary" onClick={handleSaveTemplate} disabled={!templateName.trim()}>Сохранить шаблон</Button>
             </>
           )}

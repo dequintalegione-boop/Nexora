@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Clock3, Pause, Play, Square, Pencil, Check, X } from "lucide-react"
 import { useNexora } from "@/lib/nexora/store"
 import { Button, Card, Input } from "./ui"
 import type { PomodoroSettings, SessionKind } from "@/lib/nexora/types"
-import { normalizePomodoroSettings } from "@/lib/nexora/pomodoro"
+import { getNextPomodoroPhase, normalizePomodoroSettings, notifyPomodoroPhaseEnd } from "@/lib/nexora/pomodoro"
 
 const KIND_LABEL: Record<SessionKind, string> = {
   focus: "Фокус",
@@ -55,6 +55,7 @@ export function TimerPage() {
   const [now, setNow] = useState(() => Date.now())
   const [editor, setEditor] = useState<SessionEditor | null>(null)
   const [editorError, setEditorError] = useState("")
+  const lastNotifiedPhaseKey = useRef<string | null>(null)
 
   const pomodoroSettings = normalizePomodoroSettings(settings.pomodoro)
   const updatePomodoro = (patch: Partial<PomodoroSettings>) => {
@@ -83,8 +84,30 @@ export function TimerPage() {
 
   useEffect(() => {
     if (!pomodoro || activeTimer?.pausedAt || !activeTimer) return
-    if (elapsedMs >= pomodoro.phaseDurationMs) advancePomodoro()
-  }, [pomodoro?.phase, pomodoro?.phaseDurationMs, activeTimer?.startedAt, activeTimer?.pausedAt, elapsedMs, advancePomodoro])
+    if (elapsedMs < pomodoro.phaseDurationMs) return
+    const phaseKey = `${activeTimer.startedAt}|${pomodoro.phase}|${pomodoro.phaseDurationMs}`
+    if (lastNotifiedPhaseKey.current === phaseKey) return
+    lastNotifiedPhaseKey.current = phaseKey
+    const completedPhase = pomodoro.phase
+    const next = getNextPomodoroPhase(
+      completedPhase,
+      pomodoro.completedFocusCycles,
+      pomodoro.cyclesBeforeLongBreak,
+    )
+    notifyPomodoroPhaseEnd(completedPhase, next.phase, pomodoroSettings)
+    advancePomodoro()
+  }, [
+    pomodoro?.phase,
+    pomodoro?.phaseDurationMs,
+    pomodoro?.completedFocusCycles,
+    pomodoro?.cyclesBeforeLongBreak,
+    activeTimer?.startedAt,
+    activeTimer?.pausedAt,
+    elapsedMs,
+    advancePomodoro,
+    pomodoroSettings.soundEnabled,
+    pomodoroSettings.notifyOnPhaseEnd,
+  ])
 
   const handleStart = () => {
     if (mode === "pomodoro") startPomodoro()
@@ -229,9 +252,27 @@ export function TimerPage() {
               onChange={(event) => updatePomodoro({ cyclesBeforeLongBreak: Number(event.target.value) })} />
           </label>
         </div>
-        <Button size="sm" variant="secondary" onClick={() => updatePomodoro({ autoStartNext: !pomodoroSettings.autoStartNext })}>
-          Автозапуск следующего этапа: {pomodoroSettings.autoStartNext ? "включён" : "выключен"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" onClick={() => updatePomodoro({ autoStartNext: !pomodoroSettings.autoStartNext })}>
+            Автозапуск следующего этапа: {pomodoroSettings.autoStartNext ? "включён" : "выключен"}
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => updatePomodoro({ soundEnabled: !pomodoroSettings.soundEnabled })}>
+            Звук на границе этапа: {pomodoroSettings.soundEnabled ? "включён" : "выключен"}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              const next = !pomodoroSettings.notifyOnPhaseEnd
+              updatePomodoro({ notifyOnPhaseEnd: next })
+              if (next && typeof window !== "undefined" && "Notification" in window && Notification.permission === "default") {
+                void Notification.requestPermission()
+              }
+            }}
+          >
+            Уведомление на границе этапа: {pomodoroSettings.notifyOnPhaseEnd ? "включено" : "выключено"}
+          </Button>
+        </div>
       </Card>
 
       <Card className="space-y-4 p-5">

@@ -55,6 +55,12 @@ export function Dashboard() {
   const addTask = useNexora((s) => s.addTask)
   const moveWidget = useNexora((s) => s.moveWidget)
   const toggleWidget = useNexora((s) => s.toggleWidget)
+  const applyDashboardLayout = useNexora((s) => s.applyDashboardLayout)
+  const saveDashboardLayout = useNexora((s) => s.saveDashboardLayout)
+  const renameDashboardLayout = useNexora((s) => s.renameDashboardLayout)
+  const deleteDashboardLayout = useNexora((s) => s.deleteDashboardLayout)
+  const resetDashboardLayout = useNexora((s) => s.resetDashboardLayout)
+  const setWidgetSpan = useNexora((s) => s.setWidgetSpan)
   const setTaskId = useUI((s) => s.setTaskId)
   const { done, total, progress, todayOpen } = useDayProgress()
 
@@ -63,6 +69,9 @@ export function Dashboard() {
   const [capture, setCapture] = useState("")
   const [editing, setEditing] = useState(false)
   const [period, setPeriod] = useState<Period>(7)
+  const [layoutName, setLayoutName] = useState("")
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState("")
 
   const logs = useMemo(() => logMap(habitLogs), [habitLogs])
   const entry = entries.find((e) => e.date === today)
@@ -79,8 +88,27 @@ export function Dashboard() {
   const dateLabel = format(parseISODate(today), "EEEE, d MMMM", { locale: ru })
   const order = settings.widgetOrder.length ? settings.widgetOrder : WIDGETS.map((w) => w.id)
   const hidden = new Set(settings.hiddenWidgets)
+  const layouts = settings.dashboardLayouts ?? []
+  const activeLayoutId = settings.activeLayoutId
+  const activeLayout = layouts.find((l) => l.id === activeLayoutId)
   const name = settings.displayName.trim()
   const hello = name ? `${greeting()}, ${name}` : greeting()
+  const hiddenList = WIDGETS.filter((w) => hidden.has(w.id))
+  const widgetSpans = settings.widgetSpans ?? {}
+  const DEFAULT_WIDGET_SPANS: Record<string, string> = { week: "md:col-span-2" }
+  const SPAN_CYCLE = ["", "md:col-span-2", "md:col-span-2 xl:col-span-3"] as const
+  const spanLabel = (span: string | undefined) => {
+    if (!span) return "1"
+    if (span.includes("xl:col-span-3")) return "3"
+    if (span.includes("col-span-2")) return "2"
+    return "1"
+  }
+  const cycleSpan = (id: string) => {
+    const current = widgetSpans[id] ?? DEFAULT_WIDGET_SPANS[id] ?? ""
+    const idx = SPAN_CYCLE.indexOf(current as (typeof SPAN_CYCLE)[number])
+    const next = SPAN_CYCLE[(idx + 1) % SPAN_CYCLE.length] ?? ""
+    setWidgetSpan(id, next || undefined)
+  }
 
   const focusToday = useMemo(
     () =>
@@ -309,6 +337,23 @@ export function Dashboard() {
 
   const visible = order.filter((id) => !hidden.has(id) && blocks[id])
 
+  const handleSaveLayout = () => {
+    const label = layoutName.trim() || activeLayout?.name || "Раскладка"
+    if (activeLayoutId && !layoutName.trim()) {
+      saveDashboardLayout(label, activeLayoutId)
+    } else {
+      saveDashboardLayout(label)
+    }
+    setLayoutName("")
+  }
+
+  const commitRename = () => {
+    if (!renamingId) return
+    renameDashboardLayout(renamingId, renameValue)
+    setRenamingId(null)
+    setRenameValue("")
+  }
+
   return (
     <div className="space-y-8 p-4 md:p-8">
       {/* Верхний блок */}
@@ -334,20 +379,148 @@ export function Dashboard() {
         </div>
       </section>
 
+      {/* Конструктор раскладок (PRODUCT_SPECIFICATION §3.2) */}
+      {editing && (
+        <section className="animate-in rounded-2xl border border-white/10 bg-white/[0.03] p-4 md:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[15px] font-medium tracking-tight">Раскладки панели</h2>
+              <p className="mt-0.5 text-xs text-white/40">
+                Сохраняй варианты (обычный день, работа, планирование) и переключайся между ними
+              </p>
+            </div>
+            <Button size="sm" variant="ghost" onClick={() => resetDashboardLayout()}>
+              Сброс к стандартной
+            </Button>
+          </div>
+
+          {layouts.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {layouts.map((layout) => {
+                const isActive = layout.id === activeLayoutId
+                if (renamingId === layout.id) {
+                  return (
+                    <div key={layout.id} className="flex items-center gap-1 rounded-full border border-white/15 bg-black/40 px-2 py-1">
+                      <Input
+                        value={renameValue}
+                        onChange={(e) => setRenameValue(e.target.value)}
+                        className="h-7 w-32 text-xs"
+                        autoFocus
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") commitRename()
+                          if (e.key === "Escape") {
+                            setRenamingId(null)
+                            setRenameValue("")
+                          }
+                        }}
+                      />
+                      <Button size="sm" variant="ghost" onClick={commitRename}>OK</Button>
+                    </div>
+                  )
+                }
+                return (
+                  <div
+                    key={layout.id}
+                    className={cn(
+                      "group flex items-center gap-1 rounded-full border px-1 py-0.5",
+                      isActive
+                        ? "border-[color-mix(in_srgb,var(--color-accent)_45%,transparent)] bg-[var(--color-accent-soft)]"
+                        : "border-white/10 bg-white/[0.04]",
+                    )}
+                  >
+                    <button
+                      type="button"
+                      className={cn(
+                        "rounded-full px-3 py-1.5 text-xs transition-colors",
+                        isActive ? "text-[var(--color-accent)]" : "text-white/70 hover:text-white",
+                      )}
+                      onClick={() => applyDashboardLayout(layout.id)}
+                    >
+                      {layout.name}
+                    </button>
+                    <button
+                      type="button"
+                      className="hidden rounded-full px-1.5 py-1 text-[10px] text-white/40 hover:text-white group-hover:inline"
+                      onClick={() => {
+                        setRenamingId(layout.id)
+                        setRenameValue(layout.name)
+                      }}
+                      aria-label={`Переименовать ${layout.name}`}
+                    >
+                      ✎
+                    </button>
+                    {layouts.length > 1 && (
+                      <button
+                        type="button"
+                        className="hidden rounded-full px-1.5 py-1 text-[10px] text-white/40 hover:text-red-300 group-hover:inline"
+                        onClick={() => deleteDashboardLayout(layout.id)}
+                        aria-label={`Удалить ${layout.name}`}
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-4">
+            <Input
+              value={layoutName}
+              onChange={(e) => setLayoutName(e.target.value)}
+              placeholder={activeLayout ? `Новое имя или «${activeLayout.name}»` : "Название раскладки"}
+              className="min-w-[160px] max-w-xs flex-1"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSaveLayout()
+              }}
+            />
+            <Button size="sm" onClick={handleSaveLayout}>
+              {activeLayoutId && !layoutName.trim() ? "Обновить текущую" : "Сохранить как…"}
+            </Button>
+          </div>
+
+          {hiddenList.length > 0 && (
+            <div className="border-t border-white/[0.06] pt-4">
+              <p className="mb-2 text-xs text-white/40">Скрытые виджеты — нажми, чтобы вернуть</p>
+              <div className="flex flex-wrap gap-2">
+                {hiddenList.map((w) => (
+                  <Button key={w.id} size="sm" variant="ghost" onClick={() => toggleWidget(w.id)}>
+                    + {w.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Виджеты */}
       <section className="stagger grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {visible.map((id) => (
-          <div key={id} className={cn("relative", blocks[id].span)}>
+        {visible.map((id) => {
+          const span = widgetSpans[id] ?? DEFAULT_WIDGET_SPANS[id] ?? blocks[id].span
+          return (
+          <div key={id} className={cn("relative", span)}>
             {blocks[id].node}
             {editing && (
               <div className="animate-fade absolute right-3 top-3 z-20 flex gap-1 rounded-full border border-white/10 bg-black/60 p-1 backdrop-blur">
                 <Button size="sm" variant="ghost" onClick={() => moveWidget(id, -1)} aria-label="Выше">↑</Button>
                 <Button size="sm" variant="ghost" onClick={() => moveWidget(id, 1)} aria-label="Ниже">↓</Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => cycleSpan(id)}
+                  aria-label="Ширина виджета"
+                  title="Ширина: 1 / 2 / 3 колонки"
+                >
+                  ▦{spanLabel(widgetSpans[id] ?? DEFAULT_WIDGET_SPANS[id])}
+                </Button>
                 <Button size="sm" variant="ghost" onClick={() => toggleWidget(id)} aria-label="Скрыть">✕</Button>
               </div>
             )}
           </div>
-        ))}
+          )
+        })}
       </section>
     </div>
   )

@@ -49,19 +49,30 @@ function localDateISO(date = new Date()): string {
 }
 
 export function defaultSettings(): Settings {
+  const order = WIDGETS.map((w) => w.id)
   return {
     initialized: false,
     theme: "dark",
     accent: "#3ddc97",
     displayName: "",
     weekStartsOn: 1,
-    widgetOrder: WIDGETS.map((w) => w.id),
+    widgetOrder: order,
     hiddenWidgets: [],
     notificationsEnabled: false,
     pomodoro: { ...DEFAULT_POMODORO_SETTINGS },
     calendarSnapMinutes: 15,
     calendarPixelsPerHour: 88,
     calendarFitToWindow: false,
+    dashboardLayouts: [
+      {
+        id: "layout_default",
+        name: "Стандарт",
+        widgetOrder: [...order],
+        hiddenWidgets: [],
+        updatedAt: new Date().toISOString(),
+      },
+    ],
+    activeLayoutId: "layout_default",
   }
 }
 
@@ -92,6 +103,12 @@ type Store = Persisted & {
   updateSettings: (patch: Partial<Settings>) => void
   moveWidget: (id: string, dir: -1 | 1) => void
   toggleWidget: (id: string) => void
+  setWidgetSpan: (id: string, span: string | undefined) => void
+  applyDashboardLayout: (layoutId: string) => void
+  saveDashboardLayout: (name: string, layoutId?: string) => void
+  renameDashboardLayout: (layoutId: string, name: string) => void
+  deleteDashboardLayout: (layoutId: string) => void
+  resetDashboardLayout: () => void
   addTask: (input: Partial<Task> & { title: string }) => string
   importTasks: (tasks: Task[], conflictMode?: TaskCsvConflictMode) => TaskCsvApplyResult
   updateTask: (id: string, patch: Partial<Task>) => void
@@ -206,7 +223,8 @@ export const useNexora = create<Store>()(
           const next = idx + dir
           if (next < 0 || next >= order.length) return s
           ;[order[idx], order[next]] = [order[next], order[idx]]
-          return { settings: { ...s.settings, widgetOrder: order } }
+          // Editing the live arrangement detaches from a named preset unless user saves.
+          return { settings: { ...s.settings, widgetOrder: order, activeLayoutId: undefined } }
         }),
 
       toggleWidget: (id) =>
@@ -214,7 +232,108 @@ export const useNexora = create<Store>()(
           const hidden = new Set(s.settings.hiddenWidgets)
           if (hidden.has(id)) hidden.delete(id)
           else hidden.add(id)
-          return { settings: { ...s.settings, hiddenWidgets: [...hidden] } }
+          return { settings: { ...s.settings, hiddenWidgets: [...hidden], activeLayoutId: undefined } }
+        }),
+
+      setWidgetSpan: (id, span) =>
+        set((s) => {
+          const spans = { ...(s.settings.widgetSpans ?? {}) }
+          if (!span) delete spans[id]
+          else spans[id] = span
+          return { settings: { ...s.settings, widgetSpans: spans, activeLayoutId: undefined } }
+        }),
+
+      /** Apply a saved dashboard layout by id. */
+      applyDashboardLayout: (layoutId: string) =>
+        set((s) => {
+          const layouts = s.settings.dashboardLayouts ?? []
+          const layout = layouts.find((l) => l.id === layoutId)
+          if (!layout) return s
+          return {
+            settings: {
+              ...s.settings,
+              widgetOrder: [...layout.widgetOrder],
+              hiddenWidgets: [...layout.hiddenWidgets],
+              widgetSpans: layout.widgetSpans ? { ...layout.widgetSpans } : {},
+              activeLayoutId: layout.id,
+            },
+          }
+        }),
+
+      /** Save current arrangement as a new named layout (or overwrite if id given). */
+      saveDashboardLayout: (name: string, layoutId?: string) =>
+        set((s) => {
+          const layouts = [...(s.settings.dashboardLayouts ?? [])]
+          const now = nowISO()
+          if (layoutId) {
+            const idx = layouts.findIndex((l) => l.id === layoutId)
+            if (idx >= 0) {
+              layouts[idx] = {
+                ...layouts[idx],
+                name: name.trim() || layouts[idx].name,
+                widgetOrder: [...s.settings.widgetOrder],
+                hiddenWidgets: [...s.settings.hiddenWidgets],
+                widgetSpans: { ...(s.settings.widgetSpans ?? {}) },
+                updatedAt: now,
+              }
+              return {
+                settings: {
+                  ...s.settings,
+                  dashboardLayouts: layouts,
+                  activeLayoutId: layoutId,
+                },
+              }
+            }
+          }
+          const id = nid("layout")
+          layouts.push({
+            id,
+            name: name.trim() || "Раскладка",
+            widgetOrder: [...s.settings.widgetOrder],
+            hiddenWidgets: [...s.settings.hiddenWidgets],
+            widgetSpans: { ...(s.settings.widgetSpans ?? {}) },
+            updatedAt: now,
+          })
+          return {
+            settings: {
+              ...s.settings,
+              dashboardLayouts: layouts,
+              activeLayoutId: id,
+            },
+          }
+        }),
+
+      /** Rename an existing layout without changing its arrangement. */
+      renameDashboardLayout: (layoutId: string, name: string) =>
+        set((s) => {
+          const layouts = (s.settings.dashboardLayouts ?? []).map((l) =>
+            l.id === layoutId ? { ...l, name: name.trim() || l.name, updatedAt: nowISO() } : l,
+          )
+          return { settings: { ...s.settings, dashboardLayouts: layouts } }
+        }),
+
+      /** Delete a layout. If it was active, clear activeLayoutId. */
+      deleteDashboardLayout: (layoutId: string) =>
+        set((s) => {
+          const layouts = (s.settings.dashboardLayouts ?? []).filter((l) => l.id !== layoutId)
+          const activeLayoutId =
+            s.settings.activeLayoutId === layoutId ? undefined : s.settings.activeLayoutId
+          return { settings: { ...s.settings, dashboardLayouts: layouts, activeLayoutId } }
+        }),
+
+      /** Reset live arrangement to the built-in default (all widgets, default order). */
+      resetDashboardLayout: () =>
+        set((s) => {
+          const order = WIDGETS.map((w) => w.id)
+          return {
+            settings: {
+              ...s.settings,
+              widgetOrder: order,
+              hiddenWidgets: [],
+              widgetSpans: {},
+              activeLayoutId: undefined,
+            },
+          }
         }),
 
       addTask: (input) => {

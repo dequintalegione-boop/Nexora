@@ -14,6 +14,8 @@ import {
   streak,
 } from "@/lib/nexora/logic"
 import { useNexora } from "@/lib/nexora/store"
+import { achievementSummary, evaluateAchievements } from "@/lib/nexora/achievements"
+import { buildTimeline, groupTimelineByDay, timelineKindLabel } from "@/lib/nexora/timeline"
 import { Card, PageHeader, Meter } from "./ui"
 
 export function AnalyticsPage() {
@@ -107,6 +109,39 @@ export function AnalyticsPage() {
     return d && d >= weekAnchor && d <= weekEnd
   })
   const totalMinutes = weekSessions.reduce((s, x) => s + (x.durationMinutes || 0), 0)
+
+  const achievements = useMemo(
+    () =>
+      evaluateAchievements({
+        tasks,
+        habits,
+        habitLogs,
+        projects,
+        goals,
+        sessions,
+        journalEntryCount: entries.length,
+        today,
+      }),
+    [tasks, habits, habitLogs, projects, goals, sessions, entries.length, today],
+  )
+  const achievementStats = achievementSummary(achievements)
+
+  const timelineGroups = useMemo(() => {
+    const habitTitles = Object.fromEntries(habits.map((h) => [h.id, h.title]))
+    const items = buildTimeline({
+      tasks,
+      projects,
+      goals,
+      sessions,
+      entries,
+      habitLogs,
+      habitTitles,
+      from: weekAnchor,
+      to: weekEnd + "T23:59:59.999Z",
+      limit: 80,
+    })
+    return groupTimelineByDay(items)
+  }, [tasks, projects, goals, sessions, entries, habitLogs, habits, weekAnchor, weekEnd])
 
   const shiftWeek = (dir: -1 | 1) => setWeekAnchor(addDays(weekAnchor, dir * 7))
 
@@ -283,6 +318,86 @@ export function AnalyticsPage() {
               </div>
             )
           })}
+        </div>
+      </Card>
+
+      <Card className="p-4">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="font-semibold">Временная шкала</h2>
+            <p className="mt-0.5 text-xs text-muted">
+              События недели из задач, проектов, фокуса, дневника и привычек
+            </p>
+          </div>
+        </div>
+        {timelineGroups.length === 0 ? (
+          <p className="text-sm text-muted">За выбранную неделю событий пока нет</p>
+        ) : (
+          <div className="space-y-4">
+            {timelineGroups.map((group) => (
+              <div key={group.day}>
+                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">
+                  {format(parseISODate(group.day), "d MMMM, EEEE", { locale: ru })}
+                </p>
+                <ul className="space-y-2 border-l border-white/10 pl-3">
+                  {group.items.map((item) => (
+                    <li key={item.id} className="relative">
+                      <span className="absolute -left-[17px] top-1.5 h-2 w-2 rounded-full bg-[var(--color-accent)]" />
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted">
+                          {timelineKindLabel(item.kind)}
+                        </span>
+                        <span className="text-sm font-medium">{item.title}</span>
+                        {item.detail && <span className="text-xs text-muted">{item.detail}</span>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card className="p-4">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="font-semibold">Достижения</h2>
+            <p className="mt-0.5 text-xs text-muted">
+              Прозрачные награды по фактическим данным · открыто {achievementStats.unlocked} из {achievementStats.total}
+            </p>
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {achievements.map((item) => (
+            <div
+              key={item.id}
+              className={
+                "rounded-xl border p-3 " +
+                (item.unlocked
+                  ? "border-[color-mix(in_srgb,var(--color-accent)_40%,transparent)] bg-[var(--color-accent-soft)]"
+                  : "border-white/10 bg-white/[0.02] opacity-80")
+              }
+              title={item.rule}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-medium">{item.unlocked ? "✓ " : ""}{item.title}</p>
+                  <p className="mt-0.5 text-xs text-muted">{item.description}</p>
+                </div>
+                <span className="text-xs tabular-nums text-muted">
+                  {item.unlocked ? "открыто" : `${Math.round(item.progress)}/${item.target}`}
+                </span>
+              </div>
+              {!item.unlocked && (
+                <div className="mt-2">
+                  <Meter value={item.target > 0 ? Math.round((item.progress / item.target) * 100) : 0} />
+                </div>
+              )}
+              {item.detail && <p className="mt-1.5 text-[11px] text-muted">{item.detail}</p>}
+              <p className="mt-1 text-[10px] text-white/35">Правило: {item.rule}</p>
+            </div>
+          ))}
         </div>
       </Card>
     </div>
