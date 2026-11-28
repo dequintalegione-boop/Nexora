@@ -2,7 +2,7 @@ import type { Persisted, Task } from "./types"
 import type { TaskAutomationRule, TaskAutomationRun } from "./automations"
 
 /** Current on-disk schema version for the Zustand persisted profile. */
-export const CURRENT_SCHEMA_VERSION = 2
+export const CURRENT_SCHEMA_VERSION = 3
 
 const SNAPSHOT_KEY = "nexora-migration-snapshot"
 
@@ -107,6 +107,41 @@ function migrateV1ToV2(data: Persisted): Persisted {
   }
 }
 
+/** v2 → v3: materialize default dashboard layout presets from current order/hidden. */
+function migrateV2ToV3(data: Persisted): Persisted {
+  const settings = data.settings ?? ({} as Persisted["settings"])
+  const widgetOrder = Array.isArray(settings.widgetOrder) ? settings.widgetOrder : []
+  const hiddenWidgets = Array.isArray(settings.hiddenWidgets) ? settings.hiddenWidgets : []
+  const existing = Array.isArray(settings.dashboardLayouts) ? settings.dashboardLayouts : []
+  const now = new Date().toISOString()
+
+  // Keep any already-present layouts; seed a "Стандарт" preset from the live arrangement if empty.
+  const dashboardLayouts =
+    existing.length > 0
+      ? existing
+      : [
+          {
+            id: "layout_default",
+            name: "Стандарт",
+            widgetOrder: widgetOrder.length > 0 ? [...widgetOrder] : [],
+            hiddenWidgets: [...hiddenWidgets],
+            updatedAt: now,
+          },
+        ]
+
+  return {
+    ...data,
+    schemaVersion: 3,
+    settings: {
+      ...settings,
+      widgetOrder,
+      hiddenWidgets,
+      dashboardLayouts,
+      activeLayoutId: settings.activeLayoutId ?? dashboardLayouts[0]?.id,
+    },
+  }
+}
+
 const MIGRATIONS: Array<{
   from: number
   to: number
@@ -114,6 +149,7 @@ const MIGRATIONS: Array<{
 }> = [
   { from: 0, to: 1, run: migrateV0ToV1 },
   { from: 1, to: 2, run: migrateV1ToV2 },
+  { from: 2, to: 3, run: migrateV2ToV3 },
 ]
 
 function takeSnapshot(raw: unknown): boolean {
