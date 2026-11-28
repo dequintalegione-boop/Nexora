@@ -69,7 +69,9 @@ type UIState = {
   toggleTaskTableColumn: (column: TaskTableColumn) => void
   setKanbanGroupBy: (groupBy: KanbanGroupBy) => void
   saveTaskTemplate: (template: Omit<TaskTemplate, "id">) => void
+  updateTaskTemplate: (id: string, patch: Partial<Omit<TaskTemplate, "id">>) => void
   removeTaskTemplate: (id: string) => void
+  replaceTaskTemplates: (templates: TaskTemplate[]) => void
 }
 
 export const useUI = create<UIState>()(
@@ -94,11 +96,23 @@ export const useUI = create<UIState>()(
       })),
       setKanbanGroupBy: (kanbanGroupBy) => set({ kanbanGroupBy }),
       saveTaskTemplate: (template) => set((state) => ({
-        taskTemplates: [...state.taskTemplates, { ...template, id: `template_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}` }],
+        taskTemplates: [...state.taskTemplates, {
+          ...template,
+          id: `template_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          updatedAt: template.updatedAt ?? new Date().toISOString(),
+        }],
+      })),
+      updateTaskTemplate: (id, patch) => set((state) => ({
+        taskTemplates: state.taskTemplates.map((template) =>
+          template.id === id
+            ? { ...template, ...patch, id, updatedAt: new Date().toISOString() }
+            : template
+        ),
       })),
       removeTaskTemplate: (id) => set((state) => ({
         taskTemplates: state.taskTemplates.filter((template) => template.id !== id),
       })),
+      replaceTaskTemplates: (taskTemplates) => set({ taskTemplates }),
       toggleTaskTableColumn: (column) => set((state) => {
         const current = state.taskTableColumns ?? DEFAULT_TASK_TABLE_COLUMNS
         if (current.includes(column)) {
