@@ -20,7 +20,6 @@ function minimalV0(): Partial<Persisted> {
         priority: "none",
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
-        // missing dependsOn / history — migration should normalize
       } as Persisted["tasks"][number],
     ],
     habits: [],
@@ -100,4 +99,31 @@ test("snapshot helpers do not throw without localStorage writes in node", () => 
   clearMigrationSnapshot()
   const snap = readMigrationSnapshot()
   assert.equal(snap, null)
+})
+
+test("migrates v2 profile to v3 with default dashboard layout", () => {
+  clearMigrationSnapshot()
+  const v2 = migratePersistedData(minimalV0()).data
+  const pureV2: Persisted = {
+    ...v2,
+    schemaVersion: 2,
+    settings: {
+      ...v2.settings,
+      widgetOrder: ["progress", "next", "tasks"],
+      hiddenWidgets: ["week"],
+      dashboardLayouts: undefined,
+      activeLayoutId: undefined,
+    },
+  }
+  const result = migratePersistedData(pureV2)
+  assert.equal(result.migrated, true)
+  assert.equal(result.fromVersion, 2)
+  assert.equal(result.toVersion, CURRENT_SCHEMA_VERSION)
+  assert.equal(result.data.schemaVersion, 3)
+  const layouts = result.data.settings.dashboardLayouts
+  assert.ok(Array.isArray(layouts) && layouts.length >= 1)
+  assert.equal(layouts![0].name, "Стандарт")
+  assert.deepEqual(layouts![0].widgetOrder, ["progress", "next", "tasks"])
+  assert.deepEqual(layouts![0].hiddenWidgets, ["week"])
+  assert.equal(result.data.settings.activeLayoutId, layouts![0].id)
 })
