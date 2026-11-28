@@ -6,6 +6,8 @@ export const DEFAULT_POMODORO_SETTINGS: PomodoroSettings = {
   longBreakMinutes: 15,
   cyclesBeforeLongBreak: 4,
   autoStartNext: false,
+  soundEnabled: true,
+  notifyOnPhaseEnd: true,
 }
 
 function boundedInteger(value: unknown, fallback: number, min: number, max: number): number {
@@ -24,6 +26,78 @@ export function normalizePomodoroSettings(
     autoStartNext: typeof value?.autoStartNext === "boolean"
       ? value.autoStartNext
       : DEFAULT_POMODORO_SETTINGS.autoStartNext,
+    soundEnabled: typeof value?.soundEnabled === "boolean"
+      ? value.soundEnabled
+      : DEFAULT_POMODORO_SETTINGS.soundEnabled,
+    notifyOnPhaseEnd: typeof value?.notifyOnPhaseEnd === "boolean"
+      ? value.notifyOnPhaseEnd
+      : DEFAULT_POMODORO_SETTINGS.notifyOnPhaseEnd,
+  }
+}
+
+export function pomodoroPhaseLabel(phase: PomodoroPhase): string {
+  if (phase === "focus") return "Фокус"
+  if (phase === "long_break") return "Длинный перерыв"
+  return "Короткий перерыв"
+}
+
+/** Short two-tone chime via Web Audio API (no external assets). */
+export function playPomodoroChime(): void {
+  if (typeof window === "undefined") return
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AudioCtx) return
+    const ctx = new AudioCtx()
+    const now = ctx.currentTime
+    const tones = [
+      { freq: 660, start: 0, dur: 0.12 },
+      { freq: 880, start: 0.14, dur: 0.18 },
+    ]
+    for (const tone of tones) {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = "sine"
+      osc.frequency.value = tone.freq
+      gain.gain.setValueAtTime(0.0001, now + tone.start)
+      gain.gain.exponentialRampToValueAtTime(0.18, now + tone.start + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + tone.start + tone.dur)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(now + tone.start)
+      osc.stop(now + tone.start + tone.dur + 0.02)
+    }
+    window.setTimeout(() => {
+      void ctx.close().catch(() => undefined)
+    }, 500)
+  } catch {
+    // Audio may be blocked until a user gesture; ignore.
+  }
+}
+
+export function notifyPomodoroPhaseEnd(
+  completedPhase: PomodoroPhase,
+  nextPhase: PomodoroPhase | null,
+  settings?: Partial<PomodoroSettings> | null,
+): void {
+  if (typeof window === "undefined") return
+  const config = normalizePomodoroSettings(settings)
+  if (config.soundEnabled) playPomodoroChime()
+  if (!config.notifyOnPhaseEnd) return
+  if (!("Notification" in window) || Notification.permission !== "granted") return
+  const body = nextPhase
+    ? `${pomodoroPhaseLabel(completedPhase)} завершён · далее: ${pomodoroPhaseLabel(nextPhase)}`
+    : `${pomodoroPhaseLabel(completedPhase)} завершён`
+  try {
+    const notification = new Notification("Nexora · Pomodoro", {
+      body,
+      tag: "nexora-pomodoro-phase",
+    })
+    notification.onclick = () => {
+      window.focus()
+      notification.close()
+    }
+  } catch {
+    // Notification API may throw in restricted contexts.
   }
 }
 
