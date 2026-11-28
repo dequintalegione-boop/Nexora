@@ -17,6 +17,7 @@ import { useNexora } from "@/lib/nexora/store"
 import { achievementSummary, evaluateAchievements } from "@/lib/nexora/achievements"
 import { buildTimeline, groupTimelineByDay, timelineKindLabel } from "@/lib/nexora/timeline"
 import { Card, PageHeader, Meter } from "./ui"
+import { TimeDistributionCard } from "./time-distribution-card"
 
 export function AnalyticsPage() {
   const today = isoDate()
@@ -320,6 +321,8 @@ export function AnalyticsPage() {
           })}
         </div>
       </Card>
+
+      <TimeDistributionCard from={weekAnchor} to={weekEnd} title="Распределение времени за неделю" />
 
       <Card className="p-4">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
