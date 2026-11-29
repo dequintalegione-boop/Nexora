@@ -212,6 +212,16 @@ export function CalendarPage() {
   }, [miniCalendarOpen, selected])
 
   useEffect(() => {
+    if (view !== "month") return
+    const frame = window.requestAnimationFrame(() => {
+      const target = monthGridRef.current?.querySelector<HTMLDivElement>('[data-month-day="' + monthFocusDay + '"]')
+        ?? monthGridRef.current?.querySelector<HTMLDivElement>("[data-month-day]")
+      target?.focus()
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [view, monthFocusDay, cursor.year, cursor.month])
+
+  useEffect(() => {
     if (view !== "agenda" || agendaDayCount >= 365) return
     if (!("IntersectionObserver" in window)) return
     const root = agendaScrollRef.current
@@ -598,6 +608,7 @@ export function CalendarPage() {
   }
   const goToday = () => {
     setSelected(today)
+    setMonthFocusDay(today)
     setAgendaStartDate(today)
     setAgendaDayCount(7)
     setAgendaHasScrolled(false)
@@ -615,6 +626,7 @@ export function CalendarPage() {
       agendaPrependHeightRef.current = null
     }
     setView(nextView)
+    if (nextView === "month") setMonthFocusDay(selected)
     setSelectedSlot(null)
     const date = parseISODate(selected)
     setCursor({ year: date.getFullYear(), month: date.getMonth() })
@@ -1406,6 +1418,7 @@ export function CalendarPage() {
   const setSelectedDate = (day: string) => {
     setMiniCalendarOpen(false)
     setSelected(day)
+    setMonthFocusDay(day)
     setAgendaStartDate(day)
     setAgendaDayCount(7)
     setAgendaHasScrolled(false)
@@ -1422,6 +1435,27 @@ export function CalendarPage() {
       const next = new Date(current.year, current.month + direction, 1)
       return { year: next.getFullYear(), month: next.getMonth() }
     })
+  }
+
+  const handleMonthDayKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>, day: string) => {
+    // Events and the date's quick-create control keep their own keyboard behavior.
+    if (event.target !== event.currentTarget) return
+
+    const offset = getCalendarKeyboardDayOffset(event.key, day, weekStartsOn)
+    if (offset !== null) {
+      event.preventDefault()
+      const targetDay = addDays(day, offset)
+      setMonthFocusDay(targetDay)
+      const nextDate = parseISODate(targetDay)
+      setCursor({ year: nextDate.getFullYear(), month: nextDate.getMonth() })
+      return
+    }
+
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault()
+      setSelectedDate(day)
+      setView("day")
+    }
   }
 
   const handleMiniCalendarDayKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, day: string) => {
@@ -1455,7 +1489,7 @@ export function CalendarPage() {
   // Keyboard: ← / → change period, T = today, N = new task. Ignored while typing or with modifiers.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
       const target = event.target as HTMLElement | null
       if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return
       if (showComposer || ctxMenu) return
@@ -1827,6 +1861,7 @@ export function CalendarPage() {
                   onClick={() => {
                     setCursor({ year: cursor.year, month })
                     setSelected(isoDate(new Date(cursor.year, month, 1)))
+                    setMonthFocusDay(isoDate(new Date(cursor.year, month, 1)))
                     setView("month")
                   }}
                 >
@@ -1881,7 +1916,7 @@ export function CalendarPage() {
             <div className="grid grid-cols-7 border-b border-white/10 text-center text-[11px] font-medium text-white/45">
               {HEADS[weekStartsOn].map((label) => <div key={label} className="py-2">{label}</div>)}
             </div>
-            <div className="nexora-calendar-month-grid grid grid-cols-7">
+            <div ref={monthGridRef} className="nexora-calendar-month-grid grid grid-cols-7">
               {cells.map((day, index) => {
                 if (!day) {
                   return <div key={`empty-${index}`} className="nexora-calendar-month-cell min-h-[7.5rem] border-b border-r border-white/[0.07] bg-black/10" />
@@ -1894,8 +1929,15 @@ export function CalendarPage() {
                   <div
                     key={day}
                     data-calendar-drop-day={day}
+                    data-month-day={day}
+                    role="group"
+                    tabIndex={day === monthFocusDay ? 0 : -1}
+                    aria-label={`${format(parseISODate(day), "EEEE, d MMMM yyyy", { locale: ru })}. Enter opens this day; arrow keys move by day or week; Home and End move to the week boundary.`}
+                    aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space"
+                    onFocus={() => setMonthFocusDay(day)}
+                    onKeyDown={(event) => handleMonthDayKeyDown(event, day)}
                     className={cn(
-                      "nexora-calendar-month-cell min-h-[7.5rem] border-b border-r border-white/[0.07] p-1.5 transition hover:bg-white/[0.025]",
+                      "nexora-calendar-month-cell min-h-[7.5rem] border-b border-r border-white/[0.07] p-1.5 transition hover:bg-white/[0.025] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
                       !inMonth && "opacity-35",
                       isToday && "bg-accent/[0.06]",
                       isSelected && "ring-1 ring-inset ring-accent/55",
