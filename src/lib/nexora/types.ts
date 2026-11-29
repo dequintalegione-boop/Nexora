@@ -326,6 +326,18 @@ export interface DashboardLayout {
   updatedAt?: string
 }
 
+export type NexoraModuleId =
+  | "tasks"
+  | "calendar"
+  | "projects"
+  | "habits"
+  | "goals"
+  | "literature"
+  | "weekly"
+  | "journal"
+  | "timer"
+  | "analytics"
+
 export interface Settings {
   /** Legacy rename map; still applied when taskStatuses is absent. */
   taskStatusLabels?: Partial<Record<string, string>>
@@ -355,6 +367,8 @@ export interface Settings {
   dashboardLayouts?: DashboardLayout[]
   /** Currently applied layout id (or undefined for ad-hoc arrangement). */
   activeLayoutId?: string
+  /** Optional modules; missing key = enabled. Disabling never deletes data (§17). */
+  enabledModules?: Partial<Record<NexoraModuleId, boolean>>
 }
 
 export interface Persisted {
