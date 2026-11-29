@@ -952,6 +952,44 @@ export const useNexora = create<Store>()(
           goals: s.goals.map((g) => (g.id === id ? { ...g, ...patch, updatedAt: nowISO() } : g)),
         })),
 
+      addLiterature: (input) => {
+        const id = nid("book")
+        const now = nowISO()
+        set((s) => ({
+          literature: [
+            {
+              id,
+              createdAt: now,
+              updatedAt: now,
+              title: input.title,
+              author: input.author,
+              status: input.status ?? "want",
+              rating: input.rating,
+              notes: input.notes,
+              notesUrl: input.notesUrl,
+              startedAt: input.startedAt,
+              finishedAt: input.finishedAt,
+              tags: input.tags,
+              directionId: input.directionId,
+            },
+            ...(s.literature ?? []),
+          ],
+        }))
+        return id
+      },
+
+      updateLiterature: (id, patch) =>
+        set((s) => ({
+          literature: (s.literature ?? []).map((item) =>
+            item.id === id ? { ...item, ...patch, updatedAt: nowISO() } : item,
+          ),
+        })),
+
+      removeLiterature: (id) =>
+        set((s) => ({
+          literature: (s.literature ?? []).filter((item) => item.id !== id),
+        })),
+
       startTimer: (input) => {
         const now = nowISO()
         const timerId = nid("timer")
