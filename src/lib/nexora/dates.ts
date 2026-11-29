@@ -169,7 +169,8 @@ export function shiftDateTimeByCalendarDays(
   days: number,
   timeZone?: string,
 ): string | undefined {
-  if (!value || !Number.isInteger(days) || !/^\d{4}-\d{2}-\d{2}T/.test(value)) return value
+  // A zero-day shift must preserve the exact instant, including the later side of a repeated DST hour.
+  if (!value || !Number.isInteger(days) || days === 0 || !/^\d{4}-\d{2}-\d{2}T/.test(value)) return value
 
   const explicitOffset = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)
   if (!explicitOffset) {
