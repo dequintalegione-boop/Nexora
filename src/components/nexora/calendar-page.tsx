@@ -17,6 +17,7 @@ import {
   getCalendarDayDropPatch,
   getCalendarDropMinutes,
   getCalendarFitPixelsPerHour,
+  getCalendarKeyboardDayOffset,
   getCalendarDropPatch,
   getCalendarResizePatch,
   getCalendarTaskTime,
@@ -138,6 +139,7 @@ export function CalendarPage() {
   const fitToWindow = settings.calendarFitToWindow ?? false
   const [now, setNow] = useState(() => new Date())
   const calendarScrollRef = useRef<HTMLDivElement | null>(null)
+  const monthGridRef = useRef<HTMLDivElement | null>(null)
   const miniCalendarRef = useRef<HTMLDivElement | null>(null)
   const miniCalendarTriggerRef = useRef<HTMLButtonElement | null>(null)
   const today = isoDate(now)
@@ -145,6 +147,7 @@ export function CalendarPage() {
   const [view, setView] = useState<CalendarView>("week")
   const [cursor, setCursor] = useState({ year: initial.getFullYear(), month: initial.getMonth() })
   const [selected, setSelected] = useState(today)
+  const [monthFocusDay, setMonthFocusDay] = useState(today)
   const [draft, setDraft] = useState("")
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null)
   const [showDue, setShowDue] = useState(true)
@@ -596,6 +599,7 @@ export function CalendarPage() {
       const date = new Date(cursor.year, cursor.month + direction, 1)
       setCursor({ year: date.getFullYear(), month: date.getMonth() })
       setSelected(isoDate(date))
+      setMonthFocusDay(isoDate(date))
       setSelectedSlot(null)
       return
     }
