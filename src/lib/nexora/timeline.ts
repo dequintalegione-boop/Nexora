@@ -1,3 +1,4 @@
+import { dateTimeLocalDateKey } from "./dates.ts"
 import type { DailyEntry, Goal, HabitLog, Project, Task, TimeSession } from "./types"
 
 export type TimelineKind =
@@ -36,8 +37,28 @@ export type TimelineInput = {
 }
 
 function isInRange(at: string, from?: string, to?: string): boolean {
-  if (from && at < from) return false
-  if (to && at > to) return false
+  const day = dateTimeLocalDateKey(at)
+  const timestamp = Date.parse(at)
+  const isDateOnly = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value)
+
+  if (from) {
+    if (isDateOnly(from)) {
+      if (!day || day < from) return false
+    } else {
+      const lowerBound = Date.parse(from)
+      if (!Number.isFinite(timestamp) || !Number.isFinite(lowerBound) || timestamp < lowerBound) return false
+    }
+  }
+
+  if (to) {
+    if (isDateOnly(to)) {
+      if (!day || day > to) return false
+    } else {
+      const upperBound = Date.parse(to)
+      if (!Number.isFinite(timestamp) || !Number.isFinite(upperBound) || timestamp > upperBound) return false
+    }
+  }
+
   return true
 }
 
@@ -158,7 +179,14 @@ export function buildTimeline(input: TimelineInput): TimelineItem[] {
   }
 
   const filtered = items.filter((item) => isInRange(item.at, input.from, input.to))
-  filtered.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.id.localeCompare(b.id)))
+  filtered.sort((a, b) => {
+    const aTimestamp = Date.parse(a.at)
+    const bTimestamp = Date.parse(b.at)
+    if (Number.isFinite(aTimestamp) && Number.isFinite(bTimestamp) && aTimestamp !== bTimestamp) {
+      return bTimestamp - aTimestamp
+    }
+    return b.at.localeCompare(a.at) || a.id.localeCompare(b.id)
+  })
   if (input.limit && input.limit > 0) return filtered.slice(0, input.limit)
   return filtered
 }
@@ -187,7 +215,7 @@ export function timelineKindLabel(kind: TimelineKind): string {
 export function groupTimelineByDay(items: TimelineItem[]): Array<{ day: string; items: TimelineItem[] }> {
   const map = new Map<string, TimelineItem[]>()
   for (const item of items) {
-    const day = item.at.slice(0, 10)
+    const day = dateTimeLocalDateKey(item.at) ?? item.at.slice(0, 10)
     const list = map.get(day) ?? []
     list.push(item)
     map.set(day, list)
