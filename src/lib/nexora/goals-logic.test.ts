@@ -5,6 +5,7 @@ import {
   defaultOutcomeForClose,
   groupGoalsByHorizon,
   isGoalOverdue,
+  getGoalProgress,
 } from "./goals-logic.ts"
 import type { Goal } from "./types.ts"
 
@@ -48,4 +49,45 @@ test("groupGoalsByHorizon skips empty", () => {
 test("clampProgress", () => {
   assert.equal(clampProgress(150), 100)
   assert.equal(clampProgress(-5), 0)
+})
+
+
+test("quantitative goal progress derives from current and target values", () => {
+  assert.equal(getGoalProgress(goal({
+    id: "q1",
+    title: "Read a book",
+    measurementType: "quantitative",
+    targetValue: 200,
+    currentValue: 50,
+    progress: 10,
+  })), 25)
+  assert.equal(getGoalProgress(goal({
+    id: "q2",
+    title: "Run",
+    measurementType: "quantitative",
+    targetValue: 10,
+    currentValue: 12,
+  })), 100)
+})
+
+test("qualitative goal progress remains manually controlled", () => {
+  assert.equal(getGoalProgress(goal({
+    id: "qual",
+    title: "Launch",
+    measurementType: "qualitative",
+    targetValue: 100,
+    currentValue: 80,
+    progress: 42,
+  })), 42)
+})
+
+test("default close outcome uses computed quantitative progress", () => {
+  assert.equal(defaultOutcomeForClose(goal({
+    id: "q3",
+    title: "Reach 10 km",
+    measurementType: "quantitative",
+    targetValue: 10,
+    currentValue: 10,
+    progress: 0,
+  }), "completed", "2026-11-28"), "achieved")
 })
