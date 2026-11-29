@@ -628,6 +628,13 @@ test("offset-based daily recurrence preserves task wall-clock time across autumn
 })
 
 
+test("naive local timed tasks keep their wall-clock string when recurrence days shift", () => {
+  assert.equal(
+    shiftDateTimeByCalendarDays("2026-03-28T09:00", 1, "Europe/Amsterdam"),
+    "2026-03-29T09:00",
+  )
+})
+
 test("DST gaps shift forward and repeated wall-clock hours prefer the earlier instant", () => {
   const springGap = shiftDateTimeByCalendarDays(
     "2026-03-28T01:30:00.000Z",
