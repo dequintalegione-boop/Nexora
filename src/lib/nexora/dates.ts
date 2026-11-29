@@ -8,7 +8,7 @@ export function isoDate(d = new Date()): string {
 /** Format a stored timestamp for a browser-local datetime-local input. */
 export function dateTimeLocalInputValue(value: string | null | undefined): string {
   if (!value) return ""
-  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return `${value}T00:00`
+  if (value.length === 10 && value[4] === "-" && value[7] === "-") return `${value}T00:00`
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ""
   const pad = (part: number) => String(part).padStart(2, "0")
