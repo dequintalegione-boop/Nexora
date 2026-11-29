@@ -341,8 +341,9 @@ export interface Settings {
   enabledModules?: Partial<Record<NexoraModuleId, boolean>>
   wellbeingMetrics?: WellbeingMetricDefinition[]
   nextActionWeights?: Partial<Record<string, number>>
-  /** Optional subset of task fields for CSV export; empty/undefined = full set. */
   taskCsvExportFields?: string[]
+  /** Optional WIP limits per Kanban column id (status). 0 or missing = unlimited. */
+  kanbanWipLimits?: Record<string, number>
 }
 
 export interface Persisted {
