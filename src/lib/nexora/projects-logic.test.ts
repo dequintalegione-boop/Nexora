@@ -104,3 +104,22 @@ test("project hierarchy returns descendants and rejects cycles", () => {
   assert.equal(canSetProjectParent(projects, "root", "missing"), false)
   assert.equal(canSetProjectParent(projects, "other", "root"), true)
 })
+
+
+test("existing archived parent remains valid when unchanged", () => {
+  const projects = [
+    project({ id: "parent", title: "Archived parent", archived: true }),
+    project({ id: "child", title: "Child", parentProjectId: "parent" }),
+  ]
+  assert.equal(canSetProjectParent(projects, "child", "parent"), true)
+  assert.equal(canSetProjectParent(projects, "child", "other"), false)
+})
+
+test("project history append is bounded and keeps newest events", () => {
+  const initial = Array.from({ length: 3 }, (_, index) => ({
+    at: `2026-01-0${index + 1}T00:00:00.000Z`,
+    change: `event-${index + 1}`,
+  }))
+  const next = appendProjectHistory(initial, "2026-01-04T00:00:00.000Z", "event-4", 3)
+  assert.deepEqual(next.map((item) => item.change), ["event-2", "event-3", "event-4"])
+})
