@@ -112,7 +112,7 @@ export function TasksPage() {
         if (quickFilter === "inbox") return t.status === "inbox"
         if (quickFilter === "overdue") return Boolean(t.dueDate && t.dueDate < today && t.status !== "done")
         if (quickFilter === "week") {
-          const date = t.scheduledDate || t.dueDate || t.startAt?.slice(0, 10)
+          const date = t.scheduledDate || t.dueDate || dateTimeLocalDateKey(t.startAt)
           return Boolean(date && date >= today && date <= weekLimit)
         }
         if (quickFilter === "unblocked") return !getDependencyState(t, tasks).isBlocked
