@@ -5,6 +5,7 @@ import {
   listProjectsNeedingAttention,
   getProjectDescendantIds,
   canSetProjectParent,
+  appendProjectHistory,
   openTasksForProject,
   projectIdleDays,
 } from "./projects-logic.ts"
