@@ -65,6 +65,36 @@ export function monthName(year: number, month: number): string {
   return format(new Date(year, month, 1), "LLLL", { locale: ru })
 }
 
+type CalendarDayScrollPosition = {
+  currentScrollLeft: number
+  targetLeft: number
+  targetRight: number
+  containerLeft: number
+  containerRight: number
+  stickyColumnWidth: number
+  maxScrollLeft: number
+}
+
+/** Keep a selected day visible without scrolling it underneath the sticky time column. */
+export function getCalendarDayScrollLeft({
+  currentScrollLeft,
+  targetLeft,
+  targetRight,
+  containerLeft,
+  containerRight,
+  stickyColumnWidth,
+  maxScrollLeft,
+}: CalendarDayScrollPosition): number {
+  const visibleLeft = containerLeft + Math.max(0, stickyColumnWidth)
+  const adjustment = targetLeft < visibleLeft
+    ? targetLeft - visibleLeft
+    : targetRight > containerRight
+      ? targetRight - containerRight
+      : 0
+  const maximum = Math.max(0, maxScrollLeft)
+  return Math.max(0, Math.min(maximum, currentScrollLeft + adjustment))
+}
+
 
 /** Shared priority class names used by calendar event chips and time blocks. */
 export const PRIORITY_COLOR: Record<string, string> = {
