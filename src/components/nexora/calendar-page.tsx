@@ -33,6 +33,15 @@ import {
   layoutCalendarEvents,
 } from "@/lib/nexora/calendar"
 import { getCalendarDailyActivity } from "@/lib/nexora/calendar-daily-activity"
+import {
+  canDragCalendarTask,
+  formatRange,
+  isTaskOnDay,
+  localTimeLabel,
+  monthName,
+  taskMinutes,
+} from "@/lib/nexora/calendar-display"
+import type { CalendarTask, TaskMinutes } from "@/lib/nexora/calendar-display"
 import { normalizeCalendarDayCount, normalizeCalendarTimeRange, normalizeCalendarView } from "@/lib/nexora/calendar-preferences"
 import { expandTaskOccurrences } from "@/lib/nexora/recurrence"
 import { getTaskStatusDefinitions, isDoneStatus, getTaskPriorityLabels } from "@/lib/nexora/copy"
@@ -42,10 +51,6 @@ import type { CalendarViewMode, Task } from "@/lib/nexora/types"
 import { cn } from "@/lib/cn"
 import "./calendar-page.css"
 
-/** Calendar views supported by the internal Nexora task calendar. */
-type CalendarTask = Task & { virtualOccurrence?: boolean; recurrenceSeriesId?: string }
-
-type TaskMinutes = { start: number; end: number }
 type ResizeDraft = {
   taskId: string
   day: string
@@ -97,47 +102,6 @@ const PRIORITY_COLOR: Record<string, string> = {
   medium: "nexora-calendar-priority-medium",
   high: "nexora-calendar-priority-high",
   critical: "nexora-calendar-priority-critical",
-}
-
-function canDragCalendarTask(task: CalendarTask) {
-  return !task.virtualOccurrence || Boolean(task.recurrenceParentId && task.occurrenceDate)
-}
-
-function localTimeLabel(minutes: number) {
-  const normalized = Math.max(0, Math.min(24 * 60, minutes))
-  return `${String(Math.floor(normalized / 60)).padStart(2, "0")}:${String(normalized % 60).padStart(2, "0")}`
-}
-
-function taskMinutes(task: Task, day?: string): TaskMinutes | null {
-  if (!task.startAt || task.allDay || (day && isCalendarTaskDueOnlyOnDay(task, day))) return null
-  const start = new Date(task.startAt)
-  if (Number.isNaN(start.getTime())) return null
-
-  const startMin = start.getHours() * 60 + start.getMinutes()
-  let endMin = startMin + 60
-  if (task.endAt) {
-    const end = new Date(task.endAt)
-    if (!Number.isNaN(end.getTime())) {
-      endMin = end.toDateString() === start.toDateString()
-        ? end.getHours() * 60 + end.getMinutes()
-        : 24 * 60
-      endMin = Math.max(startMin + 15, endMin)
-    }
-  }
-  return { start: startMin, end: endMin }
-}
-
-function isTaskOnDay(task: Task, day: string) {
-  if (task.deletedAt || task.archived) return false
-  return task.scheduledDate === day || task.dueDate === day || dateTimeLocalDateKey(task.startAt) === day
-}
-
-function formatRange(start: number, end: number) {
-  return `${localTimeLabel(start)} - ${localTimeLabel(end)}`
-}
-
-function monthName(year: number, month: number) {
-  return format(new Date(year, month, 1), "LLLL", { locale: ru })
 }
 
 export function CalendarPage() {
