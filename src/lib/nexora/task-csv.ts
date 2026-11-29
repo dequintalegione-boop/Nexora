@@ -105,7 +105,6 @@ const BOOLEAN_FIELDS = ["allDay", "archived", "recurrenceOverride"] as const
 const STRING_ARRAY_FIELDS = ["projectIds", "dependsOn", "skippedOccurrences", "tags", "contexts"] as const
 const JSON_FIELDS = ["recurrenceRule", "reminders", "links", "history"] as const
 
-const EXPORTED_HEADERS = ["_nexora_format", "_nexora_version", ...TASK_FIELDS] as const
 const HEADER_ALIASES: Record<string, keyof Task> = {
   name: "title",
   text: "title",
