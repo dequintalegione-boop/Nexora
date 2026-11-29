@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { projectProgress } from "./logic.ts"
+import { projectProgress } from "./project-progress.ts"
 import type { Project, Task } from "./types.ts"
 
 const project = (id: string, progress?: number): Project => ({
