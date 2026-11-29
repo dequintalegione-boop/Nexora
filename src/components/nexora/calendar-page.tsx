@@ -221,44 +221,44 @@ export function CalendarPage() {
   }, [fitToWindow, view, slotStartHour, slotEndHour, snapMinutes, pixelsPerHour, updateSettings])
 
   useEffect(() => {
-    if (view !== "week" && view !== "days") return
+    if (view !== "week" && view !== "days" && view !== "day") return
     const frame = window.requestAnimationFrame(() => {
       const container = calendarScrollRef.current
-      const target = container?.querySelector<HTMLElement>('[data-calendar-day="' + selected + '"]')
-      if (!container || !target) return
+      if (!container) return
 
-      const containerRect = container.getBoundingClientRect()
-      const targetRect = target.getBoundingClientRect()
-      const stickyColumnWidth = container
-        .querySelector<HTMLElement>(".nexora-calendar-header-corner")
-        ?.getBoundingClientRect().width ?? 56
-      const nextScrollLeft = getCalendarDayScrollLeft({
-        currentScrollLeft: container.scrollLeft,
-        targetLeft: targetRect.left,
-        targetRight: targetRect.right,
-        containerLeft: containerRect.left,
-        containerRight: containerRect.right,
-        stickyColumnWidth,
-        maxScrollLeft: container.scrollWidth - container.clientWidth,
-      })
+      let nextScrollLeft = container.scrollLeft
+      if (view === "week" || view === "days") {
+        const target = container.querySelector<HTMLElement>('[data-calendar-day="' + selected + '"]')
+        if (target) {
+          const containerRect = container.getBoundingClientRect()
+          const targetRect = target.getBoundingClientRect()
+          const stickyColumnWidth = container
+            .querySelector<HTMLElement>(".nexora-calendar-header-corner")
+            ?.getBoundingClientRect().width ?? 56
+          nextScrollLeft = getCalendarDayScrollLeft({
+            currentScrollLeft: container.scrollLeft,
+            targetLeft: targetRect.left,
+            targetRight: targetRect.right,
+            containerLeft: containerRect.left,
+            containerRight: containerRect.right,
+            stickyColumnWidth,
+            maxScrollLeft: container.scrollWidth - container.clientWidth,
+          })
+        }
+      }
 
-      if (Math.abs(nextScrollLeft - container.scrollLeft) < 1) return
+      let nextScrollTop = container.scrollTop
+      if (!fitToWindow) {
+        const marker = container.querySelector<HTMLElement>("[data-calendar-now-marker]")
+        if (marker) {
+          const markerTop = marker.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop
+          nextScrollTop = Math.max(0, markerTop - container.clientHeight * 0.34)
+        }
+      }
+
+      if (Math.abs(nextScrollLeft - container.scrollLeft) < 1 && Math.abs(nextScrollTop - container.scrollTop) < 1) return
       const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
-      container.scrollTo({ left: nextScrollLeft, behavior })
-    })
-    return () => window.cancelAnimationFrame(frame)
-  }, [view, selected])
-
-  useEffect(() => {
-    if (fitToWindow || (view !== "week" && view !== "days" && view !== "day")) return
-    const frame = window.requestAnimationFrame(() => {
-      const container = calendarScrollRef.current
-      const marker = container?.querySelector<HTMLElement>("[data-calendar-now-marker]")
-      if (!container || !marker) return
-      const markerTop = marker.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop
-      const targetTop = markerTop - container.clientHeight * 0.34
-      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
-      container.scrollTo({ top: Math.max(0, targetTop), behavior })
+      container.scrollTo({ left: nextScrollLeft, top: nextScrollTop, behavior })
     })
     return () => window.cancelAnimationFrame(frame)
   }, [view, selected, slotStartHour, slotEndHour, fitToWindow])
