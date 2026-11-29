@@ -18,6 +18,8 @@ export function JournalPage() {
   const [improve, setImprove] = useState("")
   const [thoughts, setThoughts] = useState("")
   const [notes, setNotes] = useState("")
+  const [tomorrowFocus, setTomorrowFocus] = useState("")
+  const [tomorrowNotes, setTomorrowNotes] = useState("")
 
   useEffect(() => {
     const e = entries.find((x) => x.date === date)
@@ -30,6 +32,8 @@ export function JournalPage() {
     setImprove(e?.reflection?.improve ?? "")
     setThoughts(e?.freeThoughts ?? "")
     setNotes(e?.notes ?? "")
+    setTomorrowFocus(e?.tomorrowFocus ?? "")
+    setTomorrowNotes(e?.tomorrowNotes ?? "")
   }, [date, entries])
 
   const save = () => {
@@ -46,6 +50,8 @@ export function JournalPage() {
         improve: improve || undefined,
       },
       freeThoughts: thoughts || undefined,
+      tomorrowFocus: tomorrowFocus || undefined,
+      tomorrowNotes: tomorrowNotes || undefined,
     })
   }
 
@@ -117,6 +123,18 @@ export function JournalPage() {
         <div>
           <label className="text-sm text-muted">Прочие заметки</label>
           <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+        </div>
+      </Card>
+
+      <Card className="space-y-4 p-4">
+        <h2 className="text-[15px] font-medium">Завтра</h2>
+        <div>
+          <label className="text-sm text-muted">Главный результат</label>
+          <Input value={tomorrowFocus} onChange={(e) => setTomorrowFocus(e.target.value)} placeholder="Что должно быть сделано завтра…" />
+        </div>
+        <div>
+          <label className="text-sm text-muted">Подготовка</label>
+          <Textarea value={tomorrowNotes} onChange={(e) => setTomorrowNotes(e.target.value)} rows={2} placeholder="Что подготовить с вечера…" />
         </div>
       </Card>
 
