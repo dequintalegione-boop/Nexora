@@ -311,7 +311,10 @@ export function GoalsPage() {
                 </div>
                 {goal.actualResult && <p className="text-xs text-muted">{goal.actualResult}</p>}
                 <Meter value={goal.progress} />
-                <Button size="sm" variant="ghost" onClick={() => beginEdit(goal)}>Изменить результат</Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => beginEdit(goal)}>Редактировать</Button>
+                  <Button size="sm" variant="secondary" onClick={() => updateGoal(goal.id, { status: "active", outcome: undefined })}>Возобновить</Button>
+                </div>
               </Card>
             ))}
           </div>
