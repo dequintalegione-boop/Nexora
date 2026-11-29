@@ -77,8 +77,12 @@ export function ProjectsPage() {
     () => (editingId ? getProjectDescendantIds(projects, editingId) : new Set<string>()),
     [projects, editingId],
   )
+  const currentParentId = projects.find((project) => project.id === editingId)?.parentProjectId
   const parentOptions = projects.filter(
-    (project) => !project.archived && project.id !== editingId && !excludedParentIds.has(project.id),
+    (project) =>
+      (!project.archived || project.id === currentParentId) &&
+      project.id !== editingId &&
+      !excludedParentIds.has(project.id),
   )
 
   const resetForm = () => {
@@ -272,7 +276,7 @@ export function ProjectsPage() {
               <Select value={parentProjectId} onChange={(e) => setParentProjectId(e.target.value)}>
                 <option value="">Самостоятельный проект</option>
                 {parentOptions.map((project) => (
-                  <option key={project.id} value={project.id}>{project.title}</option>
+                  <option key={project.id} value={project.id}>{project.title}{project.archived ? " · архив" : ""}</option>
                 ))}
               </Select>
             </div>
