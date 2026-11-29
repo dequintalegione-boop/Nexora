@@ -1526,7 +1526,8 @@
 }
 
 .nexora-calendar-page .nexora-calendar-day-title {
-  height: var(--nc-header-h);
+  min-height: var(--nc-header-h);
+  height: auto;
   border-bottom: 1px solid var(--nc-line-hour);
   background: var(--nc-bg);
   color: var(--nc-link);
