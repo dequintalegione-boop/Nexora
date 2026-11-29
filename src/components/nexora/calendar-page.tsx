@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent } from "react"
 import { format } from "date-fns"
+import { useNavigate } from "@tanstack/react-router"
 import { ru } from "date-fns/locale"
 import { CalendarDays, CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Filter, Play, Plus, RefreshCw, Search, SlidersHorizontal } from "lucide-react"
 import {
@@ -127,6 +128,7 @@ function monthName(year: number, month: number) {
 }
 
 export function CalendarPage() {
+  const navigate = useNavigate()
   const settings = useNexora((s) => s.settings)
   const updateSettings = useNexora((s) => s.updateSettings)
   const snapMinutes = settings.calendarSnapMinutes ?? 15
@@ -978,32 +980,71 @@ export function CalendarPage() {
     setSlotSelection(null)
   }
 
-  const renderDailyMarkers = (day: string) => {
+  const openJournalDay = (day: string) => {
+    void navigate({ to: "/journal", search: { date: day } })
+  }
+
+  const renderDailyMarkers = (day: string, interactive = true) => {
     const activity = calendarDailyActivity.get(day)
     if (!activity || (!activity.habitsDue && !activity.hasJournalEntry)) return null
 
+    const dayLabel = format(parseISODate(day), "EEEE, d MMMM yyyy", { locale: ru })
     const mood = activity.journalMood != null ? ` · настроение ${activity.journalMood}` : ""
     const energy = activity.journalEnergy != null ? ` · энергия ${activity.journalEnergy}` : ""
+    const habitTitle = `Привычки: выполнено ${activity.habitsDone} из ${activity.habitsDue}; частично ${activity.habitsPartial}; пропущено ${activity.habitsSkipped}`
+    const journalTitle = `Запись дневника есть${mood}${energy}${activity.journalFocus ? ` · ${activity.journalFocus}` : ""}`
 
     return (
       <div className="flex flex-wrap items-center gap-1.5">
         {activity.habitsDue > 0 && (
-          <span
-            className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] text-emerald-200/80"
-            title={`Привычки: выполнено ${activity.habitsDone} из ${activity.habitsDue}; частично ${activity.habitsPartial}; пропущено ${activity.habitsSkipped}`}
-          >
-            <span aria-hidden="true">◉</span>
-            Привычки {activity.habitsDone}/{activity.habitsDue}
-          </span>
+          interactive ? (
+            <button
+              type="button"
+              className="inline-flex cursor-pointer items-center gap-1 rounded border-0 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] text-emerald-200/80 transition-colors hover:bg-emerald-500/20 focus-visible:outline focus-visible:outline-1 focus-visible:outline-emerald-300"
+              title={habitTitle}
+              aria-label={`Открыть дневник за ${dayLabel}. ${habitTitle}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                openJournalDay(day)
+              }}
+            >
+              <span aria-hidden="true">◉</span>
+              Привычки {activity.habitsDone}/{activity.habitsDue}
+            </button>
+          ) : (
+            <span
+              className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] text-emerald-200/80"
+              title={habitTitle}
+            >
+              <span aria-hidden="true">◉</span>
+              Привычки {activity.habitsDone}/{activity.habitsDue}
+            </span>
+          )
         )}
         {activity.hasJournalEntry && (
-          <span
-            className="inline-flex items-center gap-1 rounded bg-sky-500/10 px-1.5 py-0.5 text-[9px] text-sky-200/80"
-            title={`Запись дневника есть${mood}${energy}${activity.journalFocus ? ` · ${activity.journalFocus}` : ""}`}
-          >
-            <span aria-hidden="true">▤</span>
-            Дневник{activity.journalMood != null ? ` · ${activity.journalMood}/10` : ""}
-          </span>
+          interactive ? (
+            <button
+              type="button"
+              className="inline-flex cursor-pointer items-center gap-1 rounded border-0 bg-sky-500/10 px-1.5 py-0.5 text-[9px] text-sky-200/80 transition-colors hover:bg-sky-500/20 focus-visible:outline focus-visible:outline-1 focus-visible:outline-sky-300"
+              title={journalTitle}
+              aria-label={`Открыть запись дневника за ${dayLabel}${mood}${energy}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                openJournalDay(day)
+              }}
+            >
+              <span aria-hidden="true">▤</span>
+              Дневник{activity.journalMood != null ? ` · ${activity.journalMood}/10` : ""}
+            </button>
+          ) : (
+            <span
+              className="inline-flex items-center gap-1 rounded bg-sky-500/10 px-1.5 py-0.5 text-[9px] text-sky-200/80"
+              title={journalTitle}
+            >
+              <span aria-hidden="true">▤</span>
+              Дневник{activity.journalMood != null ? ` · ${activity.journalMood}/10` : ""}
+            </span>
+          )
         )}
       </div>
     )
@@ -1917,7 +1958,7 @@ export function CalendarPage() {
                   <span className="block text-[11px] font-medium tabular-nums">
                     {format(parseISODate(day), "EEE d.MM", { locale: ru })}
                   </span>
-                  {renderDailyMarkers(day)}
+                  {renderDailyMarkers(day, false)}
                 </button>
               ))}
             </div>
@@ -1947,7 +1988,7 @@ export function CalendarPage() {
                   }}
                 >
                   <span className="block text-[11px] font-medium tabular-nums">{format(parseISODate(day), "EEE d.MM", { locale: ru })}</span>
-                  {renderDailyMarkers(day)}
+                  {renderDailyMarkers(day, false)}
                 </button>
               ))}
             </div>

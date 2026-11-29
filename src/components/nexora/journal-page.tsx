@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { useNavigate } from "@tanstack/react-router"
+import { useNavigate, useSearch } from "@tanstack/react-router"
 import { useNexora } from "@/lib/nexora/store"
 import { addDays, isoDate } from "@/lib/nexora/dates"
 import {
@@ -15,6 +15,7 @@ import { Button, Card, Input, Textarea } from "./ui"
 
 export function JournalPage() {
   const navigate = useNavigate()
+  const search = useSearch({ from: "/journal" })
   const entries = useNexora((s) => s.entries)
   const upsertEntry = useNexora((s) => s.upsertEntry)
   const habits = useNexora((s) => s.habits)
@@ -26,7 +27,12 @@ export function JournalPage() {
   const settings = useNexora((s) => s.settings)
   const wellbeingMetrics = useMemo(() => getWellbeingMetrics(settings), [settings])
 
-  const [date, setDate] = useState(isoDate())
+  const [date, setDate] = useState(search.date ?? isoDate())
+
+  useEffect(() => {
+    if (search.date) setDate(search.date)
+  }, [search.date])
+
   const entry = entries.find((e) => e.date === date)
 
   const [metricValues, setMetricValues] = useState<Record<string, string>>({})
