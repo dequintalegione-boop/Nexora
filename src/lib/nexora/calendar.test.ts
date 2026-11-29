@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { getAgendaLoadIncrement, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarResizePatch, getCalendarSelectionRange, getCalendarSessionRange, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
+import { getAgendaLoadIncrement, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarResizePatch, getCalendarSelectionRange, getCalendarSessionRange, getCalendarSessionRanges, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
 import type { Task, TimeSession } from "./types.ts"
 
 const task: Task = {
@@ -225,6 +225,66 @@ test("completed time sessions are clipped to their local calendar day", () => {
   assert.equal(getCalendarSessionRange(session, "2026-11-29"), null)
 })
 
+
+test("calendar session ranges stay aligned with local clock time after spring DST starts", () => {
+  const previousTimezone = process.env.TZ
+  process.env.TZ = "Europe/Amsterdam"
+  try {
+    const afterJump = {
+      startedAt: "2026-03-29T01:15:00.000Z", // 03:15 local after the skipped hour
+      endedAt: "2026-03-29T01:45:00.000Z",
+    }
+    assert.deepEqual(getCalendarSessionRanges(afterJump, "2026-03-29"), [
+      { start: 3 * 60 + 15, end: 3 * 60 + 45 },
+    ])
+
+    const crossingTransition = {
+      startedAt: "2026-03-29T00:30:00.000Z", // 01:30 local
+      endedAt: "2026-03-29T01:30:00.000Z", // 03:30 local
+    }
+    assert.deepEqual(getCalendarSessionRanges(crossingTransition, "2026-03-29"), [
+      { start: 90, end: 120 },
+      { start: 180, end: 210 },
+    ])
+    assert.deepEqual(getCalendarSessionRange(crossingTransition, "2026-03-29"), {
+      start: 90,
+      end: 210,
+    })
+  } finally {
+    if (previousTimezone === undefined) delete process.env.TZ
+    else process.env.TZ = previousTimezone
+  }
+})
+
+test("calendar session ranges preserve both sides of the repeated fall DST hour", () => {
+  const previousTimezone = process.env.TZ
+  process.env.TZ = "Europe/Amsterdam"
+  try {
+    const repeatedHour = {
+      startedAt: "2026-10-25T00:30:00.000Z", // 02:30 CEST, before clocks move back
+      endedAt: "2026-10-25T01:30:00.000Z", // 02:30 CET, after clocks move back
+    }
+    assert.deepEqual(getCalendarSessionRanges(repeatedHour, "2026-10-25"), [
+      { start: 150, end: 180 },
+      { start: 120, end: 150 },
+    ])
+    assert.deepEqual(getCalendarSessionRange(repeatedHour, "2026-10-25"), {
+      start: 120,
+      end: 180,
+    })
+
+    const afterJump = {
+      startedAt: "2026-10-25T02:15:00.000Z", // 03:15 local after the repeated hour
+      endedAt: "2026-10-25T02:45:00.000Z",
+    }
+    assert.deepEqual(getCalendarSessionRanges(afterJump, "2026-10-25"), [
+      { start: 3 * 60 + 15, end: 3 * 60 + 45 },
+    ])
+  } finally {
+    if (previousTimezone === undefined) delete process.env.TZ
+    else process.env.TZ = previousTimezone
+  }
+})
 
 test("touch drop positions resolve to half-hour slots even over event cards", () => {
   assert.equal(getCalendarDropMinutes(100, 100, 440, 6 * 60, 11 * 60), 6 * 60)
