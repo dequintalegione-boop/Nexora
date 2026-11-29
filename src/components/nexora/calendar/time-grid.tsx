@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Plus } from "lucide-react"
 import type { DragEvent, MouseEvent, PointerEvent, ReactNode } from "react"
 import {
   getCalendarKeyboardResizeRange,
@@ -184,6 +185,21 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                   <span className="block px-1 text-[10px] text-white/45">+{allDay.length - visible.length} ещё</span>
                 )}
                 {renderDailyMarkers(day)}
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    className="nexora-calendar-all-day-create"
+                    aria-label={`Создать задачу на весь день: ${day}`}
+                    title="Создать задачу на весь день"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      const rect = event.currentTarget.getBoundingClientRect()
+                      onSelectSlot(day, null, { x: rect.right - 300, y: rect.bottom + 8 })
+                    }}
+                  >
+                    <Plus size={13} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             )
           })}
