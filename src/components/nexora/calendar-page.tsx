@@ -24,7 +24,7 @@ import {
   getCalendarDayTaskCounts,
   isCalendarTaskDueOnlyOnDay,
   getCalendarSelectionRange,
-  getCalendarSessionRange,
+  getCalendarSessionRanges,
   layoutCalendarEvents,
 } from "@/lib/nexora/calendar"
 import { getCalendarDailyActivity } from "@/lib/nexora/calendar-daily-activity"
@@ -1130,16 +1130,18 @@ export function CalendarPage() {
               const end = Math.min(slotEnd, range.end)
               return end > start ? [{ task, start, end, rawStart: range.start, rawEnd: range.end }] : []
             })
-            const timeEntries = showTimeEntries ? sessions.flatMap((session) => {
-              const range = getCalendarSessionRange(session, day)
-              if (!range) return []
-              const start = Math.max(slotStart, range.start)
-              const end = Math.min(slotEnd, range.end)
-              return end > start ? [{ session, start, end, rawStart: range.start, rawEnd: range.end }] : []
-            }) : []
+            const timeEntries = showTimeEntries ? sessions.flatMap((session) =>
+              getCalendarSessionRanges(session, day).flatMap((range, segmentIndex) => {
+                const start = Math.max(slotStart, range.start)
+                const end = Math.min(slotEnd, range.end)
+                return end > start
+                  ? [{ session, segmentIndex, start, end, rawStart: range.start, rawEnd: range.end }]
+                  : []
+              }),
+            ) : []
             const layout = layoutCalendarEvents([
               ...timed.map(({ task, start, end }) => ({ id: `task:${task.id}`, start, end })),
-              ...timeEntries.map(({ session, start, end }) => ({ id: `session:${session.id}`, start, end })),
+              ...timeEntries.map(({ session, segmentIndex, start, end }) => ({ id: `session:${session.id}:${segmentIndex}`, start, end })),
             ])
             const layoutById = new Map(layout.map((item) => [item.id, item] as const))
             const showNow = day === today && nowMinutes >= slotStart && nowMinutes <= slotEnd
@@ -1308,8 +1310,8 @@ export function CalendarPage() {
                   )
                 })}
 
-                {timeEntries.map(({ session, rawStart, rawEnd }) => {
-                  const layoutItem = layoutById.get(`session:${session.id}`)
+                {timeEntries.map(({ session, segmentIndex, rawStart, rawEnd }) => {
+                  const layoutItem = layoutById.get(`session:${session.id}:${segmentIndex}`)
                   if (!layoutItem) return null
                   const visibleStart = Math.max(slotStart, rawStart)
                   const visibleEnd = Math.min(slotEnd, rawEnd)
@@ -1318,7 +1320,7 @@ export function CalendarPage() {
                   const linkedTask = session.taskId ? tasks.find((task) => task.id === session.taskId) : undefined
                   return (
                     <button
-                      key={`time-${session.id}`}
+                      key={`time-${session.id}-${segmentIndex}`}
                       type="button"
                       disabled={!session.taskId}
                       onClick={() => session.taskId && setTaskId(session.taskId)}
@@ -2078,9 +2080,11 @@ export function CalendarPage() {
                 return aTime - bTime || a.title.localeCompare(b.title, "ru")
               })
               const daySessions = showTimeEntries ? sessions.flatMap((session) => {
-                const range = getCalendarSessionRange(session, day)
-                return range ? [{ session, range }] : []
-              }).sort((a, b) => a.range.start - b.range.start) : []
+                const ranges = getCalendarSessionRanges(session, day)
+                return ranges.length > 0
+                  ? [{ session, ranges, sortStart: Math.min(...ranges.map((range) => range.start)) }]
+                  : []
+              }).sort((a, b) => a.sortStart - b.sortStart) : []
               const allDayTasks = dayTasks.filter((task) =>
                 task.allDay ||
                 isCalendarTaskDueOnlyOnDay(task, day) ||
@@ -2208,12 +2212,16 @@ export function CalendarPage() {
                         )
                       })}
 
-                      {daySessions.map(({ session, range }) => {
+                      {daySessions.map(({ session, ranges }) => {
                         const linkedTask = session.taskId ? tasks.find((task) => task.id === session.taskId) : undefined
+                        const rangeLabel = ranges.map((range) => formatRange(range.start, range.end)).join(" · ")
                         return (
                           <div key={session.id} className="nexora-calendar-agenda-session">
-                            <span className="w-28 shrink-0 text-[10px] tabular-nums text-teal-200/75">
-                              {formatRange(range.start, range.end)}
+                            <span
+                              className="max-w-40 shrink-0 truncate text-[10px] tabular-nums text-teal-200/75"
+                              title={rangeLabel}
+                            >
+                              {rangeLabel}
                             </span>
                             {session.taskId ? (
                               <button type="button" className="min-w-0 flex-1 truncate text-left text-[11px] text-teal-100/85 hover:underline" onClick={() => setTaskId(session.taskId!)}>
