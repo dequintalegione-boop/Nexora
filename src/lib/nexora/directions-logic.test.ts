@@ -53,3 +53,36 @@ test("buildDirectionActivity counts tasks via project and direct directionId", (
   assert.equal(dev!.openTaskCount, 2)
   assert.equal(dev!.taskProgress, 33)
 })
+
+test("direction project average uses configured combined progress and custom task statuses", () => {
+  const directions = [dir("d1", "Dev")]
+  const projects = [
+    project({
+      id: "p1",
+      title: "Combined",
+      directionId: "d1",
+      progressMode: "combined",
+      progressWeights: { tasks: 50, stages: 30, manual: 20 },
+      stages: [
+        { id: "s1", title: "Design", completed: true },
+        { id: "s2", title: "Release", completed: false },
+      ],
+    }),
+  ]
+  const tasks = [
+    task({ id: "t1", title: "Done", projectId: "p1", status: "finished" }),
+    task({ id: "t2", title: "Open", projectId: "p1", status: "in_progress" }),
+    task({ id: "t3", title: "Cancelled", projectId: "p1", status: "wont_do" }),
+  ]
+
+  const activity = buildDirectionActivity(directions, projects, tasks, {
+    isDoneStatus: (status) => status === "finished",
+    isCancelledStatus: (status) => status === "wont_do",
+  })
+  assert.equal(activity[0]?.doneTaskCount, 1)
+  assert.equal(activity[0]?.openTaskCount, 1)
+  assert.equal(activity[0]?.taskProgress, 50)
+  // 50% task progress weighted 50, 50% stages weighted 30; no manual input.
+  assert.equal(activity[0]?.projectProgressAvg, 50)
+})
+

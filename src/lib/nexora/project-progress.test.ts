@@ -1,9 +1,17 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { projectProgress } from "./project-progress.ts"
+import {
+  DEFAULT_PROJECT_PROGRESS_WEIGHTS,
+  getProjectProgressMode,
+  projectProgress,
+} from "./project-progress.ts"
 import type { Project, Task } from "./types.ts"
 
-const project = (id: string, progress?: number): Project => ({
+const project = (
+  id: string,
+  progress?: number,
+  extra: Partial<Project> = {},
+): Project => ({
   id,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
@@ -11,6 +19,7 @@ const project = (id: string, progress?: number): Project => ({
   status: "active",
   priority: "medium",
   progress,
+  ...extra,
 })
 
 const task = (partial: Partial<Task> & { id: string; title: string }): Task => ({
@@ -23,7 +32,17 @@ const task = (partial: Partial<Task> & { id: string; title: string }): Task => (
   ...partial,
 })
 
-test("project progress includes tasks linked through projectIds", () => {
+test("legacy projects preserve manual override and task-derived defaults", () => {
+  const tasks = [
+    task({ id: "open", title: "Open", projectId: "p1", status: "in_progress" }),
+  ]
+  assert.equal(getProjectProgressMode(project("p1", 72)), "manual")
+  assert.equal(getProjectProgressMode(project("p1")), "tasks")
+  assert.equal(projectProgress(project("p1", 72), tasks), 72)
+  assert.equal(projectProgress(project("p1"), tasks), 0)
+})
+
+test("task progress includes projectIds and ignores archived, deleted and cancelled tasks", () => {
   const tasks = [
     task({ id: "shared-done", title: "Shared done", projectIds: ["p1", "p2"], status: "done" }),
     task({ id: "primary-open", title: "Primary open", projectId: "p1", status: "in_progress" }),
@@ -36,9 +55,86 @@ test("project progress includes tasks linked through projectIds", () => {
   assert.equal(projectProgress(project("p2"), tasks), 100)
 })
 
-test("manual project progress overrides task-derived progress", () => {
+test("manual progress mode clamps the explicit value", () => {
+  assert.equal(projectProgress(project("p1", 72, { progressMode: "manual" }), []), 72)
+  assert.equal(projectProgress(project("p1", 120, { progressMode: "manual" }), []), 100)
+  assert.equal(projectProgress(project("p1", -10, { progressMode: "manual" }), []), 0)
+})
+
+test("stage progress derives from completed milestones", () => {
+  const p = project("p1", undefined, {
+    progressMode: "stages",
+    stages: [
+      { id: "a", title: "A", completed: true },
+      { id: "b", title: "B", completed: false },
+      { id: "c", title: "C", completed: true },
+    ],
+  })
+  assert.equal(projectProgress(p, []), 67)
+})
+
+test("combined progress uses weighted task, stage and manual sources", () => {
+  const p = project("p1", 50, {
+    progressMode: "combined",
+    progressWeights: { tasks: 50, stages: 30, manual: 20 },
+    stages: [
+      { id: "a", title: "A", completed: true },
+      { id: "b", title: "B", completed: false },
+    ],
+  })
   const tasks = [
+    task({ id: "done", title: "Done", projectId: "p1", status: "done" }),
     task({ id: "open", title: "Open", projectId: "p1", status: "in_progress" }),
   ]
-  assert.equal(projectProgress(project("p1", 72), tasks), 72)
+  // (50 * 50 + 50 * 30 + 50 * 20) / 100
+  assert.equal(projectProgress(p, tasks), 50)
+})
+
+test("combined progress renormalizes weights when some sources are unavailable", () => {
+  const p = project("p1", undefined, {
+    progressMode: "combined",
+    stages: [
+      { id: "a", title: "A", completed: true },
+      { id: "b", title: "B", completed: true },
+    ],
+  })
+  // No linked tasks or manual value: stage progress is the only available source.
+  assert.equal(projectProgress(p, []), 100)
+})
+
+test("combined progress can exclude a source with zero weight", () => {
+  const p = project("p1", 0, {
+    progressMode: "combined",
+    progressWeights: { tasks: 0, stages: 0, manual: 100 },
+  })
+  const tasks = [task({ id: "done", title: "Done", projectId: "p1", status: "done" })]
+  assert.equal(projectProgress(p, tasks), 0)
+})
+
+test("combined progress returns zero when no weighted sources are available", () => {
+  const p = project("p1", undefined, {
+    progressMode: "combined",
+    progressWeights: { tasks: 0, stages: 0, manual: 0 },
+  })
+  assert.equal(projectProgress(p, []), 0)
+})
+
+test("combined progress uses the exported default weight split", () => {
+  assert.deepEqual(DEFAULT_PROJECT_PROGRESS_WEIGHTS, { tasks: 50, stages: 30, manual: 20 })
+})
+
+test("project progress respects the custom task status catalog", () => {
+  const p = project("p1")
+  const tasks = [
+    task({ id: "done-custom", title: "Custom done", projectId: "p1", status: "reviewed" }),
+    task({ id: "open", title: "Open", projectId: "p1", status: "in_progress" }),
+    task({ id: "cancel-custom", title: "Custom cancelled", projectId: "p1", status: "wont_do" }),
+  ]
+  assert.equal(
+    projectProgress(p, tasks, {
+      isDoneStatus: (status) => status === "reviewed",
+      isCancelledStatus: (status) => status === "wont_do",
+    }),
+    50,
+  )
 })
