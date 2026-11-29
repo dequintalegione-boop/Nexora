@@ -54,6 +54,7 @@ async function initializeApp() {
     habitLogs: habitLogs.map((log) => ({ ...log })) as Persisted["habitLogs"],
     entries: entries.map((entry) => ({ ...entry })) as Persisted["entries"],
     goals: goals.map((goal) => ({ ...goal, progress: goal.progress ?? 0 })) as Persisted["goals"],
+    literature: [],
     sessions: sessions.map((session) => ({
       ...session,
       kind: session.isPomodoro ? "focus" : "free",
