@@ -156,3 +156,19 @@ test("serializeTasksIcs wraps calendar and skips undated tasks", () => {
   assert.equal(ics.includes("SUMMARY:B"), false)
   assert.equal((ics.match(/BEGIN:VEVENT/g) ?? []).length, 1)
 })
+
+test("serialized UTF-8 content lines stay within the RFC 5545 75-octet limit", () => {
+  const task: Task = {
+    ...base,
+    id: "folded",
+    title: "Задача 🌱 ".repeat(20),
+    description: "Описание с кириллицей и emoji 🧭 ".repeat(16),
+    scheduledDate: "2026-11-29",
+  }
+  const ics = serializeTasksIcs([task])
+  const physicalLines = ics.split("\r\n").filter(Boolean)
+  const encoder = new TextEncoder()
+  assert.ok(physicalLines.length > 10)
+  assert.ok(physicalLines.every((line) => encoder.encode(line).length <= 75))
+})
+
