@@ -3,8 +3,8 @@ import {
   createLegacySettingsPatch,
   hasLegacyProfileData,
   type LegacyProfileSnapshot,
-} from "./legacy-migration"
-import type { Persisted, Settings } from "./types"
+} from "./legacy-migration.ts"
+import type { Persisted, Settings } from "./types.ts"
 
 export interface AppInitializationDependencies {
   isInitialized(): boolean
