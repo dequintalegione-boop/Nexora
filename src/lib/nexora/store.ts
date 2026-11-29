@@ -353,7 +353,7 @@ export const useNexora = create<Store>()(
           input.repeat ? { frequency: input.repeat, interval: 1 } : undefined
         )
         const recurrenceStartDate = recurrenceRule
-          ? input.recurrenceStartDate ?? input.occurrenceDate ?? input.scheduledDate ?? input.dueDate ?? dateTimeLocalDateKey(input.startAt) ?? localDateISO()
+          ? input.recurrenceStartDate ?? input.occurrenceDate ?? input.scheduledDate ?? input.dueDate ?? dateTimeLocalDateKey(input.startAt, input.timezone) ?? localDateISO()
           : input.recurrenceStartDate
         const task: Task = {
           id,
