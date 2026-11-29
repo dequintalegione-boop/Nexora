@@ -984,7 +984,7 @@ export function CalendarPage() {
     void navigate({ to: "/journal", search: { date: day } })
   }
 
-  const renderDailyMarkers = (day: string, interactive = true) => {
+  const renderDailyMarkers = (day: string, interactive = true, compact = false) => {
     const activity = calendarDailyActivity.get(day)
     if (!activity || (!activity.habitsDue && !activity.hasJournalEntry)) return null
 
@@ -995,7 +995,7 @@ export function CalendarPage() {
     const journalTitle = `Запись дневника есть${mood}${energy}${activity.journalFocus ? ` · ${activity.journalFocus}` : ""}`
 
     return (
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className={cn("flex flex-wrap items-center gap-1.5", compact && "nexora-calendar-month-markers")}>
         {activity.habitsDue > 0 && (
           interactive ? (
             <button
@@ -1009,7 +1009,7 @@ export function CalendarPage() {
               }}
             >
               <span aria-hidden="true">◉</span>
-              Привычки {activity.habitsDone}/{activity.habitsDue}
+              {!compact ? `Привычки ${activity.habitsDone}/${activity.habitsDue}` : null}
             </button>
           ) : (
             <span
@@ -1017,7 +1017,7 @@ export function CalendarPage() {
               title={habitTitle}
             >
               <span aria-hidden="true">◉</span>
-              Привычки {activity.habitsDone}/{activity.habitsDue}
+              {!compact ? `Привычки ${activity.habitsDone}/${activity.habitsDue}` : null}
             </span>
           )
         )}
@@ -1034,7 +1034,7 @@ export function CalendarPage() {
               }}
             >
               <span aria-hidden="true">▤</span>
-              Дневник{activity.journalMood != null ? ` · ${activity.journalMood}/10` : ""}
+              {!compact ? `Дневник${activity.journalMood != null ? ` · ${activity.journalMood}/10` : ""}` : null}
             </button>
           ) : (
             <span
@@ -1042,7 +1042,7 @@ export function CalendarPage() {
               title={journalTitle}
             >
               <span aria-hidden="true">▤</span>
-              Дневник{activity.journalMood != null ? ` · ${activity.journalMood}/10` : ""}
+              {!compact ? `Дневник${activity.journalMood != null ? ` · ${activity.journalMood}/10` : ""}` : null}
             </span>
           )
         )}
@@ -1885,10 +1885,10 @@ export function CalendarPage() {
             <div className="grid grid-cols-7 border-b border-white/10 text-center text-[11px] font-medium text-white/45">
               {HEADS[weekStartsOn].map((label) => <div key={label} className="py-2">{label}</div>)}
             </div>
-            <div className="grid grid-cols-7">
+            <div className="nexora-calendar-month-grid grid grid-cols-7">
               {cells.map((day, index) => {
                 if (!day) {
-                  return <div key={`empty-${index}`} className="min-h-[7.5rem] border-b border-r border-white/[0.07] bg-black/10" />
+                  return <div key={`empty-${index}`} className="nexora-calendar-month-cell min-h-[7.5rem] border-b border-r border-white/[0.07] bg-black/10" />
                 }
                 const dayList = tasksForDay(day)
                 const isToday = day === today
@@ -1899,7 +1899,7 @@ export function CalendarPage() {
                     key={day}
                     data-calendar-drop-day={day}
                     className={cn(
-                      "min-h-[7.5rem] border-b border-r border-white/[0.07] p-1.5 transition hover:bg-white/[0.025]",
+                      "nexora-calendar-month-cell min-h-[7.5rem] border-b border-r border-white/[0.07] p-1.5 transition hover:bg-white/[0.025]",
                       !inMonth && "opacity-35",
                       isToday && "bg-accent/[0.06]",
                       isSelected && "ring-1 ring-inset ring-accent/55",
@@ -1912,20 +1912,25 @@ export function CalendarPage() {
                   >
                     <div className="mb-1 flex items-center justify-between px-0.5">
                       <span className={cn(
-                        "inline-flex h-6 w-6 items-center justify-center rounded-full text-xs",
+                        "nexora-calendar-month-date inline-flex h-6 w-6 items-center justify-center rounded-full text-xs",
                         isToday && "bg-accent font-semibold text-slate-950",
                       )}>
                         {parseISODate(day).getDate()}
                       </span>
-                      {dayList.length > 0 ? <span className="text-[9px] tabular-nums text-white/35">{dayList.length}</span> : null}
+                      {dayList.length > 0 ? <span className="nexora-calendar-month-task-count text-[9px] tabular-nums text-white/35">{dayList.length}</span> : null}
                     </div>
                     <div onClick={(event) => event.stopPropagation()}>
-                      {renderDailyMarkers(day)}
+                      {renderDailyMarkers(day, true, true)}
                     </div>
-                    <div className="space-y-1">
-                      {dayList.slice(0, 4).map((task) => renderEventChip(task, day))}
+                    <div className="nexora-calendar-month-events">
+                      <div className="nexora-calendar-month-event-list space-y-1">
+                        {dayList.slice(0, 4).map((task) => renderEventChip(task, day))}
+                      </div>
                       {dayList.length > 4 ? (
-                        <span className="block px-1 text-[10px] text-white/40">+{dayList.length - 4} ещё</span>
+                        <span className="nexora-calendar-month-more-desktop block px-1 text-[10px] text-white/40">+{dayList.length - 4} ещё</span>
+                      ) : null}
+                      {dayList.length > 2 ? (
+                        <span className="nexora-calendar-month-more-mobile block px-1 text-[10px] text-white/40">+{dayList.length - 2} ещё</span>
                       ) : null}
                     </div>
                   </div>
