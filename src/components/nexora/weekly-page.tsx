@@ -23,6 +23,7 @@ function weekdayLabel(iso: string): string {
 export function WeeklyPage() {
   const navigate = useNavigate()
   const settings = useNexora((s) => s.settings)
+  const hydrated = useNexora((s) => s.hydrated)
   const weekStartsOn = settings.weekStartsOn
   const updateSettings = useNexora((s) => s.updateSettings)
   const updateTask = useNexora((s) => s.updateTask)
@@ -43,18 +44,21 @@ export function WeeklyPage() {
   const [availableMinutesText, setAvailableMinutesText] = useState("1200")
   const [planSaveError, setPlanSaveError] = useState("")
   const [planSaveMessage, setPlanSaveMessage] = useState("")
+  const [loadedWeekStart, setLoadedWeekStart] = useState<string | null>(null)
 
   const bounds = weekBounds(anchor, weekStartsOn)
   const savedWeekPreferences = settings.weeklyPlans?.find((item) => item.weekStartDate === bounds.start)
 
   useEffect(() => {
+    if (!hydrated || loadedWeekStart === bounds.start) return
     setFocusDirectionIds(savedWeekPreferences?.focusDirectionIds ?? [])
     setPriorityProjectIds(savedWeekPreferences?.priorityProjectIds ?? [])
     setMainOutcomesText(formatWeeklyOutcomes(savedWeekPreferences?.mainOutcomes ?? []))
     setAvailableMinutesText(String(savedWeekPreferences?.availableMinutesPerWeek ?? 1200))
     setPlanSaveError("")
     setPlanSaveMessage("")
-  }, [bounds.start, savedWeekPreferences])
+    setLoadedWeekStart(bounds.start)
+  }, [hydrated, bounds.start, savedWeekPreferences, loadedWeekStart])
 
   const availableMinutesValue = Number(availableMinutesText)
   const normalizedAvailableMinutes = Number.isFinite(availableMinutesValue)
