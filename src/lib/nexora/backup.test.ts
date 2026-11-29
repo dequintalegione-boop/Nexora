@@ -104,6 +104,10 @@ const sampleData: Persisted = {
       directionId: "direction-1",
       actualResult: "Вышла тестовая версия",
       outcome: "partial",
+      history: [
+        { at: "2026-01-01T00:00:00.000Z", change: "Цель создана" },
+        { at: "2026-01-02T00:00:00.000Z", change: "Изменено: прогресс, контрольные точки" },
+      ],
       measurementType: "quantitative",
       targetValue: 20,
       currentValue: 10,
