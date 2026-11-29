@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { getAgendaLoadIncrement, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarResizePatch, getCalendarSelectionRange, getCalendarSessionRange, getCalendarSessionRanges, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
+import { getAgendaLoadIncrement, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarResizePatch, getCalendarResizeRange, getCalendarSelectionRange, getCalendarSessionRange, getCalendarSessionRanges, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
 import type { Task, TimeSession } from "./types.ts"
 
 const task: Task = {
@@ -148,6 +148,29 @@ test("calendar create and resize patches preserve a minimum 15-minute duration",
     startAt: "2026-11-28T08:00",
     endAt: "2026-11-28T08:15",
     allDay: false,
+  })
+})
+
+test("calendar resize preview snaps both edges and preserves a minimum duration", () => {
+  assert.deepEqual(getCalendarResizeRange(9 * 60, 10 * 60 + 30, "start", -2, 15), {
+    start: 8 * 60 + 30,
+    end: 10 * 60 + 30,
+  })
+  assert.deepEqual(getCalendarResizeRange(9 * 60, 10 * 60 + 30, "start", 20, 15), {
+    start: 10 * 60 + 15,
+    end: 10 * 60 + 30,
+  })
+  assert.deepEqual(getCalendarResizeRange(9 * 60, 10 * 60 + 30, "end", 2, 15), {
+    start: 9 * 60,
+    end: 11 * 60,
+  })
+  assert.deepEqual(getCalendarResizeRange(9 * 60, 10 * 60 + 30, "end", -20, 15), {
+    start: 9 * 60,
+    end: 9 * 60 + 15,
+  })
+  assert.deepEqual(getCalendarResizeRange(23 * 60 + 45, 24 * 60, "end", 4, 15), {
+    start: 23 * 60 + 45,
+    end: 24 * 60,
   })
 })
 
