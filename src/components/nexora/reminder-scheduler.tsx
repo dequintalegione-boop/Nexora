@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { useNexora } from "@/lib/nexora/store"
 import { getDueTaskReminders } from "@/lib/nexora/reminders"
-import { appendReminderDeliveryKey, buildReminders, reminderDeliveryKey } from "@/lib/nexora/reminders-logic"
+import { appendReminderDeliveryKey, buildReminders, getTaskReminderKind, isReminderKindEnabled, reminderDeliveryKey } from "@/lib/nexora/reminders-logic"
 import { isoDate } from "@/lib/nexora/dates"
 import { replayPendingTaskEvents } from "@/lib/nexora/task-events"
 
@@ -86,9 +86,11 @@ export function ReminderScheduler() {
       const due = getDueTaskReminders(useNexora.getState().tasks, now)
 
       for (const item of due) {
-        const currentTask = useNexora.getState().tasks.find((task) => task.id === item.task.id)
+        const latest = useNexora.getState()
+        const currentTask = latest.tasks.find((task) => task.id === item.task.id)
         const currentReminder = currentTask?.reminders?.find((reminder) => reminder.id === item.reminder.id)
         if (!currentTask || !currentReminder || currentReminder.lastTriggeredAt) continue
+        if (!isReminderKindEnabled(latest.settings.reminderPreferences, getTaskReminderKind(currentTask, today))) continue
 
         try {
           const notification = new Notification(currentTask.title, {
