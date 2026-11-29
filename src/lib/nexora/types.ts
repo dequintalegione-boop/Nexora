@@ -317,6 +317,8 @@ export interface Goal {
   currentValue?: number
   unit?: string
   milestones?: Milestone[]
+  /** Last user-visible goal changes, newest at the end. */
+  history?: HistoryNote[]
 }
 
 /** Literature / reading list item (PRODUCT_SPECIFICATION §15.4). */

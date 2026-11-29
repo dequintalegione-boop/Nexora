@@ -2,7 +2,7 @@
  * Goal helpers (PRODUCT_SPECIFICATION §9).
  * Overdue goals keep factual outcome — never auto-marked achieved.
  */
-import type { Goal, Horizon } from "./types"
+import type { Goal, HistoryNote, Horizon } from "./types"
 
 export const HORIZON_LABEL: Record<Horizon, string> = {
   daily: "День",
@@ -80,4 +80,28 @@ export function getGoalProgress(
 export function clampProgress(value: number): number {
   if (!Number.isFinite(value)) return 0
   return Math.max(0, Math.min(100, Math.round(value)))
+}
+
+
+/**
+ * Append a goal history event. Repeated progress changes within a short drag
+ * are coalesced so a slider interaction does not flood the history.
+ */
+export function appendGoalHistory(
+  history: HistoryNote[] | undefined,
+  at: string,
+  change: string,
+  limit = 100,
+): HistoryNote[] {
+  const max = Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : 100
+  const entries = [...(history ?? [])]
+  const last = entries[entries.length - 1]
+  const elapsed = last ? Date.parse(at) - Date.parse(last.at) : Number.POSITIVE_INFINITY
+
+  if (change === "Изменено: прогресс" && last?.change === change && Number.isFinite(elapsed) && elapsed >= 0 && elapsed <= 2_000) {
+    entries[entries.length - 1] = { at, change }
+    return entries.slice(-max)
+  }
+
+  return [...entries, { at, change }].slice(-max)
 }

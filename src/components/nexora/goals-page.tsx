@@ -25,6 +25,7 @@ export function GoalsPage() {
   const updateGoal = useNexora((s) => s.updateGoal)
 
   const [formOpen, setFormOpen] = useState(false)
+  const [historyOpenId, setHistoryOpenId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
@@ -205,6 +206,39 @@ export function GoalsPage() {
   const saveActualResult = (goal: Goal, value: string) => {
     const next = value.trim() || undefined
     if (next !== goal.actualResult) updateGoal(goal.id, { actualResult: next })
+  }
+
+  const renderGoalHistory = (goal: Goal) => {
+    const isOpen = historyOpenId === goal.id
+    const historyCount = goal.history?.length ?? 0
+    return (
+      <div className="space-y-2">
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => setHistoryOpenId(isOpen ? null : goal.id)}
+          aria-expanded={isOpen}
+        >
+          {isOpen ? "Скрыть историю" : `История изменений · ${historyCount}`}
+        </Button>
+        {isOpen && (
+          <div className="rounded-lg border border-white/10 p-3">
+            {historyCount === 0 ? (
+              <p className="text-xs text-muted">История начнёт заполняться после создания цели и её изменений.</p>
+            ) : (
+              <ul className="space-y-2">
+                {goal.history!.slice(-8).reverse().map((entry, index) => (
+                  <li key={`${entry.at}-${index}`} className="text-xs text-muted">
+                    <span className="mr-2 tabular-nums">{new Date(entry.at).toLocaleString("ru-RU")}</span>
+                    {entry.change}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+    )
   }
 
   return (
@@ -483,6 +517,7 @@ export function GoalsPage() {
                     />
                   </div>
                   {goal.notes && <p className="text-xs text-muted">Заметки: {goal.notes}</p>}
+                  {renderGoalHistory(goal)}
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="secondary" onClick={() => closeGoal(goal, "completed")}>Завершить</Button>
                     <Button size="sm" variant="ghost" onClick={() => closeGoal(goal, "abandoned")}>Отказаться</Button>
@@ -508,6 +543,7 @@ export function GoalsPage() {
                 </div>
                 {goal.actualResult && <p className="text-xs text-muted">{goal.actualResult}</p>}
                 <Meter value={goal.progress} />
+                {renderGoalHistory(goal)}
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="ghost" onClick={() => beginEdit(goal)}>Редактировать</Button>
                   <Button size="sm" variant="secondary" onClick={() => updateGoal(goal.id, { status: "active", outcome: undefined })}>Возобновить</Button>

@@ -14,6 +14,7 @@ import { createReminderTriggeredEventInput, type ReminderTriggeredInput } from "
 import { getTaskReminderTimestamp } from "./reminders"
 import { CURRENT_SCHEMA_VERSION, migratePersistedData } from "./migrate"
 import { appendProjectHistory, canSetProjectParent } from "./projects-logic"
+import { appendGoalHistory } from "./goals-logic"
 import type { TaskAutomationRule } from "./automations"
 import type { TaskCsvApplyResult, TaskCsvConflictMode } from "./task-csv"
 import { buildMaterializedTaskOccurrence, buildNextTaskOccurrence, skipRecurrenceOccurrenceTask, updateRecurrenceSeriesTasks } from "./task-logic"
@@ -816,7 +817,7 @@ export const useNexora = create<Store>()(
       updateProject: (id, patch) =>
         set((s) => {
           const existing = s.projects.find((project) => project.id === id)
-          if (!existing) return {}
+          if (!existing) return s
 
           const parentChanged = Object.prototype.hasOwnProperty.call(patch, "parentProjectId")
           if (parentChanged && !canSetProjectParent(s.projects, id, patch.parentProjectId)) {
@@ -845,7 +846,7 @@ export const useNexora = create<Store>()(
             .filter(([key, value]) => key !== "history" && JSON.stringify(existing[key as keyof Project]) !== JSON.stringify(value))
             .map(([key]) => labels[key] ?? key)
 
-          if (changedFields.length === 0) return {}
+          if (changedFields.length === 0) return s
           const now = nowISO()
           const history = appendProjectHistory(
             existing.history,
@@ -1015,6 +1016,7 @@ export const useNexora = create<Store>()(
               currentValue: input.currentValue,
               unit: input.unit,
               milestones: input.milestones,
+              history: [{ at: now, change: "Цель создана" }],
             },
             ...s.goals,
           ],
@@ -1023,9 +1025,52 @@ export const useNexora = create<Store>()(
       },
 
       updateGoal: (id, patch) =>
-        set((s) => ({
-          goals: s.goals.map((g) => (g.id === id ? { ...g, ...patch, updatedAt: nowISO() } : g)),
-        })),
+        set((s) => {
+          const existing = s.goals.find((goal) => goal.id === id)
+          if (!existing) return {}
+
+          const labels: Record<string, string> = {
+            title: "название",
+            description: "описание",
+            horizon: "горизонт",
+            status: "статус",
+            progress: "прогресс",
+            targetDate: "срок",
+            projectIds: "связанные проекты",
+            directionId: "направление",
+            notes: "заметки",
+            actualResult: "фактический результат",
+            outcome: "исход",
+            archived: "архив",
+            measurementType: "тип цели",
+            targetValue: "целевое значение",
+            currentValue: "текущее значение",
+            unit: "единица измерения",
+            milestones: "контрольные точки",
+          }
+          const changedFields = Object.entries(patch)
+            .filter(([key, value]) =>
+              key !== "history" &&
+              JSON.stringify(existing[key as keyof Goal]) !== JSON.stringify(value),
+            )
+            .map(([key]) => labels[key] ?? key)
+
+          if (changedFields.length === 0) return {}
+          const now = nowISO()
+          const history = appendGoalHistory(
+            existing.history,
+            now,
+            "Изменено: " + changedFields.join(", "),
+          )
+
+          return {
+            goals: s.goals.map((goal) =>
+              goal.id === id
+                ? { ...goal, ...patch, updatedAt: now, history }
+                : goal,
+            ),
+          }
+        }),
 
       addLiterature: (input) => {
         const id = nid("book")
