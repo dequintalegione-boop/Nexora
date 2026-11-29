@@ -1,8 +1,10 @@
 /**
- * Minimal iCalendar (ICS) export for tasks with dates/time blocks.
- * RFC 5545 subset — VEVENT only, no full recurrence expansion.
+ * iCalendar (ICS) export for dated tasks and recurring task series.
+ * Recurrence is exported as an RFC 5545 RRULE master with EXDATEs and
+ * RECURRENCE-ID overrides for materialized occurrences.
  */
-import type { Task } from "./types"
+import { formatICalendarRecurrence } from "./recurrence"
+import type { RecurrenceRule, Task } from "./types"
 
 function pad2(n: number): string {
   return String(n).padStart(2, "0")
@@ -11,8 +13,14 @@ function pad2(n: number): string {
 /** Format Date as UTC TIMESTAMP: YYYYMMDDTHHMMSSZ */
 export function toIcsUtc(date: Date): string {
   return (
-    `${date.getUTCFullYear()}${pad2(date.getUTCMonth() + 1)}${pad2(date.getUTCDate())}` +
-    `T${pad2(date.getUTCHours())}${pad2(date.getUTCMinutes())}${pad2(date.getUTCSeconds())}Z`
+    String(date.getUTCFullYear()).padStart(4, "0") +
+    pad2(date.getUTCMonth() + 1) +
+    pad2(date.getUTCDate()) +
+    "T" +
+    pad2(date.getUTCHours()) +
+    pad2(date.getUTCMinutes()) +
+    pad2(date.getUTCSeconds()) +
+    "Z"
   )
 }
 
@@ -31,16 +39,25 @@ function escapeIcsText(value: string): string {
     .replace(/\n/g, "\\n")
 }
 
+/** Fold content lines at the RFC 5545 75-octet limit (text here is UTF-8). */
 function foldLine(line: string): string {
-  if (line.length <= 75) return line
   const parts: string[] = []
-  let rest = line
-  parts.push(rest.slice(0, 75))
-  rest = rest.slice(75)
-  while (rest.length > 0) {
-    parts.push(" " + rest.slice(0, 74))
-    rest = rest.slice(74)
+  let current = ""
+  let bytes = 0
+
+  for (const character of line) {
+    const characterBytes = new TextEncoder().encode(character).length
+    if (bytes + characterBytes > 75 && current) {
+      parts.push(current)
+      current = " " + character
+      bytes = 1 + characterBytes
+    } else {
+      current += character
+      bytes += characterBytes
+    }
   }
+
+  if (current || parts.length === 0) parts.push(current)
   return parts.join("\r\n")
 }
 
@@ -50,69 +67,199 @@ export type IcsExportOptions = {
   now?: () => Date
 }
 
+type VEventOptions = {
+  uid?: string
+  recurrenceId?: string
+}
+
 function taskEventDay(task: Task): string | undefined {
   if (task.startAt) return task.startAt.slice(0, 10)
   return task.scheduledDate || task.dueDate
 }
 
-export function taskToVEvent(task: Task, now: Date = new Date()): string | null {
+function taskRecurrenceRule(task: Task): RecurrenceRule | undefined {
+  return task.recurrenceRule ?? (task.repeat ? { frequency: task.repeat, interval: 1 } : undefined)
+}
+
+function recurrenceAnchorTask(task: Task): Task {
+  return {
+    ...task,
+    scheduledDate: task.recurrenceStartScheduledDate ?? task.scheduledDate,
+    dueDate: task.recurrenceStartDueDate ?? task.dueDate,
+    startAt: task.recurrenceStartStartAt ?? task.startAt,
+    endAt: task.recurrenceStartEndAt ?? task.endAt,
+  }
+}
+
+function occurrenceUtcDateTime(day: string, anchorStartAt: string): string {
+  const timePart = anchorStartAt.slice(10)
+  const date = new Date(day + (timePart || "T00:00:00"))
+  if (Number.isNaN(date.getTime())) {
+    throw new Error("Не удалось преобразовать дату экземпляра повторяющейся задачи: " + day)
+  }
+  return toIcsUtc(date)
+}
+
+function recurrenceLines(
+  task: Task,
+  rule: RecurrenceRule,
+  startDate: string,
+  anchorStartAt?: string,
+): string[] {
+  const timed = Boolean(anchorStartAt && !task.allDay)
+  const excludedDates = [...new Set([
+    ...(rule.excludeDates ?? []),
+    ...(task.skippedOccurrences ?? []),
+  ])].sort()
+  const normalizedRule: RecurrenceRule = {
+    ...rule,
+    excludeDates: excludedDates.length ? excludedDates : undefined,
+  }
+
+  return formatICalendarRecurrence(normalizedRule, startDate)
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith("RRULE:") || line.startsWith("EXDATE"))
+    .map((line) => {
+      if (!timed || !anchorStartAt) return line
+
+      if (line.startsWith("RRULE:")) {
+        return line.replace(/UNTIL=(\d{8})/, (_match, compactDate: string) => {
+          const day = compactDate.slice(0, 4) + "-" + compactDate.slice(4, 6) + "-" + compactDate.slice(6, 8)
+          return "UNTIL=" + occurrenceUtcDateTime(day, anchorStartAt)
+        })
+      }
+
+      if (line.startsWith("EXDATE;VALUE=DATE:")) {
+        const dates = line.slice("EXDATE;VALUE=DATE:".length).split(",")
+        return "EXDATE:" + dates.map((compactDate) => {
+          const day = compactDate.slice(0, 4) + "-" + compactDate.slice(4, 6) + "-" + compactDate.slice(6, 8)
+          return occurrenceUtcDateTime(day, anchorStartAt)
+        }).join(",")
+      }
+      return line
+    })
+}
+
+function createVEvent(
+  task: Task,
+  now: Date,
+  options: VEventOptions = {},
+): string | null {
   if (task.deletedAt || task.archived) return null
   const day = taskEventDay(task)
   if (!day) return null
 
-  const uid = `${task.id}@nexora.local`
-  const stamp = toIcsUtc(now)
-  const summary = escapeIcsText(task.title)
-  const description = task.description ? escapeIcsText(task.description) : undefined
-  const lines: string[] = ["BEGIN:VEVENT", `UID:${uid}`, `DTSTAMP:${stamp}`]
+  const uid = options.uid ?? (task.id + "@nexora.local")
+  const lines: string[] = ["BEGIN:VEVENT", "UID:" + uid, "DTSTAMP:" + toIcsUtc(now)]
+  if (options.recurrenceId) lines.push(options.recurrenceId)
 
   if (task.startAt && !task.allDay) {
     const start = new Date(task.startAt)
     if (Number.isNaN(start.getTime())) return null
-    lines.push(`DTSTART:${toIcsUtc(start)}`)
+    lines.push("DTSTART:" + toIcsUtc(start))
     if (task.endAt) {
       const end = new Date(task.endAt)
-      if (!Number.isNaN(end.getTime())) lines.push(`DTEND:${toIcsUtc(end)}`)
+      if (!Number.isNaN(end.getTime())) lines.push("DTEND:" + toIcsUtc(end))
     } else {
       const end = new Date(start.getTime() + 60 * 60 * 1000)
-      lines.push(`DTEND:${toIcsUtc(end)}`)
+      lines.push("DTEND:" + toIcsUtc(end))
     }
   } else {
     const startDate = toIcsDate(day)
-    lines.push(`DTSTART;VALUE=DATE:${startDate}`)
+    lines.push("DTSTART;VALUE=DATE:" + startDate)
     const [y, m, d] = day.split("-").map(Number)
     const next = new Date(Date.UTC(y!, (m ?? 1) - 1, (d ?? 1) + 1))
     lines.push(
-      `DTEND;VALUE=DATE:${next.getUTCFullYear()}${pad2(next.getUTCMonth() + 1)}${pad2(next.getUTCDate())}`,
+      "DTEND;VALUE=DATE:" +
+      String(next.getUTCFullYear()).padStart(4, "0") +
+      pad2(next.getUTCMonth() + 1) +
+      pad2(next.getUTCDate()),
     )
   }
 
-  lines.push(`SUMMARY:${summary}`)
-  if (description) lines.push(`DESCRIPTION:${description}`)
-  if (task.status === "done" || task.status === "cancelled") {
-    lines.push("STATUS:CANCELLED")
-  } else {
-    lines.push("STATUS:CONFIRMED")
-  }
+  lines.push("SUMMARY:" + escapeIcsText(task.title))
+  if (task.description) lines.push("DESCRIPTION:" + escapeIcsText(task.description))
+  lines.push(task.status === "cancelled" ? "STATUS:CANCELLED" : "STATUS:CONFIRMED")
   lines.push("END:VEVENT")
   return lines.map(foldLine).join("\r\n")
+}
+
+function addPropertiesBeforeSummary(event: string, properties: string[]): string {
+  if (!properties.length) return event
+  const marker = "\r\nSUMMARY:"
+  const index = event.indexOf(marker)
+  if (index < 0) return event
+  return event.slice(0, index) + "\r\n" + properties.map(foldLine).join("\r\n") + event.slice(index)
+}
+
+function recurrenceIdProperty(root: Task, occurrenceDate: string): string {
+  const anchor = recurrenceAnchorTask(root)
+  if (anchor.startAt && !anchor.allDay) {
+    return "RECURRENCE-ID:" + occurrenceUtcDateTime(occurrenceDate, anchor.startAt)
+  }
+  return "RECURRENCE-ID;VALUE=DATE:" + toIcsDate(occurrenceDate)
+}
+
+export function taskToVEvent(task: Task, now: Date = new Date()): string | null {
+  return createVEvent(task, now)
 }
 
 export function serializeTasksIcs(tasks: Task[], options: IcsExportOptions = {}): string {
   const now = options.now?.() ?? new Date()
   const prodId = options.prodId ?? "-//Nexora//Task Calendar//RU"
   const name = options.calendarName ?? "Nexora"
-  const events = tasks
-    .map((t) => taskToVEvent(t, now))
-    .filter((e): e is string => Boolean(e))
+  const events: string[] = []
+  const roots = tasks.filter((task) =>
+    taskRecurrenceRule(task) && (task.recurrenceParentId ?? task.id) === task.id,
+  )
+  const rootIds = new Set(roots.map((task) => task.id))
+  const handledIds = new Set<string>()
+
+  for (const root of roots) {
+    handledIds.add(root.id)
+    const children = tasks.filter((task) =>
+      task.recurrenceParentId === root.id && task.id !== root.id,
+    )
+    for (const child of children) handledIds.add(child.id)
+
+    if (root.deletedAt || root.archived) continue
+    const anchorTask = recurrenceAnchorTask(root)
+    const startDate =
+      root.recurrenceStartDate ??
+      root.occurrenceDate ??
+      taskEventDay(anchorTask)
+    if (!startDate) continue
+
+    const master = createVEvent(anchorTask, now, { uid: root.id + "@nexora.local" })
+    if (!master) continue
+    const rule = taskRecurrenceRule(root)!
+    const properties = recurrenceLines(root, rule, startDate, anchorTask.startAt)
+    events.push(addPropertiesBeforeSummary(master, properties))
+
+    for (const child of children) {
+      if (!child.occurrenceDate) continue
+      const override = createVEvent(child, now, {
+        uid: root.id + "@nexora.local",
+        recurrenceId: recurrenceIdProperty(root, child.occurrenceDate),
+      })
+      if (override) events.push(override)
+    }
+  }
+
+  for (const task of tasks) {
+    if (handledIds.has(task.id)) continue
+    if (task.recurrenceParentId && rootIds.has(task.recurrenceParentId)) continue
+    const event = createVEvent(task, now)
+    if (event) events.push(event)
+  }
 
   const body = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    `PRODID:${prodId}`,
+    "PRODID:" + prodId,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    `X-WR-CALNAME:${escapeIcsText(name)}`,
+    "X-WR-CALNAME:" + escapeIcsText(name),
     ...events,
     "END:VCALENDAR",
   ]
