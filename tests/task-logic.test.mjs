@@ -655,6 +655,16 @@ test("offset-based daily recurrence preserves task wall-clock time across autumn
 })
 
 
+test("zero-day timezone shifts preserve the later instant in a repeated DST hour", () => {
+  const laterOccurrence = "2026-10-25T01:30:00.000Z" // 02:30 CET, after the clock moves back
+
+  assert.equal(dateTimeLocalDateKey(laterOccurrence, "Europe/Amsterdam"), "2026-10-25")
+  assert.equal(
+    shiftDateTimeByCalendarDays(laterOccurrence, 0, "Europe/Amsterdam"),
+    laterOccurrence,
+  )
+})
+
 test("naive local timed tasks keep their wall-clock string when recurrence days shift", () => {
   assert.equal(
     shiftDateTimeByCalendarDays("2026-03-28T09:00", 1, "Europe/Amsterdam"),
