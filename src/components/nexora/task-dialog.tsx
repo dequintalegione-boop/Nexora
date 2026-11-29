@@ -1,5 +1,5 @@
 import { useNexora } from "@/lib/nexora/store"
-import { dateTimeLocalDateKey, dateTimeLocalInputValue, localDateTimeInputToISO, shiftDateTimeByCalendarDays } from "@/lib/nexora/dates"
+import { dateTimeLocalDateKey, dateTimeLocalInputValue, dateTimeLocalNextDayStartValue, localDateTimeInputToISO, shiftDateTimeByCalendarDays } from "@/lib/nexora/dates"
 import { useUI } from "@/lib/nexora/ui-store"
 import { getStatusSelectOptions, getPrioritySelectOptions, getTaskStatusDefinitions } from "@/lib/nexora/copy"
 import type { RecurrenceFrequency } from "@/lib/nexora/types"
@@ -218,10 +218,14 @@ export function TaskDialog() {
                       return
                     }
                     const nextStartMs = Date.parse(nextStartAt)
+                    const maxEndAt = localDateTimeInputToISO(dateTimeLocalNextDayStartValue(nextStartAt))
+                    const maxEndMs = maxEndAt ? Date.parse(maxEndAt) : nextStartMs + 60 * 60_000
+                    const minimumEndMs = Math.min(nextStartMs + 15 * 60_000, maxEndMs)
                     const currentEndMs = task.endAt ? Date.parse(task.endAt) : Number.NaN
-                    const endAt = Number.isFinite(currentEndMs) && currentEndMs > nextStartMs
-                      ? task.endAt
-                      : new Date(nextStartMs + 60 * 60_000).toISOString()
+                    const boundedCurrentEndMs = Math.min(currentEndMs, maxEndMs)
+                    const endAt = Number.isFinite(currentEndMs) && boundedCurrentEndMs >= minimumEndMs
+                      ? new Date(boundedCurrentEndMs).toISOString()
+                      : new Date(Math.min(nextStartMs + 60 * 60_000, maxEndMs)).toISOString()
                     const nextScheduledDate = dateTimeLocalInputValue(nextStartAt).slice(0, 10)
                     updateTimeBlock({
                       scheduledDate: nextScheduledDate,
@@ -239,18 +243,23 @@ export function TaskDialog() {
                   type="datetime-local"
                   step={900}
                   min={dateTimeLocalInputValue(task.startAt) || undefined}
+                  max={dateTimeLocalNextDayStartValue(task.startAt) || undefined}
                   value={dateTimeLocalInputValue(task.endAt)}
                   disabled={!task.startAt}
                   onChange={(event) => {
                     const nextEndAt = localDateTimeInputToISO(event.target.value)
-                    if (nextEndAt && task.startAt && Date.parse(nextEndAt) <= Date.parse(task.startAt)) return
+                    const maxEndAt = localDateTimeInputToISO(dateTimeLocalNextDayStartValue(task.startAt))
+                    if (nextEndAt && task.startAt && (
+                      Date.parse(nextEndAt) <= Date.parse(task.startAt) ||
+                      (maxEndAt && Date.parse(nextEndAt) > Date.parse(maxEndAt))
+                    )) return
                     updateTimeBlock({ endAt: nextEndAt })
                   }}
                 />
               </div>
             </div>
           )}
-          <p className="text-xs text-muted">Время указано по часовому поясу устройства. При выборе начала длительность по умолчанию — 1 час.</p>
+          <p className="text-xs text-muted">Время указано по часовому поясу устройства. Блок заканчивается не позже полуночи; при выборе начала длительность по умолчанию — 1 час.</p>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
