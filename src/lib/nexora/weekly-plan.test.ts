@@ -106,3 +106,45 @@ test("project ranking attributes focus time through its linked task", () => {
 
   assert.equal(plan.priorityProjects[0]?.id, "p1")
 })
+
+test("buildWeeklyPlan uses the saved weekly capacity when supplied", () => {
+  const plan = buildWeeklyPlan({
+    anchorDate: "2026-11-25",
+    weekStartsOn: 1,
+    tasks: [],
+    projects: [],
+    goals: [],
+    directions: [],
+    sessions: [],
+    availableMinutesPerWeek: 900,
+  })
+  assert.equal(plan.availableMinutesHint, 900)
+})
+
+test("buildWeeklyPlan clamps invalid weekly capacity safely", () => {
+  const plan = buildWeeklyPlan({
+    anchorDate: "2026-11-25",
+    weekStartsOn: 1,
+    tasks: [],
+    projects: [],
+    goals: [],
+    directions: [],
+    sessions: [],
+    availableMinutesPerWeek: 20_000,
+  })
+  assert.equal(plan.availableMinutesHint, 10_080)
+})
+test("weekly outcome editor trims, de-duplicates and limits saved results", async () => {
+  const { parseWeeklyOutcomes, formatWeeklyOutcomes } = await import("./weekly-plan.ts")
+  assert.deepEqual(
+    parseWeeklyOutcomes([
+      "  Release MVP  ",
+      "",
+      "Write docs",
+      "Release MVP",
+      ...Array.from({ length: 14 }, (_, index) => "Result " + index),
+    ].join("\n")),
+    ["Release MVP", "Write docs", ...Array.from({ length: 10 }, (_, index) => "Result " + index)],
+  )
+  assert.equal(formatWeeklyOutcomes(["Release MVP", "Write docs"]), "Release MVP\nWrite docs")
+})

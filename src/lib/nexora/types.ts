@@ -391,6 +391,17 @@ export type NexoraModuleId =
   | "timer"
   | "analytics"
 
+/** User-authored focus and capacity settings for one calendar week. */
+export interface WeeklyPlanningPreferences {
+  /** ISO date of the first day in the week, respecting the user's weekStartsOn setting. */
+  weekStartDate: string
+  focusDirectionIds: ID[]
+  priorityProjectIds: ID[]
+  mainOutcomes: string[]
+  availableMinutesPerWeek: number
+  updatedAt: string
+}
+
 export interface Settings {
   /** Legacy rename map; still applied when taskStatuses is absent. */
   taskStatusLabels?: Partial<Record<string, string>>
@@ -430,6 +441,8 @@ export interface Settings {
   taskCsvExportFields?: string[]
   /** Optional WIP limits per Kanban column id (status/priority/project). 0 or missing = unlimited. */
   kanbanWipLimits?: Record<string, number>
+  /** Saved weekly focus records; missing entries leave the week in suggestion mode. */
+  weeklyPlans?: WeeklyPlanningPreferences[]
 }
 
 export interface Persisted {

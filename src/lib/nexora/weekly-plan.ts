@@ -97,6 +97,7 @@ export function buildWeeklyPlan(input: {
   directions: Direction[]
   sessions: TimeSession[]
   workdayMinutes?: number
+  availableMinutesPerWeek?: number
 }): WeeklyPlanSnapshot {
   const workday = input.workdayMinutes ?? 240
   const bounds = weekBounds(input.anchorDate, input.weekStartsOn)
@@ -145,7 +146,10 @@ export function buildWeeklyPlan(input: {
     .sort((a, b) => b.taskCount - a.taskCount)
 
   const plannedMinutes = byDay.reduce((acc, d) => acc + d.estimatedMinutes, 0)
-  const availableMinutesHint = workday * 5
+  const configuredCapacity = input.availableMinutesPerWeek
+  const availableMinutesHint = typeof configuredCapacity === "number" && Number.isFinite(configuredCapacity)
+    ? Math.max(0, Math.min(10_080, Math.round(configuredCapacity)))
+    : workday * 5
 
   return {
     bounds,
@@ -289,4 +293,13 @@ export function formatMinutes(total: number): string {
   if (h <= 0) return `${m} мин`
   if (m === 0) return `${h} ч`
   return `${h} ч ${m} мин`
+}
+/** Parse user-authored weekly outcomes, preserving order and removing blanks/duplicates. */
+export function parseWeeklyOutcomes(source: string): string[] {
+  return [...new Set(source.split(/\r?\n/).map((value) => value.trim()).filter(Boolean))].slice(0, 12)
+}
+
+/** Put one weekly outcome on each line for the multiline editor. */
+export function formatWeeklyOutcomes(outcomes: string[]): string {
+  return outcomes.join("\n")
 }
