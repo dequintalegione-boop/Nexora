@@ -34,6 +34,20 @@ const sampleData: Persisted = {
         { id: "stage-1", title: "Alpha", completed: true, dueDate: "2026-02-01", completedAt: "2026-01-30T12:00:00.000Z" },
         { id: "stage-2", title: "Beta", completed: false, dueDate: "2026-02-20" },
       ],
+      parentProjectId: "project-root",
+      history: [
+        { at: "2026-01-01T00:00:00.000Z", change: "Проект создан" },
+        { at: "2026-01-02T00:00:00.000Z", change: "Изменено: этапы, дедлайн" },
+      ],
+    },
+    {
+      id: "project-root",
+      createdAt: "2025-12-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      title: "Основной продукт",
+      status: "active",
+      priority: "high",
+      history: [{ at: "2025-12-01T00:00:00.000Z", change: "Проект создан" }],
     },
   ],
   tasks: [
