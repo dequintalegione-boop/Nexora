@@ -40,13 +40,15 @@ function escapeIcsText(value: string): string {
 }
 
 /** Fold content lines at the RFC 5545 75-octet limit (text here is UTF-8). */
+const utf8Encoder = new TextEncoder()
+
 function foldLine(line: string): string {
   const parts: string[] = []
   let current = ""
   let bytes = 0
 
   for (const character of line) {
-    const characterBytes = new TextEncoder().encode(character).length
+    const characterBytes = utf8Encoder.encode(character).length
     if (bytes + characterBytes > 75 && current) {
       parts.push(current)
       current = " " + character
@@ -263,5 +265,5 @@ export function serializeTasksIcs(tasks: Task[], options: IcsExportOptions = {})
     ...events,
     "END:VCALENDAR",
   ]
-  return body.map(foldLine).join("\r\n") + "\r\n"
+  return body.flatMap((block) => block.split(/\r?\n/)).map(foldLine).join("\r\n") + "\r\n"
 }
