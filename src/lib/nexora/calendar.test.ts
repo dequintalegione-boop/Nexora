@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { getAgendaLoadIncrement, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarKeyboardResizeRange, getCalendarResizePatch, getCalendarResizeRange, getCalendarSelectionRange, getCalendarSessionRange, getCalendarSessionRanges, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
-import { dateTimeLocalDateKey, isoDate } from "./dates.ts"
+import { dateTimeLocalDateKey, dateTimeLocalInputValue, isoDate, localDateTimeInputToISO } from "./dates.ts"
 import type { Task, TimeSession } from "./types.ts"
 
 const task: Task = {
@@ -13,6 +13,25 @@ const task: Task = {
 test("reads local task time", () => {
   assert.equal(getCalendarTaskTime(task), "09:00")
   assert.equal(getCalendarTaskTime({ ...task, startAt: undefined }), undefined)
+})
+
+test("datetime-local task editor round-trips timestamps in the browser timezone", () => {
+  const previousTimezone = process.env.TZ
+  process.env.TZ = "Europe/Amsterdam"
+  try {
+    assert.equal(dateTimeLocalInputValue("2026-06-01T08:00:00.000Z"), "2026-06-01T10:00")
+    assert.equal(localDateTimeInputToISO("2026-06-01T10:00"), "2026-06-01T08:00:00.000Z")
+    assert.equal(localDateTimeInputToISO("2026-03-29T02:30"), "2026-03-29T01:30:00.000Z")
+    assert.equal(dateTimeLocalInputValue("2026-03-29T01:30:00.000Z"), "2026-03-29T03:30")
+    assert.equal(localDateTimeInputToISO("2026-10-25T02:30"), "2026-10-25T00:30:00.000Z")
+    assert.equal(dateTimeLocalInputValue(undefined), "")
+    assert.equal(dateTimeLocalInputValue("2026-06-01"), "2026-06-01T00:00")
+    assert.equal(localDateTimeInputToISO(""), undefined)
+    assert.equal(localDateTimeInputToISO("not-a-date"), undefined)
+  } finally {
+    if (previousTimezone === undefined) delete process.env.TZ
+    else process.env.TZ = previousTimezone
+  }
 })
 
 test("a task deadline does not make its scheduled time block appear on the deadline day", () => {
