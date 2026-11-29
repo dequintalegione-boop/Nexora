@@ -14,6 +14,7 @@ import {
 import {
   getAgendaLoadIncrement,
   getCalendarCreatePatch,
+  getCalendarAutoScrollDelta,
   getCalendarDayActivity,
   getCalendarDayDropPatch,
   getCalendarDropMinutes,
@@ -193,6 +194,8 @@ export function CalendarPage() {
   const [filterTag, setFilterTag] = useState("")
   const [touchTaskDrag, setTouchTaskDrag] = useState<TouchTaskDrag | null>(null)
   const touchTaskDragRef = useRef<TouchTaskDrag | null>(null)
+  const touchDragPointerRef = useRef<{ x: number; y: number } | null>(null)
+  const touchDragScrollFrameRef = useRef<number | null>(null)
   const dragGrabMinutesRef = useRef(0)
   const draggedTaskRef = useRef<CalendarTask | null>(null)
   const suppressTouchClickRef = useRef(false)
@@ -200,6 +203,12 @@ export function CalendarPage() {
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000)
     return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => () => {
+    if (touchDragScrollFrameRef.current !== null) {
+      window.cancelAnimationFrame(touchDragScrollFrameRef.current)
+    }
   }, [])
 
   useEffect(() => {
@@ -798,6 +807,45 @@ export function CalendarPage() {
     return { day, minutes: null, allDay: false }
   }
 
+  const stopTouchDragAutoScroll = () => {
+    touchDragPointerRef.current = null
+    if (touchDragScrollFrameRef.current !== null) {
+      window.cancelAnimationFrame(touchDragScrollFrameRef.current)
+      touchDragScrollFrameRef.current = null
+    }
+  }
+
+  const scheduleTouchDragAutoScroll = () => {
+    if (touchDragScrollFrameRef.current !== null) return
+
+    const tick = () => {
+      touchDragScrollFrameRef.current = null
+      const drag = touchTaskDragRef.current
+      const pointer = touchDragPointerRef.current
+      const container = calendarScrollRef.current
+      if (!drag?.active || !pointer || !container) return
+
+      const bounds = container.getBoundingClientRect()
+      const delta = getCalendarAutoScrollDelta(pointer.y, bounds.top, bounds.bottom)
+      if (delta === 0) return
+
+      const previousTop = container.scrollTop
+      const maxTop = Math.max(0, container.scrollHeight - container.clientHeight)
+      container.scrollTop = Math.max(0, Math.min(maxTop, previousTop + delta))
+      if (container.scrollTop === previousTop) return
+
+      const next = {
+        ...drag,
+        target: resolveCalendarDropTarget(pointer.x, pointer.y),
+      }
+      touchTaskDragRef.current = next
+      setTouchTaskDrag(next)
+      touchDragScrollFrameRef.current = window.requestAnimationFrame(tick)
+    }
+
+    touchDragScrollFrameRef.current = window.requestAnimationFrame(tick)
+  }
+
   const applyCalendarTouchDrop = (task: CalendarTask, target: CalendarDropTarget) => {
     const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
     if (!taskId) return
@@ -821,6 +869,7 @@ export function CalendarPage() {
     if (event.pointerType !== "touch" || !event.isPrimary) return
     if (task.virtualOccurrence && (!task.recurrenceParentId || !task.occurrenceDate)) return
     suppressTouchClickRef.current = false
+    touchDragPointerRef.current = { x: event.clientX, y: event.clientY }
     event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
     const drag: TouchTaskDrag = {
@@ -838,6 +887,7 @@ export function CalendarPage() {
   const moveTouchTaskDrag = (event: PointerEvent<HTMLElement>) => {
     const current = touchTaskDragRef.current
     if (!current || current.pointerId !== event.pointerId) return
+    touchDragPointerRef.current = { x: event.clientX, y: event.clientY }
     const distance = Math.hypot(event.clientX - current.startX, event.clientY - current.startY)
     const active = current.active || distance >= 9
     if (!active) return
@@ -846,11 +896,13 @@ export function CalendarPage() {
     const next = { ...current, active, target }
     touchTaskDragRef.current = next
     setTouchTaskDrag(next)
+    scheduleTouchDragAutoScroll()
   }
 
   const finishTouchTaskDrag = (event: PointerEvent<HTMLElement>) => {
     const current = touchTaskDragRef.current
     if (!current || current.pointerId !== event.pointerId) return
+    stopTouchDragAutoScroll()
     const target = current.active
       ? resolveCalendarDropTarget(event.clientX, event.clientY) ?? current.target
       : null
@@ -865,6 +917,7 @@ export function CalendarPage() {
   const cancelTouchTaskDrag = (event: PointerEvent<HTMLElement>) => {
     const current = touchTaskDragRef.current
     if (!current || current.pointerId !== event.pointerId) return
+    stopTouchDragAutoScroll()
     if (current.active) suppressTouchClickRef.current = true
     touchTaskDragRef.current = null
     setTouchTaskDrag(null)
