@@ -79,3 +79,22 @@ test("searches projects and literature fields", () => {
   assert.ok(hits.some((h) => h.kind === "project"))
   assert.ok(hits.some((h) => h.kind === "literature"))
 })
+
+
+test("searches project next step and notes", () => {
+  const hits = globalSearch("release checklist", {
+    projects: [
+      {
+        id: "project-notes",
+        title: "Website relaunch",
+        status: "active",
+        priority: "medium",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        nextStep: "Review release checklist",
+        notes: "Coordinate the release with the team",
+      },
+    ],
+  })
+  assert.ok(hits.some((hit) => hit.id === "project-notes" && hit.kind === "project"))
+})
