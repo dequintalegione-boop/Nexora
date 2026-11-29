@@ -20,6 +20,7 @@ import {
   getCalendarKeyboardDayOffset,
   getCalendarDropPatch,
   getCalendarResizePatch,
+  getCalendarKeyboardResizeRange,
   getCalendarResizeRange,
   getCalendarTaskTime,
   getCalendarDayTaskCounts,
@@ -1280,7 +1281,24 @@ export function CalendarPage() {
                         width: `calc(${layoutItem.widthPercent}% - 4px)`,
                         zIndex: 2 + layoutItem.column,
                       }}
-                      title={`${task.title} · ${formatRange(previewStart, previewEnd)}${task.virtualOccurrence ? " · повторение" : ""}`}
+                      title={`${task.title} · ${formatRange(previewStart, previewEnd)}${task.virtualOccurrence ? " · повторение" : ""} · Shift+↑/↓: конец, Alt+Shift+↑/↓: начало`}
+                      aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown Alt+Shift+ArrowUp Alt+Shift+ArrowDown"
+                      onKeyDown={(event) => {
+                        const range = getCalendarKeyboardResizeRange(
+                          rawStart,
+                          rawEnd,
+                          event.key,
+                          event.shiftKey,
+                          event.altKey,
+                          snapMinutes,
+                        )
+                        if (!range) return
+                        event.preventDefault()
+                        event.stopPropagation()
+                        if (range.start === rawStart && range.end === rawEnd) return
+                        const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
+                        if (taskId) updateTask(taskId, getCalendarResizePatch(task, day, range.start, range.end))
+                      }}
                     >
                       {renderTouchDragHandle(task)}
                       <span className="nexora-calendar-event-time">
