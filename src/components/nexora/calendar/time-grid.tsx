@@ -317,6 +317,8 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                       className={cn(
                         "nexora-calendar-event absolute z-[2] overflow-hidden rounded-md border px-2 py-1.5 text-left transition-[filter,opacity] hover:brightness-110 focus-visible:z-20",
                         height < 56 && "nexora-calendar-event-compact",
+                        height < 30 && "nexora-calendar-event-tiny",
+                        task.dueDate === day && "nexora-calendar-event-has-deadline",
                         colorClass,
                         isDoneStatus(task.status, settings) && "opacity-55",
                         (task.virtualOccurrence || isDueOnly) && "border-dashed",
@@ -358,7 +360,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                         <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-rose-300" title="Дедлайн" />
                       ) : null}
                       {task.description ? (
-                        <span className="mt-1 block line-clamp-2 text-[10px] leading-tight opacity-70">
+                        <span className="nexora-calendar-event-description mt-1 block line-clamp-2 text-[10px] leading-tight opacity-70">
                           {task.description}
                         </span>
                       ) : null}
