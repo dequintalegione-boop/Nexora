@@ -59,3 +59,50 @@ test("buildWeeklyReview completion rate", () => {
   assert.equal(review.completionRate, 50)
   assert.equal(review.moodAvg, 8)
 })
+
+test("project ranking attributes focus time through its linked task", () => {
+  const projects = [
+    {
+      id: "p1",
+      title: "Project with focus time",
+      createdAt: "2026-11-01T00:00:00.000Z",
+      updatedAt: "2026-11-24T00:00:00.000Z",
+      status: "active" as const,
+      priority: "medium" as const,
+    },
+    {
+      id: "p2",
+      title: "Project without focus time",
+      createdAt: "2026-11-01T00:00:00.000Z",
+      updatedAt: "2026-11-24T00:00:00.000Z",
+      status: "active" as const,
+      priority: "medium" as const,
+    },
+  ]
+  const tasks = [
+    baseTask({ id: "task-p1", title: "Task p1", projectId: "p1", status: "in_progress" }),
+    baseTask({ id: "task-p2", title: "Task p2", projectId: "p2", status: "in_progress" }),
+  ]
+  const plan = buildWeeklyPlan({
+    anchorDate: "2026-11-25",
+    weekStartsOn: 1,
+    tasks,
+    projects,
+    goals: [],
+    directions: [],
+    sessions: [
+      {
+        id: "session-p1",
+        createdAt: "2026-11-25T09:00:00.000Z",
+        updatedAt: "2026-11-25T10:00:00.000Z",
+        kind: "focus",
+        startedAt: "2026-11-25T09:00:00.000Z",
+        endedAt: "2026-11-25T10:00:00.000Z",
+        taskId: "task-p1",
+        durationMinutes: 60,
+      },
+    ],
+  })
+
+  assert.equal(plan.priorityProjects[0]?.id, "p1")
+})
