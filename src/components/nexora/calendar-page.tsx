@@ -22,6 +22,7 @@ import {
   getCalendarKeyboardDayOffset,
   getCalendarDropPatch,
   getCalendarResizePatch,
+  getCalendarResizeDeltaSteps,
   getCalendarKeyboardResizeRange,
   getCalendarResizeRange,
   getCalendarTaskTime,
@@ -50,6 +51,7 @@ type ResizeDraft = {
   day: string
   pointerId: number
   startY: number
+  startScrollTop: number
   start: number
   end: number
   edge: "start" | "end"
@@ -177,6 +179,7 @@ export function CalendarPage() {
   const [slotEndHour, setSlotEndHour] = useState(22)
   const gridSlotHeight = (pixelsPerHour * snapMinutes) / 60
   const [resizeDraft, setResizeDraft] = useState<ResizeDraft | null>(null)
+  const resizeDraftRef = useRef<ResizeDraft | null>(null)
   const [slotSelection, setSlotSelection] = useState<SlotSelectionDraft | null>(null)
   const slotSelectionRef = useRef<SlotSelectionDraft | null>(null)
   const [selectedDuration, setSelectedDuration] = useState(60)
@@ -194,7 +197,7 @@ export function CalendarPage() {
   const [filterTag, setFilterTag] = useState("")
   const [touchTaskDrag, setTouchTaskDrag] = useState<TouchTaskDrag | null>(null)
   const touchTaskDragRef = useRef<TouchTaskDrag | null>(null)
-  const touchDragPointerRef = useRef<{ x: number; y: number } | null>(null)
+  const touchDragPointerRef = useRef<{ pointerId: number; x: number; y: number } | null>(null)
   const touchDragScrollFrameRef = useRef<number | null>(null)
   const dragGrabMinutesRef = useRef(0)
   const draggedTaskRef = useRef<CalendarTask | null>(null)
@@ -821,9 +824,14 @@ export function CalendarPage() {
     const tick = () => {
       touchDragScrollFrameRef.current = null
       const drag = touchTaskDragRef.current
+      const resize = resizeDraftRef.current
       const pointer = touchDragPointerRef.current
       const container = calendarScrollRef.current
-      if (!drag?.active || !pointer || !container) return
+      if (!pointer || !container) return
+
+      const dragActive = Boolean(drag?.active && drag.pointerId === pointer.pointerId)
+      const resizeActive = Boolean(resize && resize.pointerId === pointer.pointerId)
+      if (!dragActive && !resizeActive) return
 
       const bounds = container.getBoundingClientRect()
       const delta = getCalendarAutoScrollDelta(pointer.y, bounds.top, bounds.bottom)
@@ -834,12 +842,26 @@ export function CalendarPage() {
       container.scrollTop = Math.max(0, Math.min(maxTop, previousTop + delta))
       if (container.scrollTop === previousTop) return
 
-      const next = {
-        ...drag,
-        target: resolveCalendarDropTarget(pointer.x, pointer.y),
+      if (dragActive && drag) {
+        const nextDrag = {
+          ...drag,
+          target: resolveCalendarDropTarget(pointer.x, pointer.y),
+        }
+        touchTaskDragRef.current = nextDrag
+        setTouchTaskDrag(nextDrag)
       }
-      touchTaskDragRef.current = next
-      setTouchTaskDrag(next)
+
+      if (resizeActive && resize) {
+        const preview = getResizePreviewAtPointer(resize, pointer.y, container.scrollTop)
+        const nextResize = {
+          ...resize,
+          previewStart: preview.start,
+          previewEnd: preview.end,
+        }
+        resizeDraftRef.current = nextResize
+        setResizeDraft(nextResize)
+      }
+
       touchDragScrollFrameRef.current = window.requestAnimationFrame(tick)
     }
 
@@ -869,7 +891,7 @@ export function CalendarPage() {
     if (event.pointerType !== "touch" || !event.isPrimary) return
     if (task.virtualOccurrence && (!task.recurrenceParentId || !task.occurrenceDate)) return
     suppressTouchClickRef.current = false
-    touchDragPointerRef.current = { x: event.clientX, y: event.clientY }
+    touchDragPointerRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY }
     event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
     const drag: TouchTaskDrag = {
@@ -887,7 +909,7 @@ export function CalendarPage() {
   const moveTouchTaskDrag = (event: PointerEvent<HTMLElement>) => {
     const current = touchTaskDragRef.current
     if (!current || current.pointerId !== event.pointerId) return
-    touchDragPointerRef.current = { x: event.clientX, y: event.clientY }
+    touchDragPointerRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY }
     const distance = Math.hypot(event.clientX - current.startX, event.clientY - current.startY)
     const active = current.active || distance >= 9
     if (!active) return
@@ -976,42 +998,78 @@ export function CalendarPage() {
     event.preventDefault()
     event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
-    setResizeDraft({
+    const nextDraft: ResizeDraft = {
       taskId: task.id,
       day,
       pointerId: event.pointerId,
       startY: event.clientY,
+      startScrollTop: calendarScrollRef.current?.scrollTop ?? 0,
       start: range.start,
       end: range.end,
       edge,
       previewStart: range.start,
       previewEnd: range.end,
-    })
+    }
+    resizeDraftRef.current = nextDraft
+    setResizeDraft(nextDraft)
+    if (event.pointerType === "touch") {
+      touchDragPointerRef.current = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+      }
+    }
   }
 
-  const getResizePreviewAtPointer = (draft: ResizeDraft, clientY: number) => {
-    const steps = Math.round((clientY - draft.startY) / gridSlotHeight)
+  const getResizePreviewAtPointer = (
+    draft: ResizeDraft,
+    clientY: number,
+    scrollTop = calendarScrollRef.current?.scrollTop ?? draft.startScrollTop,
+  ) => {
+    const steps = getCalendarResizeDeltaSteps(
+      clientY,
+      draft.startY,
+      scrollTop,
+      draft.startScrollTop,
+      gridSlotHeight,
+    )
     return getCalendarResizeRange(draft.start, draft.end, draft.edge, steps, snapMinutes)
   }
 
   const handleResizeMove = (event: PointerEvent<HTMLSpanElement>, taskId: string) => {
-    if (!resizeDraft || resizeDraft.taskId !== taskId || resizeDraft.pointerId !== event.pointerId) return
+    const current = resizeDraftRef.current
+    if (!current || current.taskId !== taskId || current.pointerId !== event.pointerId) return
     event.preventDefault()
-    const preview = getResizePreviewAtPointer(resizeDraft, event.clientY)
-    setResizeDraft({ ...resizeDraft, previewStart: preview.start, previewEnd: preview.end })
+    if (event.pointerType === "touch") {
+      touchDragPointerRef.current = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+      }
+    }
+    const preview = getResizePreviewAtPointer(current, event.clientY)
+    const next = { ...current, previewStart: preview.start, previewEnd: preview.end }
+    resizeDraftRef.current = next
+    setResizeDraft(next)
+    if (event.pointerType === "touch") scheduleTouchDragAutoScroll()
   }
 
   const handleResizeEnd = (event: PointerEvent<HTMLSpanElement>, task: CalendarTask) => {
-    if (!resizeDraft || resizeDraft.taskId !== task.id || resizeDraft.pointerId !== event.pointerId) return
-    const current = resizeDraft
+    const current = resizeDraftRef.current
+    if (!current || current.taskId !== task.id || current.pointerId !== event.pointerId) return
+    if (touchDragPointerRef.current?.pointerId === event.pointerId) stopTouchDragAutoScroll()
     const preview = getResizePreviewAtPointer(current, event.clientY)
     const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
     if (taskId) updateTask(taskId, getCalendarResizePatch(task, current.day, preview.start, preview.end))
+    resizeDraftRef.current = null
     setResizeDraft(null)
   }
 
   const handleResizeCancel = (event: PointerEvent<HTMLSpanElement>) => {
-    if (!resizeDraft || resizeDraft.pointerId !== event.pointerId) return
+    const current = resizeDraftRef.current
+    if (!current || current.pointerId !== event.pointerId) return
+    if (touchDragPointerRef.current?.pointerId === event.pointerId) stopTouchDragAutoScroll()
+    resizeDraftRef.current = null
     setResizeDraft(null)
   }
 
