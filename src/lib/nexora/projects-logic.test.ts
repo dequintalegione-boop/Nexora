@@ -3,6 +3,8 @@ import assert from "node:assert/strict"
 import {
   isStaleProject,
   listProjectsNeedingAttention,
+  getProjectDescendantIds,
+  canSetProjectParent,
   openTasksForProject,
   projectIdleDays,
 } from "./projects-logic.ts"
@@ -84,4 +86,21 @@ test("openTasksForProject respects projectIds array", () => {
 test("projectIdleDays non-negative", () => {
   const p = project({ id: "x", title: "X", updatedAt: "2026-11-20T00:00:00.000Z" })
   assert.ok(projectIdleDays(p, today) >= 0)
+})
+
+
+test("project hierarchy returns descendants and rejects cycles", () => {
+  const projects = [
+    project({ id: "root", title: "Root" }),
+    project({ id: "child", title: "Child", parentProjectId: "root" }),
+    project({ id: "grandchild", title: "Grandchild", parentProjectId: "child" }),
+    project({ id: "other", title: "Other" }),
+  ]
+
+  assert.deepEqual([...getProjectDescendantIds(projects, "root")].sort(), ["child", "grandchild"])
+  assert.equal(canSetProjectParent(projects, "root", "other"), true)
+  assert.equal(canSetProjectParent(projects, "root", "child"), false)
+  assert.equal(canSetProjectParent(projects, "root", "root"), false)
+  assert.equal(canSetProjectParent(projects, "root", "missing"), false)
+  assert.equal(canSetProjectParent(projects, "other", "root"), true)
 })
