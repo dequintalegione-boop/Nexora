@@ -37,6 +37,7 @@ import type { CalendarDropTarget, ResizeDraft, SlotSelectionDraft, TouchTaskDrag
 import {
   canDragCalendarTask,
   getCalendarDayScrollLeft,
+  getCalendarQuickCreateRange,
   formatRange,
   isTaskOnDay,
   localTimeLabel,
