@@ -25,6 +25,7 @@ import {
   isCalendarTaskDueOnlyOnDay,
   getCalendarSelectionRange,
   getCalendarSessionRange,
+  getCalendarSessionRanges,
   layoutCalendarEvents,
 } from "@/lib/nexora/calendar"
 import { getCalendarDailyActivity } from "@/lib/nexora/calendar-daily-activity"
@@ -1130,16 +1131,18 @@ export function CalendarPage() {
               const end = Math.min(slotEnd, range.end)
               return end > start ? [{ task, start, end, rawStart: range.start, rawEnd: range.end }] : []
             })
-            const timeEntries = showTimeEntries ? sessions.flatMap((session) => {
-              const range = getCalendarSessionRange(session, day)
-              if (!range) return []
-              const start = Math.max(slotStart, range.start)
-              const end = Math.min(slotEnd, range.end)
-              return end > start ? [{ session, start, end, rawStart: range.start, rawEnd: range.end }] : []
-            }) : []
+            const timeEntries = showTimeEntries ? sessions.flatMap((session) =>
+              getCalendarSessionRanges(session, day).flatMap((range, segmentIndex) => {
+                const start = Math.max(slotStart, range.start)
+                const end = Math.min(slotEnd, range.end)
+                return end > start
+                  ? [{ session, segmentIndex, start, end, rawStart: range.start, rawEnd: range.end }]
+                  : []
+              }),
+            ) : []
             const layout = layoutCalendarEvents([
               ...timed.map(({ task, start, end }) => ({ id: `task:${task.id}`, start, end })),
-              ...timeEntries.map(({ session, start, end }) => ({ id: `session:${session.id}`, start, end })),
+              ...timeEntries.map(({ session, segmentIndex, start, end }) => ({ id: `session:${session.id}:${segmentIndex}`, start, end })),
             ])
             const layoutById = new Map(layout.map((item) => [item.id, item] as const))
             const showNow = day === today && nowMinutes >= slotStart && nowMinutes <= slotEnd
@@ -1308,8 +1311,8 @@ export function CalendarPage() {
                   )
                 })}
 
-                {timeEntries.map(({ session, rawStart, rawEnd }) => {
-                  const layoutItem = layoutById.get(`session:${session.id}`)
+                {timeEntries.map(({ session, segmentIndex, rawStart, rawEnd }) => {
+                  const layoutItem = layoutById.get(`session:${session.id}:${segmentIndex}`)
                   if (!layoutItem) return null
                   const visibleStart = Math.max(slotStart, rawStart)
                   const visibleEnd = Math.min(slotEnd, rawEnd)
@@ -1318,7 +1321,7 @@ export function CalendarPage() {
                   const linkedTask = session.taskId ? tasks.find((task) => task.id === session.taskId) : undefined
                   return (
                     <button
-                      key={`time-${session.id}`}
+                      key={`time-${session.id}-${segmentIndex}`}
                       type="button"
                       disabled={!session.taskId}
                       onClick={() => session.taskId && setTaskId(session.taskId)}
