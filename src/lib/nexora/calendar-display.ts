@@ -64,3 +64,13 @@ export function formatRange(start: number, end: number): string {
 export function monthName(year: number, month: number): string {
   return format(new Date(year, month, 1), "LLLL", { locale: ru })
 }
+
+
+/** Shared priority class names used by calendar event chips and time blocks. */
+export const PRIORITY_COLOR: Record<string, string> = {
+  none: "nexora-calendar-priority-none",
+  low: "nexora-calendar-priority-low",
+  medium: "nexora-calendar-priority-medium",
+  high: "nexora-calendar-priority-high",
+  critical: "nexora-calendar-priority-critical",
+}
