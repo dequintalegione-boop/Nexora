@@ -3,7 +3,7 @@
  * Recurrence is exported as an RFC 5545 RRULE master with EXDATEs and
  * RECURRENCE-ID overrides for materialized occurrences.
  */
-import { formatICalendarRecurrence } from "./recurrence"
+import { formatICalendarRecurrence } from "./recurrence.ts"
 import type { RecurrenceRule, Task } from "./types"
 
 function pad2(n: number): string {
