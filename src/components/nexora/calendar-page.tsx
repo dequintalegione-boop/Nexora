@@ -2156,7 +2156,7 @@ export function CalendarPage() {
           >
             <div className="nexora-quick-head">
               <span className="nexora-quick-date">{format(parseISODate(quickDay), "EEEE, d MMMM", { locale: ru })}</span>
-              <button type="button" className="nexora-quick-close" aria-label="Закрыть" onClick={closeComposer}>×</button>
+              <button type="button" className="nexora-quick-close" aria-label="Закрыть" onClick={() => closeComposer()}>×</button>
             </div>
             <input
               className="nexora-quick-input"
