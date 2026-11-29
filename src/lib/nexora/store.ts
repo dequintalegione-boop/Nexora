@@ -817,7 +817,7 @@ export const useNexora = create<Store>()(
       updateProject: (id, patch) =>
         set((s) => {
           const existing = s.projects.find((project) => project.id === id)
-          if (!existing) return {}
+          if (!existing) return s
 
           const parentChanged = Object.prototype.hasOwnProperty.call(patch, "parentProjectId")
           if (parentChanged && !canSetProjectParent(s.projects, id, patch.parentProjectId)) {
@@ -846,7 +846,7 @@ export const useNexora = create<Store>()(
             .filter(([key, value]) => key !== "history" && JSON.stringify(existing[key as keyof Project]) !== JSON.stringify(value))
             .map(([key]) => labels[key] ?? key)
 
-          if (changedFields.length === 0) return {}
+          if (changedFields.length === 0) return s
           const now = nowISO()
           const history = appendProjectHistory(
             existing.history,
