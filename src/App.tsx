@@ -1,89 +1,140 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { RouterProvider } from "@tanstack/react-router"
 import { router } from "@/router"
 import { db } from "@/db"
+import { Button } from "@/components/nexora/ui"
 import { defaultSettings, useNexora } from "@/lib/nexora/store"
+import { createAppInitializer } from "@/lib/nexora/app-initialization"
+import type { LegacyProfileSnapshot } from "@/lib/nexora/legacy-migration"
 import type { Persisted } from "@/lib/nexora/types"
 
-async function initializeApp() {
-  const store = useNexora.getState()
-  if (store.settings.initialized) return
+const initializeApp = createAppInitializer({
+  isInitialized: () => useNexora.getState().settings.initialized,
+  readLegacyProfile: async (): Promise<LegacyProfileSnapshot> => {
+    await db.open()
+    const [tasks, projects, directions, habits, habitLogs, entries, goals, sessions, settings] =
+      await Promise.all([
+        db.tasks.toArray(),
+        db.projects.toArray(),
+        db.directions.toArray(),
+        db.habits.toArray(),
+        db.habitLogs.toArray(),
+        db.dailyEntries.toArray(),
+        db.goals.toArray(),
+        db.timeSessions.toArray(),
+        db.settings.get("settings"),
+      ])
 
-  await db.open()
-  const [tasks, projects, directions, habits, habitLogs, entries, goals, sessions, legacySettings] =
-    await Promise.all([
-      db.tasks.toArray(),
-      db.projects.toArray(),
-      db.directions.toArray(),
-      db.habits.toArray(),
-      db.habitLogs.toArray(),
-      db.dailyEntries.toArray(),
-      db.goals.toArray(),
-      db.timeSessions.toArray(),
-      db.settings.get("settings"),
-    ])
+    return { tasks, projects, directions, habits, habitLogs, entries, goals, sessions, settings }
+  },
+  getDefaultSettings: defaultSettings,
+  replaceAll: (profile: Persisted) => useNexora.getState().replaceAll(profile),
+  updateSettings: (patch) => useNexora.getState().updateSettings(patch),
+})
 
-  const hasLegacyData = [
-    tasks,
-    projects,
-    directions,
-    habits,
-    habitLogs,
-    entries,
-    goals,
-    sessions,
-  ].some((items) => items.length > 0)
+type BootState =
+  | { status: "pending" }
+  | { status: "ready" }
+  | { status: "error"; message: string }
 
-  if (!hasLegacyData) {
-    store.updateSettings({ initialized: true })
-    return
-  }
+function BootScreen({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="flex h-full min-h-full items-center justify-center bg-[var(--color-bg)] px-6 text-[var(--color-text)]">
+      <section
+        className="glass-static flex w-full max-w-md flex-col items-center gap-4 px-7 py-9 text-center"
+        aria-live="polite"
+      >
+        {children}
+      </section>
+    </main>
+  )
+}
 
-  const migrated: Persisted = {
-    tasks: tasks.map((task) => ({ ...task })) as Persisted["tasks"],
-    projects: projects.map((project) => ({ ...project })) as Persisted["projects"],
-    directions: directions.map((direction) => ({
-      ...direction,
-      color:
-        direction.color === "ok" || direction.color === "warn"
-          ? direction.color
-          : "accent",
-      order: direction.order ?? 0,
-    })) as Persisted["directions"],
-    habits: habits.map((habit) => ({ ...habit })) as Persisted["habits"],
-    habitLogs: habitLogs.map((log) => ({ ...log })) as Persisted["habitLogs"],
-    entries: entries.map((entry) => ({ ...entry })) as Persisted["entries"],
-    goals: goals.map((goal) => ({ ...goal, progress: goal.progress ?? 0 })) as Persisted["goals"],
-    literature: [],
-    sessions: sessions.map((session) => ({
-      ...session,
-      kind: session.isPomodoro ? "focus" : "free",
-    })) as Persisted["sessions"],
-    activeTimer: null,
-    settings: {
-      ...defaultSettings(),
-      initialized: true,
-      theme: legacySettings?.theme ?? "dark",
-      accent: legacySettings?.accentColor ?? "#2dd4bf",
-      weekStartsOn: legacySettings?.weekStartsOn ?? 1,
-    },
-  }
+function LoadingScreen() {
+  return (
+    <BootScreen>
+      <span
+        className="h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-[var(--color-accent)]"
+        aria-hidden="true"
+      />
+      <div>
+        <h1 className="text-base font-medium">Подготавливаем Nexora</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          Проверяем локальный профиль и переносим старые данные при необходимости.
+        </p>
+      </div>
+    </BootScreen>
+  )
+}
 
-  // Keep the original IndexedDB database untouched until the user verifies the migration.
-  store.replaceAll(migrated)
+function InitializationErrorScreen({
+  message,
+  onRetry,
+}: {
+  message: string
+  onRetry: () => void
+}) {
+  return (
+    <BootScreen>
+      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-danger)_14%,transparent)] text-[var(--color-danger)]">
+        <span className="text-xl" aria-hidden="true">!</span>
+      </div>
+      <div>
+        <h1 className="text-base font-medium">Не удалось подготовить профиль</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          Nexora не откроет рабочие разделы, пока не завершится проверка данных. Исходная база IndexedDB не удалялась.
+        </p>
+        <p className="mt-3 break-words rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-left text-xs text-muted">
+          {message}
+        </p>
+      </div>
+      <Button onClick={onRetry} className="mt-1 w-full">
+        Повторить попытку
+      </Button>
+    </BootScreen>
+  )
 }
 
 export default function App() {
   const hydrated = useNexora((state) => state.hydrated)
+  const [boot, setBoot] = useState<BootState>({ status: "pending" })
+  const [retryAttempt, setRetryAttempt] = useState(0)
 
   useEffect(() => {
     if (!hydrated) return
 
-    initializeApp().catch((error) => {
-      // Do not mark a failed migration as complete. The original IndexedDB data remains intact.
-      console.error("Не удалось инициализировать Nexora. Миграция будет повторена при следующем запуске:", error)
-    })
-  }, [hydrated])
+    let active = true
+    setBoot({ status: "pending" })
+
+    initializeApp().then(
+      () => {
+        if (active) setBoot({ status: "ready" })
+      },
+      (error: unknown) => {
+        console.error("Не удалось инициализировать Nexora:", error)
+        if (active) {
+          setBoot({
+            status: "error",
+            message: error instanceof Error ? error.message : "Неизвестная ошибка инициализации",
+          })
+        }
+      },
+    )
+
+    return () => {
+      active = false
+    }
+  }, [hydrated, retryAttempt])
+
+  if (!hydrated || boot.status === "pending") return <LoadingScreen />
+  if (boot.status === "error") {
+    return (
+      <InitializationErrorScreen
+        message={boot.message}
+        onRetry={() => setRetryAttempt((attempt) => attempt + 1)}
+      />
+    )
+  }
 
   return <RouterProvider router={router} />
 }
