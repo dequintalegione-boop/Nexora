@@ -30,7 +30,7 @@ import type {
   RecurrenceRule,
   TimeSession,
   PomodoroPhase,
-} from "./types"
+, ReadingItem } from "./types"
 
 function nid(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-3)}`
@@ -86,6 +86,7 @@ function emptyData(): Persisted {
     habitLogs: [],
     entries: [],
     goals: [],
+    literature: [],
     sessions: [],
     activeTimer: null,
     settings: defaultSettings(),
@@ -136,6 +137,9 @@ type Store = Persisted & {
   upsertEntry: (date: string, patch: Partial<DailyEntry>) => void
   addGoal: (input: Partial<Goal> & { title: string }) => string
   updateGoal: (id: string, patch: Partial<Goal>) => void
+  addLiterature: (input: Partial<ReadingItem> & { title: string }) => string
+  updateLiterature: (id: string, patch: Partial<ReadingItem>) => void
+  removeLiterature: (id: string) => void
   startTimer: (input?: { taskId?: string; title?: string; kind?: SessionKind }) => void
   startPomodoro: (input?: { taskId?: string; title?: string }) => void
   advancePomodoro: (force?: boolean) => void
@@ -1499,6 +1503,7 @@ export const useNexora = create<Store>()(
           ...migrated.data,
           automationRules: migrated.data.automationRules ?? [],
           automationRuns: migrated.data.automationRuns ?? [],
+          literature: migrated.data.literature ?? [],
           schemaVersion: CURRENT_SCHEMA_VERSION,
         }
       },

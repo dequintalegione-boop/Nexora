@@ -1,5 +1,6 @@
 /**
  * Reminder suggestions (PRODUCT_SPECIFICATION §14).
+ * Pure rules over local data — browser Notification is optional at the UI layer.
  */
 import type { Goal, Habit, Project, Task } from "./types"
 
@@ -24,6 +25,7 @@ export type ReminderItem = {
   title: string
   detail?: string
   href?: string
+  /** Higher = more urgent */
   urgency: number
 }
 
@@ -38,7 +40,9 @@ export type ReminderInput = {
   habits: Habit[]
   goals: Goal[]
   projects: Project[]
+  /** Whether a journal entry exists for today. */
   hasJournalToday: boolean
+  /** ISO weekday of week start (0=Sun, 1=Mon). */
   weekStartsOn?: 0 | 1
 }
 
@@ -95,6 +99,7 @@ export function buildReminders(input: ReminderInput): ReminderItem[] {
     })
   }
 
+  // Weekly review: on the day before weekStartsOn (Sunday if week starts Monday)
   const reviewWeekday = weekStartsOn === 1 ? 0 : 6
   if (weekday(today) === reviewWeekday) {
     items.push({
@@ -125,6 +130,7 @@ export function buildReminders(input: ReminderInput): ReminderItem[] {
     if (project.archived || project.status !== "active") continue
     const updated = (project.updatedAt || project.createdAt || "").slice(0, 10)
     if (updated && updated < today) {
+      // lightweight stale signal: >14 days handled elsewhere; here surface on_hold candidates only via low urgency if very old
       const idle = Date.parse(`${today}T00:00:00Z`) - Date.parse(`${updated}T00:00:00Z`)
       if (idle > 14 * 86_400_000) {
         items.push({

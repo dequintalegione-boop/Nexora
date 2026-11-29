@@ -322,12 +322,12 @@ export function AnalyticsPage() {
         </div>
       </Card>
 
-      <TimeDistributionCard from={weekAnchor} to={weekEnd} title="Распределение времени за неделю" />
-
       <Card className="p-4">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="font-semibold">Временная шкала</h2>
+            <TimeDistributionCard from={weekAnchor} to={weekEnd} title="Распределение времени за неделю" />
+
+          <h2 className="font-semibold">Временная шкала</h2>
             <p className="mt-0.5 text-xs text-muted">
               События недели из задач, проектов, фокуса, дневника и привычек
             </p>

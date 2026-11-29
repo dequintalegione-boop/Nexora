@@ -1,8 +1,12 @@
+/**
+ * Entity-aware search palette (PRODUCT_SPECIFICATION §16).
+ * Can replace or complement the shell navigation palette.
+ */
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
 import { useNexora } from "@/lib/nexora/store"
 import { useUI } from "@/lib/nexora/ui-store"
-import { globalSearch, SEARCH_KIND_LABEL } from "@/lib/nexora/global-search"
+import { globalSearch, SEARCH_KIND_LABEL, type SearchHit } from "@/lib/nexora/global-search"
 import { cn } from "@/lib/cn"
 import { IconSearch } from "./icons"
 
@@ -152,3 +156,6 @@ export function EntitySearchPalette({ open, onClose }: Props) {
     </div>
   )
 }
+
+// silence unused type export path for consumers
+export type { SearchHit }

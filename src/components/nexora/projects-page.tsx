@@ -128,6 +128,9 @@ export function ProjectsPage() {
                     ))}
                   </Select>
                 </div>
+                {direction.description != null && (
+                  <p className="text-xs text-muted">{direction.description || "Без описания"}</p>
+                )}
                 <div className="grid grid-cols-3 gap-2 text-center text-[11px] text-white/50">
                   <div>
                     <div className="text-sm font-medium tabular-nums text-white/80">{projectCount}</div>

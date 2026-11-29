@@ -38,11 +38,12 @@ import {
   IconTasks,
   IconTimer,
 } from "./icons"
+import { EntitySearchPalette } from "./entity-search-palette"
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>
 
 type NavItem = {
-  to: "/" | "/tasks" | "/calendar" | "/projects" | "/habits" | "/goals" | "/journal" | "/timer" | "/analytics" | "/settings"
+  to: "/" | "/tasks" | "/calendar" | "/projects" | "/habits" | "/goals" | "/journal" | "/timer" | "/analytics" | "/literature" | "/settings"
   label: string
   icon: Icon
 }
@@ -62,6 +63,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { to: "/habits", label: "Привычки", icon: IconHabits },
       { to: "/goals", label: "Цели", icon: IconGoals },
+      { to: "/literature", label: "Библиотека", icon: IconJournal },
       { to: "/journal", label: "Дневник", icon: IconJournal },
       { to: "/timer", label: "Таймер", icon: IconTimer },
     ],
@@ -755,7 +757,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </nav>
       </div>
 
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <EntitySearchPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <TaskDialog />
     </div>
   )

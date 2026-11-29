@@ -25,6 +25,7 @@ export type SearchHit = {
   kind: SearchEntityKind
   title: string
   subtitle?: string
+  /** Navigation path or query hint. */
   href?: string
   score: number
 }
@@ -76,6 +77,9 @@ function pushHit(hits: SearchHit[], hit: SearchHit) {
   hits.push(hit)
 }
 
+/**
+ * Ranked search across the provided corpus. Empty query → empty list.
+ */
 export function globalSearch(query: string, corpus: SearchCorpus, limit = 40): SearchHit[] {
   const q = query.trim()
   if (!q) return []

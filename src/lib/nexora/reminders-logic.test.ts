@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { buildReminders } from "./reminders-logic.ts"
 import type { Goal, Habit, Task } from "./types.ts"
 
-const today = "2026-11-29"
+const today = "2026-11-29" // Sunday
 
 test("flags overdue and due tasks", () => {
   const tasks: Task[] = [

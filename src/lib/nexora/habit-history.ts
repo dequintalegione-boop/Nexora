@@ -66,6 +66,7 @@ function cellStatus(habit: Habit, date: string, log: HabitLog | undefined): Habi
     return { date, status: "off", intensity: 0 }
   }
   if (!log) {
+    // Future days are empty, past without log = missed
     return { date, status: "empty", intensity: 0 }
   }
   if (log.skipped) {
@@ -99,6 +100,7 @@ export function buildHabitHeatmap(
     const date = addDays(today, -i)
     const log = logFor(habit.id, date, logs)
     let cell = cellStatus(habit, date, log)
+    // Past scheduled empty → missed for stats/display after today comparison
     if (cell.status === "empty" && date < today) {
       cell = { ...cell, status: "missed" }
     }

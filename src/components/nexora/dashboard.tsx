@@ -11,6 +11,7 @@ import { pickNextAction } from "@/lib/nexora/next-action"
 import { cn } from "@/lib/cn"
 import { IconCheck, IconPlus, IconSparkle } from "./icons"
 import { Button, Card, Input, Meter, Ring } from "./ui"
+import { RemindersCard } from "./reminders-card"
 
 function CardTitle({ title, sub, right }: { title: string; sub?: string; right?: ReactElement }) {
   return (
@@ -330,6 +331,8 @@ export function Dashboard() {
           )}
         </section>
       )}
+
+      <RemindersCard limit={6} />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((id) => blocks[id]?.node)}

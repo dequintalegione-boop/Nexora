@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as GoalsRouteImport } from './routes/goals'
+import { Route as LiteratureRouteImport } from './routes/literature'
 import { Route as HabitsRouteImport } from './routes/habits'
 import { Route as JournalRouteImport } from './routes/journal'
 import { Route as ProjectsRouteImport } from './routes/projects'
@@ -28,6 +29,11 @@ const IndexRoute = IndexRouteImport.update({
 const CalendarRoute = CalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiteratureRoute = LiteratureRouteImport.update({
+  id: '/literature',
+  path: '/literature',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GoalsRoute = GoalsRouteImport.update({
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
   '/goals': typeof GoalsRoute
+  '/literature': typeof LiteratureRoute
   '/habits': typeof HabitsRoute
   '/journal': typeof JournalRoute
   '/projects': typeof ProjectsRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
   '/goals': typeof GoalsRoute
+  '/literature': typeof LiteratureRoute
   '/habits': typeof HabitsRoute
   '/journal': typeof JournalRoute
   '/projects': typeof ProjectsRoute
@@ -100,6 +108,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
   '/goals': typeof GoalsRoute
+  '/literature': typeof LiteratureRoute
   '/habits': typeof HabitsRoute
   '/journal': typeof JournalRoute
   '/projects': typeof ProjectsRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/'
     | '/calendar'
     | '/goals'
+    | '/literature'
     | '/habits'
     | '/journal'
     | '/projects'
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/'
     | '/calendar'
     | '/goals'
+    | '/literature'
     | '/habits'
     | '/journal'
     | '/projects'
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/'
     | '/calendar'
     | '/goals'
+    | '/literature'
     | '/habits'
     | '/journal'
     | '/projects'
@@ -239,6 +251,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CalendarRoute: CalendarRoute,
   GoalsRoute: GoalsRoute,
+  LiteratureRoute,
   HabitsRoute: HabitsRoute,
   JournalRoute: JournalRoute,
   ProjectsRoute: ProjectsRoute,

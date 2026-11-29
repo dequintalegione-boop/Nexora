@@ -115,6 +115,7 @@ function migrateV2ToV3(data: Persisted): Persisted {
   const existing = Array.isArray(settings.dashboardLayouts) ? settings.dashboardLayouts : []
   const now = new Date().toISOString()
 
+  // Keep any already-present layouts; seed a "Стандарт" preset from the live arrangement if empty.
   const dashboardLayouts =
     existing.length > 0
       ? existing
@@ -219,7 +220,6 @@ export function migratePersistedData(
         schemaVersion: CURRENT_SCHEMA_VERSION,
         automationRules: asArray(data.automationRules),
         automationRuns: asArray(data.automationRuns),
-        literature: asArray((data as { literature?: unknown }).literature),
       },
       fromVersion,
       toVersion: CURRENT_SCHEMA_VERSION,
@@ -247,14 +247,6 @@ export function migratePersistedData(
     if (version < 2) {
       data = migrateV1ToV2(data)
       version = 2
-    }
-    if (version < 3) {
-      data = migrateV2ToV3(data)
-      version = 3
-    }
-    if (version < 4) {
-      data = migrateV3ToV4(data)
-      version = 4
     }
     version = CURRENT_SCHEMA_VERSION
   }
