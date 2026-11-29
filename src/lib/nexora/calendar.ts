@@ -381,6 +381,44 @@ export function getCalendarFitPixelsPerHour(
   return pixelsPerHour
 }
 
+/** Return a signed scroll step when a pointer enters the top or bottom edge zone. */
+export function getCalendarAutoScrollDelta(
+  pointerY: number,
+  containerTop: number,
+  containerBottom: number,
+  edgeSize = 64,
+  maxStep = 18,
+): number {
+  if (
+    !Number.isFinite(pointerY) ||
+    !Number.isFinite(containerTop) ||
+    !Number.isFinite(containerBottom) ||
+    containerBottom <= containerTop
+  ) return 0
+
+  const height = containerBottom - containerTop
+  const edge = Math.min(
+    height / 2,
+    Number.isFinite(edgeSize) ? Math.max(1, Math.round(edgeSize)) : 64,
+  )
+  const maximum = Number.isFinite(maxStep)
+    ? Math.max(1, Math.min(64, Math.round(maxStep)))
+    : 18
+  const distanceFromTop = pointerY - containerTop
+  if (distanceFromTop < edge) {
+    const intensity = Math.max(0, Math.min(1, (edge - Math.max(0, distanceFromTop)) / edge))
+    return intensity > 0 ? -Math.max(1, Math.ceil(maximum * intensity * intensity)) : 0
+  }
+
+  const distanceFromBottom = containerBottom - pointerY
+  if (distanceFromBottom < edge) {
+    const intensity = Math.max(0, Math.min(1, (edge - Math.max(0, distanceFromBottom)) / edge))
+    return intensity > 0 ? Math.max(1, Math.ceil(maximum * intensity * intensity)) : 0
+  }
+
+  return 0
+}
+
 /** Convert a pointer position inside a day column to the nearest visible time slot. */
 export function getCalendarDropMinutes(
   clientY: number,

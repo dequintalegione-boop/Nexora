@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { getAgendaLoadIncrement, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarKeyboardResizeRange, getCalendarResizePatch, getCalendarResizeRange, getCalendarSelectionRange, getCalendarSessionRange, getCalendarSessionRanges, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
+import { getAgendaLoadIncrement, getCalendarAutoScrollDelta, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarKeyboardResizeRange, getCalendarResizePatch, getCalendarResizeRange, getCalendarSelectionRange, getCalendarSessionRange, getCalendarSessionRanges, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
 import { dateTimeLocalDateKey, dateTimeLocalInputValue, dateTimeLocalNextDayStartValue, isoDate, localDateTimeInputToISO } from "./dates.ts"
 import type { Task, TimeSession } from "./types.ts"
 
@@ -422,6 +422,20 @@ test("calendar session ranges preserve both sides of the repeated fall DST hour"
     if (previousTimezone === undefined) delete process.env.TZ
     else process.env.TZ = previousTimezone
   }
+})
+
+test("touch drag auto-scroll accelerates near the calendar viewport edges", () => {
+  assert.equal(getCalendarAutoScrollDelta(180, 100, 500), 0)
+  assert.equal(getCalendarAutoScrollDelta(164, 100, 500), 0)
+  assert.ok(getCalendarAutoScrollDelta(132, 100, 500) < 0)
+  assert.equal(getCalendarAutoScrollDelta(100, 100, 500), -18)
+  assert.equal(getCalendarAutoScrollDelta(500, 100, 500), 18)
+  assert.ok(getCalendarAutoScrollDelta(468, 100, 500) > 0)
+  assert.equal(getCalendarAutoScrollDelta(80, 100, 500), -18)
+  assert.equal(getCalendarAutoScrollDelta(180, 100, 100), 0)
+  assert.equal(getCalendarAutoScrollDelta(Number.NaN, 100, 500), 0)
+  assert.equal(getCalendarAutoScrollDelta(100, 100, 500, 48, 12), -12)
+  assert.equal(getCalendarAutoScrollDelta(100, 100, 500, 48, 12), -12)
 })
 
 test("touch drop positions resolve to half-hour slots even over event cards", () => {
