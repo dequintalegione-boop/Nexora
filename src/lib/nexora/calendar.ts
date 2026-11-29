@@ -326,6 +326,37 @@ export function getCalendarDayActivity(
 }
 
 
+/** Resolve keyboard movement within a calendar week to a day offset. */
+export function getCalendarKeyboardDayOffset(
+  key: string,
+  day: string,
+  weekStartsOn = 1,
+): number | null {
+  const date = new Date(`${day}T12:00:00`)
+  if (!Number.isFinite(date.getTime())) return null
+
+  const [year, month, dateOfMonth] = day.split("-").map(Number)
+  if (
+    !/^\\d{4}-\\d{2}-\\d{2}$/.test(day) ||
+    date.getFullYear() !== year ||
+    date.getMonth() + 1 !== month ||
+    date.getDate() !== dateOfMonth
+  ) return null
+
+  if (key === "ArrowLeft") return -1
+  if (key === "ArrowRight") return 1
+  if (key === "ArrowUp") return -7
+  if (key === "ArrowDown") return 7
+
+  const firstDay = Number.isFinite(weekStartsOn)
+    ? ((Math.trunc(weekStartsOn) % 7) + 7) % 7
+    : 1
+  const weekdayOffset = (date.getDay() - firstDay + 7) % 7
+  if (key === "Home") return -weekdayOffset
+  if (key === "End") return 6 - weekdayOffset
+  return null
+}
+
 /** Return the next agenda chunk size without exceeding the view's bounded day window. */
 export function getAgendaLoadIncrement(
   currentCount: number,
