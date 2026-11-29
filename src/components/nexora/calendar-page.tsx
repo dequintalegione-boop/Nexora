@@ -1550,23 +1550,25 @@ export function CalendarPage() {
 
         <div className="nexora-calendar-view-switch" role="group" aria-label="Вид календаря">
           {([
-            ["year", "Г"],
-            ["month", "М"],
-            ["week", "Н"],
-            ["days", `${dayCount}Д`],
-            ["day", "Д"],
-            ["list", "С"],
-            ["agenda", "П"],
-          ] as const).map(([id, label]) => (
+            ["year", "Год", "Год", "Год"],
+            ["month", "Месяц", "Мес", "Месяц"],
+            ["week", "Неделя", "Нед", "Неделя"],
+            ["days", `${dayCount} дн.`, `${dayCount}д`, `Несколько дней: ${dayCount}`],
+            ["day", "День", "День", "День"],
+            ["list", "Список", "Спис", "Список"],
+            ["agenda", "Повестка дня", "План", "Повестка дня"],
+          ] as const).map(([id, label, compactLabel, accessibleLabel]) => (
             <button
               key={id}
               type="button"
               className="nexora-calendar-view-button"
               onClick={() => setCalendarView(id)}
               aria-pressed={view === id}
-              title={{ year: "Год", month: "Месяц", week: "Неделя", days: "Несколько дней", day: "День", list: "Список", agenda: "Повестка дня" }[id]}
+              aria-label={accessibleLabel}
+              title={accessibleLabel}
             >
-              {label}
+              <span className="nexora-calendar-view-label">{label}</span>
+              <span className="nexora-calendar-view-short">{compactLabel}</span>
             </button>
           ))}
         </div>
