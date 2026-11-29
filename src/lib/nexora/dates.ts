@@ -15,6 +15,15 @@ export function dateTimeLocalInputValue(value: string | null | undefined): strin
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
+/** Return the next browser-local midnight for a datetime-local maximum. */
+export function dateTimeLocalNextDayStartValue(value: string | null | undefined): string {
+  if (!value) return ""
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ""
+  date.setHours(24, 0, 0, 0)
+  return dateTimeLocalInputValue(date.toISOString())
+}
+
 /** Convert a browser-local datetime-local value to an absolute ISO timestamp. */
 export function localDateTimeInputToISO(value: string | null | undefined): string | undefined {
   if (!value) return undefined
