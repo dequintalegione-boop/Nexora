@@ -33,7 +33,7 @@ import {
   layoutCalendarEvents,
 } from "@/lib/nexora/calendar"
 import { getCalendarDailyActivity } from "@/lib/nexora/calendar-daily-activity"
-import { normalizeCalendarDayCount, normalizeCalendarView } from "@/lib/nexora/calendar-preferences"
+import { normalizeCalendarDayCount, normalizeCalendarTimeRange, normalizeCalendarView } from "@/lib/nexora/calendar-preferences"
 import { expandTaskOccurrences } from "@/lib/nexora/recurrence"
 import { getTaskStatusDefinitions, isDoneStatus, getTaskPriorityLabels } from "@/lib/nexora/copy"
 import { useNexora } from "@/lib/nexora/store"
@@ -147,6 +147,10 @@ export function CalendarPage() {
   const snapMinutes = settings.calendarSnapMinutes ?? 15
   const pixelsPerHour = settings.calendarPixelsPerHour ?? 88
   const fitToWindow = settings.calendarFitToWindow ?? false
+  const { startHour: slotStartHour, endHour: slotEndHour } = normalizeCalendarTimeRange(
+    settings.calendarStartHour,
+    settings.calendarEndHour,
+  )
   const [now, setNow] = useState(() => new Date())
   const calendarScrollRef = useRef<HTMLDivElement | null>(null)
   const monthGridRef = useRef<HTMLDivElement | null>(null)
@@ -175,8 +179,6 @@ export function CalendarPage() {
   const agendaProgrammaticScrollRef = useRef(false)
   const agendaLastScrollTopRef = useRef(0)
   const [miniCalendarOpen, setMiniCalendarOpen] = useState(false)
-  const [slotStartHour, setSlotStartHour] = useState(6)
-  const [slotEndHour, setSlotEndHour] = useState(22)
   const gridSlotHeight = (pixelsPerHour * snapMinutes) / 60
   const [resizeDraft, setResizeDraft] = useState<ResizeDraft | null>(null)
   const resizeDraftRef = useRef<ResizeDraft | null>(null)
@@ -1820,7 +1822,7 @@ export function CalendarPage() {
                   <select
                     className="nexora-calendar-control"
                     value={slotStartHour}
-                    onChange={(event) => setSlotStartHour(Math.min(Number(event.target.value), slotEndHour - 1))}
+                    onChange={(event) => updateSettings({ calendarStartHour: Math.min(Number(event.target.value), slotEndHour - 1) })}
                   >
                     {Array.from({ length: 24 }, (_, hour) => hour).filter((hour) => hour < slotEndHour).map((hour) => (
                       <option key={hour} value={hour}>{localTimeLabel(hour * 60)}</option>
@@ -1832,7 +1834,7 @@ export function CalendarPage() {
                   <select
                     className="nexora-calendar-control"
                     value={slotEndHour}
-                    onChange={(event) => setSlotEndHour(Math.max(Number(event.target.value), slotStartHour + 1))}
+                    onChange={(event) => updateSettings({ calendarEndHour: Math.max(Number(event.target.value), slotStartHour + 1) })}
                   >
                     {Array.from({ length: 24 }, (_, hour) => hour + 1).filter((hour) => hour > slotStartHour).map((hour) => (
                       <option key={hour} value={hour}>{localTimeLabel(hour * 60)}</option>
