@@ -11,6 +11,7 @@ import {
 import type { ParsedNexoraBackup } from "@/lib/nexora/backup"
 import { MAX_TASK_CSV_FILE_BYTES, parseTasksCsv, serializeTasksCsv } from "@/lib/nexora/task-csv"
 import type { TaskCsvConflictMode, TaskCsvImportResult } from "@/lib/nexora/task-csv"
+import { serializeTasksIcs } from "@/lib/nexora/ics-export"
 import type { ThemeMode, TaskStatus, Priority, Persisted } from "@/lib/nexora/types"
 import {
   getTaskStatusDefinitions,
@@ -58,6 +59,19 @@ function downloadTasksCsv(csv: string): void {
   const anchor = document.createElement("a")
   anchor.href = url
   anchor.download = "nexora-tasks-" + new Date().toISOString().slice(0, 10) + ".csv"
+  anchor.style.display = "none"
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function downloadTasksIcs(ics: string): void {
+  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement("a")
+  anchor.href = url
+  anchor.download = "nexora-calendar-" + new Date().toISOString().slice(0, 10) + ".ics"
   anchor.style.display = "none"
   document.body.appendChild(anchor)
   anchor.click()
@@ -311,8 +325,20 @@ export function SettingsPage() {
   }
 
   const exportTasksCsv = () => {
-    downloadTasksCsv(serializeTasksCsv(useNexora.getState().tasks, { columns: useNexora.getState().settings.taskCsvExportFields }))
-    setCsvNotice("CSV-файл со всеми полями задач создан.")
+    const current = useNexora.getState()
+    downloadTasksCsv(serializeTasksCsv(current.tasks, { columns: current.settings.taskCsvExportFields }))
+    setCsvNotice("CSV-файл задач создан.")
+    setCsvError("")
+  }
+
+  const exportCalendarIcs = () => {
+    const current = useNexora.getState()
+    downloadTasksIcs(
+      serializeTasksIcs(current.tasks, {
+        calendarName: current.settings.displayName?.trim() || "Nexora",
+      }),
+    )
+    setCsvNotice("Файл календаря ICS создан.")
     setCsvError("")
   }
 
@@ -527,6 +553,9 @@ export function SettingsPage() {
           </Button>
           <Button variant="secondary" onClick={exportTasksCsv}>
             Экспорт задач CSV
+          </Button>
+          <Button variant="secondary" onClick={exportCalendarIcs}>
+            Экспорт календаря ICS
           </Button>
           <Button variant="secondary" onClick={() => csvInputRef.current?.click()}>
             Импорт задач CSV
