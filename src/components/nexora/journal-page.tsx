@@ -180,14 +180,15 @@ export function JournalPage() {
                         </p>
                       </div>
                       <Input
+                        key={`${h.id}-${date}-${log?.updatedAt ?? "empty"}`}
                         type="number"
                         min={0}
                         step="any"
                         className="w-24 shrink-0"
-                        value={typeof log?.value === "number" && !log.skipped ? String(log.value) : ""}
-                        onChange={(event) => {
-                          const raw = event.target.value
-                          if (!raw.trim()) {
+                        defaultValue={typeof log?.value === "number" && !log.skipped ? String(log.value) : ""}
+                        onBlur={(event) => {
+                          const raw = event.target.value.trim()
+                          if (!raw) {
                             if (log) clearHabitLog(h.id, date)
                             return
                           }
