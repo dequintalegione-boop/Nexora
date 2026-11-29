@@ -192,6 +192,16 @@ function validateSettings(value: unknown): Settings {
   if (value.weekStartsOn !== 0 && value.weekStartsOn !== 1) {
     fail("Настройка первого дня недели должна быть 0 или 1.")
   }
+  if (value.calendarView !== undefined && !["year", "month", "week", "days", "day", "list", "agenda"].includes(String(value.calendarView))) {
+    fail("Настройка представления календаря содержит неизвестный режим.")
+  }
+  if (value.calendarDayCount !== undefined && (
+    !Number.isInteger(value.calendarDayCount) ||
+    (value.calendarDayCount as number) < 2 ||
+    (value.calendarDayCount as number) > 10
+  )) {
+    fail("Количество дней в многодневном календаре должно быть от 2 до 10.")
+  }
   if (!Array.isArray(value.widgetOrder) || !value.widgetOrder.every((item) => typeof item === "string")) {
     fail("Порядок виджетов в настройках имеет неверный формат.")
   }
