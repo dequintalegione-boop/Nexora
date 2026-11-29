@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { appendReminderDeliveryKey, buildReminders, reminderDeliveryKey } from "./reminders-logic.ts"
+import { appendReminderDeliveryKey, buildReminders, getTaskReminderKind, isReminderKindEnabled, reminderDeliveryKey } from "./reminders-logic.ts"
 import type { Goal, Habit, Task } from "./types.ts"
 
 const today = "2026-11-29" // Sunday
@@ -128,4 +128,24 @@ test("delivery ledger is bounded, duplicate-free and keeps newest delivery", () 
   assert.deepEqual(appendReminderDeliveryKey(["a", "b"], "b"), ["a", "b"])
   assert.deepEqual(appendReminderDeliveryKey(["a", "b"], "c", 2), ["b", "c"])
   assert.deepEqual(appendReminderDeliveryKey(undefined, "a"), ["a"])
+})
+
+
+test("explicit task reminders use the same due and overdue category preferences", () => {
+  const dueTask: Task = {
+    id: "due",
+    title: "Due today",
+    status: "in_progress",
+    priority: "medium",
+    dueDate: today,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  }
+  const overdueTask: Task = { ...dueTask, id: "late", dueDate: "2026-11-20" }
+
+  assert.equal(getTaskReminderKind(dueTask, today), "task_due")
+  assert.equal(getTaskReminderKind(overdueTask, today), "task_overdue")
+  assert.equal(isReminderKindEnabled({ task_due: false }, getTaskReminderKind(dueTask, today)), false)
+  assert.equal(isReminderKindEnabled({ task_overdue: true }, getTaskReminderKind(overdueTask, today)), true)
+  assert.equal(isReminderKindEnabled(undefined, "habit_today"), true)
 })
