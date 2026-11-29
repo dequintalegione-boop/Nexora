@@ -33,16 +33,16 @@ import {
   layoutCalendarEvents,
 } from "@/lib/nexora/calendar"
 import { getCalendarDailyActivity } from "@/lib/nexora/calendar-daily-activity"
+import { normalizeCalendarDayCount, normalizeCalendarView } from "@/lib/nexora/calendar-preferences"
 import { expandTaskOccurrences } from "@/lib/nexora/recurrence"
 import { getTaskStatusDefinitions, isDoneStatus, getTaskPriorityLabels } from "@/lib/nexora/copy"
 import { useNexora } from "@/lib/nexora/store"
 import { useUI } from "@/lib/nexora/ui-store"
-import type { Task } from "@/lib/nexora/types"
+import type { CalendarViewMode, Task } from "@/lib/nexora/types"
 import { cn } from "@/lib/cn"
 import "./calendar-page.css"
 
 /** Calendar views supported by the internal Nexora task calendar. */
-type CalendarView = "year" | "month" | "week" | "days" | "day" | "list" | "agenda"
 type CalendarTask = Task & { virtualOccurrence?: boolean; recurrenceSeriesId?: string }
 
 type TaskMinutes = { start: number; end: number }
@@ -154,7 +154,7 @@ export function CalendarPage() {
   const miniCalendarTriggerRef = useRef<HTMLButtonElement | null>(null)
   const today = isoDate(now)
   const initial = parseISODate(today)
-  const [view, setView] = useState<CalendarView>("week")
+  const [view, setView] = useState<CalendarViewMode>(() => normalizeCalendarView(settings.calendarView))
   const [cursor, setCursor] = useState({ year: initial.getFullYear(), month: initial.getMonth() })
   const [selected, setSelected] = useState(today)
   const [monthFocusDay, setMonthFocusDay] = useState(today)
@@ -163,7 +163,7 @@ export function CalendarPage() {
   const [showDue, setShowDue] = useState(true)
   const [showScheduled, setShowScheduled] = useState(true)
   const [showWeekends, setShowWeekends] = useState(true)
-  const [dayCount, setDayCount] = useState(3)
+  const [dayCount, setDayCount] = useState(() => normalizeCalendarDayCount(settings.calendarDayCount))
   const [agendaDayCount, setAgendaDayCount] = useState(7)
   const [agendaStartDate, setAgendaStartDate] = useState(today)
   const [agendaHasScrolled, setAgendaHasScrolled] = useState(false)
@@ -642,7 +642,7 @@ export function CalendarPage() {
     resetAgendaScrollPosition()
   }
 
-  const setCalendarView = (nextView: CalendarView) => {
+  const setCalendarView = (nextView: CalendarViewMode) => {
     if (nextView === "agenda") {
       setAgendaStartDate(selected)
       setAgendaDayCount(7)
@@ -650,6 +650,7 @@ export function CalendarPage() {
       agendaPrependHeightRef.current = null
     }
     setView(nextView)
+    updateSettings({ calendarView: nextView })
     if (nextView === "month") setMonthFocusDay(selected)
     setSelectedSlot(null)
     const date = parseISODate(selected)
@@ -657,6 +658,12 @@ export function CalendarPage() {
     if (nextView === "agenda") {
       resetAgendaScrollPosition()
     }
+  }
+
+  const changeDayCount = (value: number) => {
+    const nextCount = normalizeCalendarDayCount(value)
+    setDayCount(nextCount)
+    updateSettings({ calendarDayCount: nextCount })
   }
 
   const loadPreviousAgendaDays = () => {
@@ -1834,7 +1841,7 @@ export function CalendarPage() {
                 </label>
                 <label className="nexora-calendar-menu-row">
                   <span>Дней в режиме «{dayCount}Д»</span>
-                  <select className="nexora-calendar-control" value={dayCount} onChange={(event) => setDayCount(Number(event.target.value))}>
+                  <select className="nexora-calendar-control" value={dayCount} onChange={(event) => changeDayCount(Number(event.target.value))}>
                     {Array.from({ length: 9 }, (_, i) => i + 2).map((count) => (
                       <option key={count} value={count}>{count}</option>
                     ))}
@@ -2024,7 +2031,7 @@ export function CalendarPage() {
                     setCursor({ year: cursor.year, month })
                     setSelected(isoDate(new Date(cursor.year, month, 1)))
                     setMonthFocusDay(isoDate(new Date(cursor.year, month, 1)))
-                    setView("month")
+                    setCalendarView("month")
                   }}
                 >
                   {monthName(cursor.year, month)}
@@ -2047,7 +2054,7 @@ export function CalendarPage() {
                         title={`${format(parseISODate(day), "d MMMM", { locale: ru })} · задач ${dayCounts.get(day) ?? 0} · привычек ${daily?.habitsDone ?? 0}/${daily?.habitsDue ?? 0}${daily?.hasJournalEntry ? " · запись дневника" : ""}`}
                         onClick={() => {
                           setSelectedDate(day)
-                          setView("day")
+                          setCalendarView("day")
                         }}
                         className={cn(
                           "relative mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[10px] transition hover:bg-white/10",
@@ -2120,7 +2127,7 @@ export function CalendarPage() {
                         onClick={(event) => {
                           event.stopPropagation()
                           setSelectedDate(day)
-                          setView("day")
+                          setCalendarView("day")
                         }}
                       >
                         {parseISODate(day).getDate()}
@@ -2165,7 +2172,7 @@ export function CalendarPage() {
                   aria-label={`${format(parseISODate(day), "EEEE, d MMMM", { locale: ru })}. ${calendarDailyActivity.get(day)?.habitsDue ?? 0} привычек по расписанию. ${calendarDailyActivity.get(day)?.hasJournalEntry ? "Есть запись дневника." : "Нет записи дневника."}`}
                   onClick={() => {
                     setSelectedDate(day)
-                    setView("day")
+                    setCalendarView("day")
                   }}
                 >
                   <span className="block text-[11px] font-medium tabular-nums">
@@ -2197,7 +2204,7 @@ export function CalendarPage() {
                   aria-label={`${format(parseISODate(day), "EEEE, d MMMM", { locale: ru })}. ${calendarDailyActivity.get(day)?.habitsDue ?? 0} привычек по расписанию. ${calendarDailyActivity.get(day)?.hasJournalEntry ? "Есть запись дневника." : "Нет записи дневника."}`}
                   onClick={() => {
                     setSelectedDate(day)
-                    setView("day")
+                    setCalendarView("day")
                   }}
                 >
                   <span className="block text-[11px] font-medium tabular-nums">{format(parseISODate(day), "EEE d.MM", { locale: ru })}</span>
@@ -2435,7 +2442,7 @@ export function CalendarPage() {
                     )}
                     onClick={() => {
                       setSelectedDate(day)
-                      setView("day")
+                      setCalendarView("day")
                     }}
                   >
                     {format(parseISODate(day), "EEEE, d MMMM", { locale: ru })}
