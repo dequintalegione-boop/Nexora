@@ -124,6 +124,18 @@ export const useUI = create<UIState>()(
         taskTemplates: state.taskTemplates.filter((template) => template.id !== id),
       })),
       replaceTaskTemplates: (taskTemplates) => set({ taskTemplates }),
+      addTimelineNote: (note) => set((state) => ({
+        timelineNotes: [
+          ...state.timelineNotes,
+          {
+            ...note,
+            id: `note_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+          },
+        ],
+      })),
+      removeTimelineNote: (id) => set((state) => ({
+        timelineNotes: state.timelineNotes.filter((note) => note.id !== id),
+      })),
       toggleTaskTableColumn: (column) => set((state) => {
         const current = state.taskTableColumns ?? DEFAULT_TASK_TABLE_COLUMNS
         if (current.includes(column)) {
@@ -149,6 +161,7 @@ export const useUI = create<UIState>()(
         taskTableColumns: (persisted as Partial<UIState>).taskTableColumns ?? DEFAULT_TASK_TABLE_COLUMNS,
         kanbanGroupBy: (persisted as Partial<UIState>).kanbanGroupBy ?? "status",
         taskTemplates: (persisted as Partial<UIState>).taskTemplates ?? [],
+        timelineNotes: (persisted as Partial<UIState>).timelineNotes ?? [],
       }),
     },
   ),
