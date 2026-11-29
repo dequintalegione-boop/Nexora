@@ -386,7 +386,7 @@ export function AnalyticsPage() {
                           >
                             Удалить
                           </button>
-                        )}}
+                        )}
                       </div>
                     </li>
                   ))}
