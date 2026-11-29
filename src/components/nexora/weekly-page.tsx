@@ -91,10 +91,10 @@ export function WeeklyPage() {
       </div>
 
       <div className="flex gap-2">
-        <Button size="sm" variant={tab === "plan" ? "default" : "ghost"} onClick={() => setTab("plan")}>
+        <Button size="sm" variant={tab === "plan" ? "primary" : "ghost"} onClick={() => setTab("plan")}>
           План
         </Button>
-        <Button size="sm" variant={tab === "review" ? "default" : "ghost"} onClick={() => setTab("review")}>
+        <Button size="sm" variant={tab === "review" ? "primary" : "ghost"} onClick={() => setTab("review")}>
           Weekly Review
         </Button>
       </div>
