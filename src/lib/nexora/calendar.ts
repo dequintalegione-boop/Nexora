@@ -199,6 +199,21 @@ export function getCalendarResizeRange(
   }
 }
 
+/** Convert the calendar resize shortcuts into a snapped time range. */
+export function getCalendarKeyboardResizeRange(
+  startMinutes: number,
+  endMinutes: number,
+  key: string,
+  shiftKey: boolean,
+  altKey: boolean,
+  stepMinutes = 15,
+): { start: number; end: number } | null {
+  if (!shiftKey || (key !== "ArrowUp" && key !== "ArrowDown")) return null
+  const edge = altKey ? "start" : "end"
+  const deltaSteps = key === "ArrowUp" ? -1 : 1
+  return getCalendarResizeRange(startMinutes, endMinutes, edge, deltaSteps, stepMinutes)
+}
+
 /** Update both ends of a time block after resizing it on the calendar. */
 export function getCalendarResizePatch(
   _task: Task,
