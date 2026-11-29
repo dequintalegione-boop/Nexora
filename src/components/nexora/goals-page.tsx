@@ -8,9 +8,14 @@ import {
   defaultOutcomeForClose,
   groupGoalsByHorizon,
   isGoalOverdue,
+  getGoalProgress,
 } from "@/lib/nexora/goals-logic"
-import type { Goal, Horizon } from "@/lib/nexora/types"
+import type { Goal, Horizon, GoalMeasurementType, Milestone } from "@/lib/nexora/types"
 import { Button, Card, Input, Select, Meter, Textarea } from "./ui"
+
+function newGoalMilestoneId(): string {
+  return `goal_milestone_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+}
 
 export function GoalsPage() {
   const goals = useNexora((s) => s.goals)
@@ -28,6 +33,13 @@ export function GoalsPage() {
   const [directionId, setDirectionId] = useState("")
   const [projectIds, setProjectIds] = useState<string[]>([])
   const [progress, setProgress] = useState("0")
+  const [measurementType, setMeasurementType] = useState<GoalMeasurementType>("qualitative")
+  const [targetValue, setTargetValue] = useState("")
+  const [currentValue, setCurrentValue] = useState("0")
+  const [unit, setUnit] = useState("")
+  const [milestones, setMilestones] = useState<Milestone[]>([])
+  const [milestoneTitle, setMilestoneTitle] = useState("")
+  const [milestoneDueDate, setMilestoneDueDate] = useState("")
   const [notes, setNotes] = useState("")
   const [actualResult, setActualResult] = useState("")
   const [formError, setFormError] = useState("")
@@ -49,6 +61,13 @@ export function GoalsPage() {
     setDirectionId("")
     setProjectIds([])
     setProgress("0")
+    setMeasurementType("qualitative")
+    setTargetValue("")
+    setCurrentValue("0")
+    setUnit("")
+    setMilestones([])
+    setMilestoneTitle("")
+    setMilestoneDueDate("")
     setNotes("")
     setActualResult("")
     setFormError("")
@@ -67,7 +86,14 @@ export function GoalsPage() {
     setTargetDate(goal.targetDate ?? "")
     setDirectionId(goal.directionId ?? "")
     setProjectIds([...(goal.projectIds ?? [])])
-    setProgress(String(goal.progress ?? 0))
+    setProgress(String(getGoalProgress(goal)))
+    setMeasurementType(goal.measurementType ?? "qualitative")
+    setTargetValue(goal.targetValue != null ? String(goal.targetValue) : "")
+    setCurrentValue(goal.currentValue != null ? String(goal.currentValue) : "0")
+    setUnit(goal.unit ?? "")
+    setMilestones((goal.milestones ?? []).map((milestone) => ({ ...milestone })))
+    setMilestoneTitle("")
+    setMilestoneDueDate("")
     setNotes(goal.notes ?? "")
     setActualResult(goal.actualResult ?? "")
     setFormError("")
@@ -80,17 +106,71 @@ export function GoalsPage() {
     )
   }
 
+  const addMilestone = () => {
+    const name = milestoneTitle.trim()
+    if (!name) return
+    setMilestones((current) => [
+      ...current,
+      {
+        id: newGoalMilestoneId(),
+        title: name,
+        completed: false,
+        dueDate: milestoneDueDate || undefined,
+      },
+    ])
+    setMilestoneTitle("")
+    setMilestoneDueDate("")
+  }
+
+  const toggleMilestone = (milestoneId: string) => {
+    setMilestones((current) =>
+      current.map((milestone) =>
+        milestone.id !== milestoneId
+          ? milestone
+          : {
+              ...milestone,
+              completed: !milestone.completed,
+              completedAt: !milestone.completed ? new Date().toISOString() : undefined,
+            },
+      ),
+    )
+  }
+
   const handleSaveGoal = () => {
     const name = title.trim()
     if (!name) {
       setFormError("Укажите название цели.")
       return
     }
+
     const progressValue = Number(progress)
-    if (!Number.isFinite(progressValue) || progressValue < 0 || progressValue > 100) {
+    let target: number | undefined
+    let current: number | undefined
+    if (measurementType === "quantitative") {
+      target = Number(targetValue)
+      current = currentValue.trim() ? Number(currentValue) : 0
+      if (!Number.isFinite(target) || target <= 0) {
+        setFormError("Целевое значение должно быть положительным числом.")
+        return
+      }
+      if (!Number.isFinite(current) || current < 0) {
+        setFormError("Текущее значение не может быть отрицательным.")
+        return
+      }
+    } else if (!Number.isFinite(progressValue) || progressValue < 0 || progressValue > 100) {
       setFormError("Прогресс должен быть числом от 0 до 100.")
       return
     }
+
+    const derivedProgress =
+      measurementType === "quantitative"
+        ? getGoalProgress({
+            progress: 0,
+            measurementType,
+            targetValue: target,
+            currentValue: current,
+          })
+        : clampProgress(progressValue)
 
     const patch: Partial<Goal> = {
       title: name,
@@ -99,7 +179,12 @@ export function GoalsPage() {
       targetDate: targetDate || undefined,
       directionId: directionId || undefined,
       projectIds: projectIds.length ? [...projectIds] : undefined,
-      progress: clampProgress(progressValue),
+      progress: derivedProgress,
+      measurementType,
+      targetValue: measurementType === "quantitative" ? target : undefined,
+      currentValue: measurementType === "quantitative" ? current : undefined,
+      unit: measurementType === "quantitative" ? unit.trim() || undefined : undefined,
+      milestones: milestones.length ? milestones.map((milestone) => ({ ...milestone })) : undefined,
       notes: notes.trim() || undefined,
       actualResult: actualResult.trim() || undefined,
     }
@@ -167,6 +252,13 @@ export function GoalsPage() {
               <Input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
             </div>
             <div className="space-y-1">
+              <label className="text-xs text-muted">Тип цели</label>
+              <Select value={measurementType} onChange={(e) => setMeasurementType(e.target.value as GoalMeasurementType)}>
+                <option value="qualitative">Качественная</option>
+                <option value="quantitative">Количественная</option>
+              </Select>
+            </div>
+            <div className="space-y-1">
               <label className="text-xs text-muted">Направление</label>
               <Select value={directionId} onChange={(e) => setDirectionId(e.target.value)}>
                 <option value="">Без направления</option>
@@ -206,10 +298,27 @@ export function GoalsPage() {
           </div>
 
           <div className="grid gap-3 md:grid-cols-2">
-            <div className="space-y-1">
-              <label className="text-xs text-muted">Прогресс, %</label>
-              <Input type="number" min={0} max={100} value={progress} onChange={(e) => setProgress(e.target.value)} />
-            </div>
+            {measurementType === "quantitative" ? (
+              <>
+                <div className="space-y-1">
+                  <label className="text-xs text-muted">Текущее значение</label>
+                  <Input type="number" min={0} step="any" value={currentValue} onChange={(e) => setCurrentValue(e.target.value)} />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-muted">Целевое значение</label>
+                  <Input type="number" min={0.01} step="any" value={targetValue} onChange={(e) => setTargetValue(e.target.value)} />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-muted">Единица измерения</label>
+                  <Input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="км, страниц, часов..." />
+                </div>
+              </>
+            ) : (
+              <div className="space-y-1">
+                <label className="text-xs text-muted">Прогресс, %</label>
+                <Input type="number" min={0} max={100} value={progress} onChange={(e) => setProgress(e.target.value)} />
+              </div>
+            )}
             <div className="space-y-1">
               <label className="text-xs text-muted">Фактический результат</label>
               <Input value={actualResult} onChange={(e) => setActualResult(e.target.value)} placeholder="Что получилось на практике" />
@@ -218,6 +327,37 @@ export function GoalsPage() {
           <div className="space-y-1">
             <label className="text-xs text-muted">Заметки</label>
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder="План, ограничения, промежуточные выводы" />
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-white/10 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-medium">Этапы / контрольные точки</h3>
+                <p className="text-[11px] text-muted">Отмечайте промежуточные результаты по мере выполнения</p>
+              </div>
+              <span className="text-xs text-muted">
+                {milestones.filter((milestone) => milestone.completed).length}/{milestones.length}
+              </span>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+              <Input value={milestoneTitle} onChange={(e) => setMilestoneTitle(e.target.value)} placeholder="Название контрольной точки" />
+              <Input type="date" value={milestoneDueDate} onChange={(e) => setMilestoneDueDate(e.target.value)} className="sm:w-40" />
+              <Button size="sm" onClick={addMilestone} disabled={!milestoneTitle.trim()}>Добавить</Button>
+            </div>
+            {milestones.length > 0 ? (
+              <ul className="space-y-2">
+                {milestones.map((milestone) => (
+                  <li key={milestone.id} className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={milestone.completed} onChange={() => toggleMilestone(milestone.id)} />
+                    <span className={milestone.completed ? "min-w-0 flex-1 text-muted line-through" : "min-w-0 flex-1"}>{milestone.title}</span>
+                    {milestone.dueDate && <span className="text-[11px] text-muted">{milestone.dueDate}</span>}
+                    <button type="button" className="text-xs text-muted hover:text-white" onClick={() => setMilestones((items) => items.filter((item) => item.id !== milestone.id))}>Удалить</button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-muted">Контрольные точки пока не добавлены.</p>
+            )}
           </div>
 
           {formError && <p role="alert" className="text-sm text-red-400">{formError}</p>}
@@ -234,6 +374,7 @@ export function GoalsPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             {list.map((goal) => {
               const overdue = isGoalOverdue(goal, today)
+              const progressValue = getGoalProgress(goal)
               const direction = directions.find((item) => item.id === goal.directionId)
               const goalProjects = linkedProjects.filter((project) => goal.projectIds?.includes(project.id))
               return (
@@ -264,19 +405,75 @@ export function GoalsPage() {
                   <div>
                     <div className="mb-1 flex items-center justify-between text-xs text-white/45">
                       <span>Прогресс</span>
-                      <span className="tabular-nums">{goal.progress}%</span>
+                      <span className="tabular-nums">{progressValue}%</span>
                     </div>
-                    <Meter value={goal.progress} />
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={goal.progress}
-                      className="mt-2 w-full accent-[var(--color-accent)]"
-                      aria-label={`Прогресс цели ${goal.title}`}
-                      onChange={(e) => updateGoal(goal.id, { progress: clampProgress(Number(e.target.value)) })}
-                    />
+                    {goal.measurementType === "quantitative" ? (
+                      <div className="space-y-2">
+                        <Meter value={progressValue} />
+                        <div className="flex items-center gap-2 text-xs text-muted">
+                          <span>{goal.currentValue ?? 0} / {goal.targetValue ?? 0}{goal.unit ? ` ${goal.unit}` : ""}</span>
+                        </div>
+                        <Input
+                          key={`${goal.id}-${goal.currentValue ?? 0}`}
+                          type="number"
+                          min={0}
+                          step="any"
+                          defaultValue={goal.currentValue ?? 0}
+                          aria-label={`Текущее значение цели ${goal.title}`}
+                          onBlur={(e) => {
+                            const value = Number(e.target.value)
+                            if (!Number.isFinite(value) || value < 0) return
+                            const nextProgress = getGoalProgress({ ...goal, currentValue: value })
+                            updateGoal(goal.id, { currentValue: value, progress: nextProgress })
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <>
+                        <Meter value={progressValue} />
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={progressValue}
+                          className="mt-2 w-full accent-[var(--color-accent)]"
+                          aria-label={`Прогресс цели ${goal.title}`}
+                          onChange={(e) => updateGoal(goal.id, { progress: clampProgress(Number(e.target.value)) })}
+                        />
+                      </>
+                    )}
                   </div>
+                  {goal.milestones && goal.milestones.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-[11px] text-muted">
+                        <span>Контрольные точки</span>
+                        <span>{goal.milestones.filter((milestone) => milestone.completed).length}/{goal.milestones.length}</span>
+                      </div>
+                      <ul className="space-y-1">
+                        {goal.milestones.map((milestone) => (
+                          <li key={milestone.id} className="flex items-center gap-2 text-xs">
+                            <input
+                              type="checkbox"
+                              checked={milestone.completed}
+                              onChange={() => updateGoal(goal.id, {
+                                milestones: goal.milestones?.map((item) =>
+                                  item.id !== milestone.id
+                                    ? item
+                                    : {
+                                        ...item,
+                                        completed: !item.completed,
+                                        completedAt: !item.completed ? new Date().toISOString() : undefined,
+                                      },
+                                ),
+                              })}
+                            />
+                            <span className={milestone.completed ? "min-w-0 flex-1 text-muted line-through" : "min-w-0 flex-1"}>{milestone.title}</span>
+                            {milestone.dueDate && <span className="text-[10px] text-muted">{milestone.dueDate}</span>}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   <div className="space-y-1">
                     <label className="text-xs text-muted">Фактический результат</label>
                     <Input
