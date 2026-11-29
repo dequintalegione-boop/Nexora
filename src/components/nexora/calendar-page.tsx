@@ -20,6 +20,8 @@ import {
   getCalendarDropPatch,
   getCalendarResizePatch,
   getCalendarTaskTime,
+  getCalendarDayTaskCounts,
+  isCalendarTaskDueOnlyOnDay,
   getCalendarSelectionRange,
   getCalendarSessionRange,
   layoutCalendarEvents,
@@ -95,8 +97,8 @@ function localTimeLabel(minutes: number) {
   return `${String(Math.floor(normalized / 60)).padStart(2, "0")}:${String(normalized % 60).padStart(2, "0")}`
 }
 
-function taskMinutes(task: Task): TaskMinutes | null {
-  if (!task.startAt || task.allDay) return null
+function taskMinutes(task: Task, day?: string): TaskMinutes | null {
+  if (!task.startAt || task.allDay || (day && isCalendarTaskDueOnlyOnDay(task, day))) return null
   const start = new Date(task.startAt)
   if (Number.isNaN(start.getTime())) return null
 
@@ -528,16 +530,10 @@ export function CalendarPage() {
       return showDue || showScheduled
     })
 
-  const dayCounts = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const task of filteredCalendarTasks) {
-      if (task.scheduledDate) counts.set(task.scheduledDate, (counts.get(task.scheduledDate) ?? 0) + 1)
-      if (task.dueDate && task.dueDate !== task.scheduledDate) {
-        counts.set(task.dueDate, (counts.get(task.dueDate) ?? 0) + 1)
-      }
-    }
-    return counts
-  }, [filteredCalendarTasks])
+  const dayCounts = useMemo(
+    () => getCalendarDayTaskCounts(filteredCalendarTasks),
+    [filteredCalendarTasks],
+  )
 
   const title = useMemo(() => {
     if (view === "year") return String(cursor.year)
@@ -672,9 +668,9 @@ export function CalendarPage() {
     )
 
   const renderEventChip = (task: CalendarTask, day: string) => {
-    const isDue = task.dueDate === day && task.scheduledDate !== day
+    const isDue = isCalendarTaskDueOnlyOnDay(task, day)
     const hasDeadline = task.dueDate === day
-    const time = getCalendarTaskTime(task)
+    const time = getCalendarTaskTime(task, day)
     return (
       <button
         key={task.id}
@@ -1067,7 +1063,7 @@ export function CalendarPage() {
             весь день
           </div>
           {days.map((day) => {
-            const allDay = tasksForDay(day).filter((task) => task.allDay || !taskMinutes(task))
+            const allDay = tasksForDay(day).filter((task) => task.allDay || !taskMinutes(task, day))
             const visible = allDay.slice(0, 4)
             return (
               <div
@@ -1110,9 +1106,9 @@ export function CalendarPage() {
           </div>
 
           {days.map((day) => {
-            const tasksForColumn = tasksForDay(day).filter((task) => taskMinutes(task))
+            const tasksForColumn = tasksForDay(day).filter((task) => taskMinutes(task, day))
             const timed = tasksForColumn.flatMap((task) => {
-              const range = taskMinutes(task)
+              const range = taskMinutes(task, day)
               if (!range) return []
               const start = Math.max(slotStart, range.start)
               const end = Math.min(slotEnd, range.end)
@@ -2044,15 +2040,19 @@ export function CalendarPage() {
             <div className="nexora-calendar-agenda divide-y divide-white/[0.08]">
             {agendaDays.filter((day) => showWeekends || ![0, 6].includes(parseISODate(day).getDay())).map((day) => {
               const dayTasks = [...tasksForDay(day)].sort((a, b) => {
-                const aTime = taskMinutes(a)?.start ?? -1
-                const bTime = taskMinutes(b)?.start ?? -1
+                const aTime = taskMinutes(a, day)?.start ?? -1
+                const bTime = taskMinutes(b, day)?.start ?? -1
                 return aTime - bTime || a.title.localeCompare(b.title, "ru")
               })
               const daySessions = showTimeEntries ? sessions.flatMap((session) => {
                 const range = getCalendarSessionRange(session, day)
                 return range ? [{ session, range }] : []
               }).sort((a, b) => a.range.start - b.range.start) : []
-              const allDayTasks = dayTasks.filter((task) => task.allDay || (!taskMinutes(task) && !task.startAt))
+              const allDayTasks = dayTasks.filter((task) =>
+                task.allDay ||
+                isCalendarTaskDueOnlyOnDay(task, day) ||
+                (!taskMinutes(task, day) && !task.startAt)
+              )
               const allDayIds = new Set(allDayTasks.map((task) => task.id))
               const isToday = day === today
               const isPast = day < today
@@ -2131,8 +2131,8 @@ export function CalendarPage() {
                       ))}
 
                       {dayTasks.filter((task) => !allDayIds.has(task.id)).map((task) => {
-                        const range = taskMinutes(task)
-                        const isDueOnly = task.dueDate === day && task.scheduledDate !== day && task.startAt?.slice(0, 10) !== day
+                        const range = taskMinutes(task, day)
+                        const isDueOnly = isCalendarTaskDueOnlyOnDay(task, day)
                         const isCompleted = isDoneStatus(task.status, settings)
                         return (
                           <div key={task.id} className="nexora-calendar-agenda-row">
@@ -2243,8 +2243,8 @@ export function CalendarPage() {
                   ) : (
                     <div className="space-y-1.5">
                       {dayList.map((task) => {
-                        const time = getCalendarTaskTime(task)
-                        const isDue = task.dueDate === day && task.scheduledDate !== day
+                        const time = getCalendarTaskTime(task, day)
+                        const isDue = isCalendarTaskDueOnlyOnDay(task, day)
                         return (
                           <button
                             key={task.id}
