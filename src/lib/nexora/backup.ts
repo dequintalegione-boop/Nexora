@@ -285,6 +285,7 @@ export function createNexoraBackup(
     habitLogs: data.habitLogs,
     entries: data.entries,
     goals: data.goals,
+    literature: data.literature ?? [],
     sessions: data.sessions,
     activeTimer: data.activeTimer ?? null,
     settings: data.settings,
