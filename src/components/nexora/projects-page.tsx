@@ -388,7 +388,9 @@ export function ProjectsPage() {
                 </div>
                 {project.description && <p className="text-sm text-muted">{project.description}</p>}
                 {project.nextStep && <p className="text-xs text-white/65"><span className="text-muted">Следующий шаг: </span>{project.nextStep}</p>}
+                {project.notes && <p className="line-clamp-2 text-xs text-muted">{project.notes}</p>}
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                  {project.startDate && <span>Начало: {project.startDate}</span>}
                   {project.dueDate && <span>Дедлайн: {project.dueDate}</span>}
                   {directions.find((direction) => direction.id === project.directionId) && (
                     <span>· {directions.find((direction) => direction.id === project.directionId)!.title}</span>
@@ -407,6 +409,7 @@ export function ProjectsPage() {
                   <Button size="sm" variant="secondary" onClick={() => beginEdit(project)}>Редактировать</Button>
                   <Button size="sm" variant="secondary" onClick={() => updateProject(project.id, { status: "completed" })}>Завершить</Button>
                   <Button size="sm" variant="ghost" onClick={() => updateProject(project.id, { status: "on_hold" })}>Пауза</Button>
+                  <Button size="sm" variant="ghost" onClick={() => updateProject(project.id, { archived: true })}>Архивировать</Button>
                 </div>
               </Card>
             )
