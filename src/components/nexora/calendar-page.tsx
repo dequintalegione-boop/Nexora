@@ -1289,6 +1289,12 @@ export function CalendarPage() {
     resetAgendaScrollPosition()
   }
 
+  const openMonthDay = (day: string) => {
+    setSelectedDate(day)
+    setView("day")
+    updateSettings({ calendarView: "day" })
+  }
+
   const shiftMiniCalendarMonth = (direction: -1 | 1) => {
     const next = new Date(cursor.year, cursor.month + direction, 1)
     setCursor({ year: next.getFullYear(), month: next.getMonth() })
@@ -1722,10 +1728,26 @@ export function CalendarPage() {
                         {dayList.slice(0, 4).map((task) => renderEventChip(task, day))}
                       </div>
                       {dayList.length > 4 ? (
-                        <span className="nexora-calendar-month-more-desktop block px-1 text-[10px] text-white/40">+{dayList.length - 4} ещё</span>
+                        <button
+                          type="button"
+                          className="nexora-calendar-month-more nexora-calendar-month-more-desktop px-1 text-[10px] text-white/40"
+                          aria-label={`Показать все ${dayList.length} задач за ${format(parseISODate(day), "d MMMM", { locale: ru })}`}
+                          title="Открыть все задачи этого дня"
+                          onClick={(event) => { event.stopPropagation(); openMonthDay(day) }}
+                        >
+                          +{dayList.length - 4} ещё
+                        </button>
                       ) : null}
                       {dayList.length > 2 ? (
-                        <span className="nexora-calendar-month-more-mobile block px-1 text-[10px] text-white/40">+{dayList.length - 2} ещё</span>
+                        <button
+                          type="button"
+                          className="nexora-calendar-month-more nexora-calendar-month-more-mobile px-1 text-[10px] text-white/40"
+                          aria-label={`Показать все ${dayList.length} задач за ${format(parseISODate(day), "d MMMM", { locale: ru })}`}
+                          title="Открыть все задачи этого дня"
+                          onClick={(event) => { event.stopPropagation(); openMonthDay(day) }}
+                        >
+                          +{dayList.length - 2} ещё
+                        </button>
                       ) : null}
                     </div>
                   </div>
