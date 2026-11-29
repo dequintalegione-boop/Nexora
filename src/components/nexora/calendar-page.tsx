@@ -40,6 +40,7 @@ import {
   isTaskOnDay,
   localTimeLabel,
   monthName,
+  PRIORITY_COLOR,
   taskMinutes,
 } from "@/lib/nexora/calendar-display"
 import type { CalendarTask, TaskMinutes } from "@/lib/nexora/calendar-display"
