@@ -93,12 +93,12 @@ export function appendGoalHistory(
   change: string,
   limit = 100,
 ): HistoryNote[] {
-  const max = Math.max(1, Math.floor(limit))
+  const max = Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : 100
   const entries = [...(history ?? [])]
   const last = entries[entries.length - 1]
   const elapsed = last ? Date.parse(at) - Date.parse(last.at) : Number.POSITIVE_INFINITY
 
-  if (last && last.change === change && Number.isFinite(elapsed) && elapsed >= 0 && elapsed <= 2_000) {
+  if (change === "Изменено: прогресс" && last?.change === change && Number.isFinite(elapsed) && elapsed >= 0 && elapsed <= 2_000) {
     entries[entries.length - 1] = { at, change }
     return entries.slice(-max)
   }
