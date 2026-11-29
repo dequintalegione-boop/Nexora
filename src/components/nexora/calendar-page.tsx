@@ -1435,10 +1435,9 @@ export function CalendarPage() {
   }
 
   const shiftMiniCalendarMonth = (direction: -1 | 1) => {
-    setCursor((current) => {
-      const next = new Date(current.year, current.month + direction, 1)
-      return { year: next.getFullYear(), month: next.getMonth() }
-    })
+    const next = new Date(cursor.year, cursor.month + direction, 1)
+    setCursor({ year: next.getFullYear(), month: next.getMonth() })
+    if (view === "month") setMonthFocusDay(isoDate(next))
   }
 
   const handleMonthDayKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>, day: string) => {
@@ -1936,9 +1935,11 @@ export function CalendarPage() {
                     data-month-day={day}
                     role="group"
                     tabIndex={day === monthFocusDay ? 0 : -1}
-                    aria-label={`${format(parseISODate(day), "EEEE, d MMMM yyyy", { locale: ru })}. Enter opens this day; arrow keys move by day or week; Home and End move to the week boundary.`}
+                    aria-label={`${format(parseISODate(day), "EEEE, d MMMM yyyy", { locale: ru })}. Нажмите Enter, чтобы открыть день. Стрелки перемещают фокус по дням и неделям; Home и End — к началу и концу недели.`}
                     aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space"
-                    onFocus={() => setMonthFocusDay(day)}
+                    onFocus={(event) => {
+                      if (event.target === event.currentTarget) setMonthFocusDay(day)
+                    }}
                     onKeyDown={(event) => handleMonthDayKeyDown(event, day)}
                     className={cn(
                       "nexora-calendar-month-cell min-h-[7.5rem] border-b border-r border-white/[0.07] p-1.5 transition hover:bg-white/[0.025] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
