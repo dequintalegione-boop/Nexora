@@ -104,7 +104,7 @@ const PRIORITY_COLOR: Record<string, string> = {
   critical: "nexora-calendar-priority-critical",
 }
 
-move display helper functionsexport function CalendarPage() {
+export function CalendarPage() {
   const navigate = useNavigate()
   const settings = useNexora((s) => s.settings)
   const updateSettings = useNexora((s) => s.updateSettings)
