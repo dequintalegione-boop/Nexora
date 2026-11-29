@@ -2423,3 +2423,23 @@
   outline-offset: -2px;
   background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
+
+
+/* Clear view names on desktop, compact but distinguishable labels on phones. */
+.nexora-calendar-view-label {
+  display: inline;
+}
+
+.nexora-calendar-view-short {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .nexora-calendar-view-label {
+    display: none;
+  }
+
+  .nexora-calendar-view-short {
+    display: inline;
+  }
+}
