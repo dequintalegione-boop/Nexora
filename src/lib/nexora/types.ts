@@ -186,8 +186,11 @@ export interface Project {
   status: ProjectStatus
   priority: Priority
   directionId?: string
+  startDate?: string
   dueDate?: string
   progress?: number
+  nextStep?: string
+  notes?: string
   archived?: boolean
   tags?: string[]
 }
