@@ -1,9 +1,9 @@
 import { useNexora } from "@/lib/nexora/store"
-import { dateTimeLocalDateKey } from "@/lib/nexora/dates"
+import { dateTimeLocalDateKey, dateTimeLocalInputValue, localDateTimeInputToISO, shiftDateTimeByCalendarDays } from "@/lib/nexora/dates"
 import { useUI } from "@/lib/nexora/ui-store"
 import { getStatusSelectOptions, getPrioritySelectOptions, getTaskStatusDefinitions } from "@/lib/nexora/copy"
 import type { RecurrenceFrequency } from "@/lib/nexora/types"
-import type { TaskStatus, Priority } from "@/lib/nexora/types"
+import type { TaskStatus, Priority, Task } from "@/lib/nexora/types"
 import { Button, Card, Input, Select, Textarea } from "./ui"
 import { getDependencyState, getTaskChildren } from "@/lib/nexora/task-logic"
 
@@ -96,6 +96,20 @@ export function TaskDialog() {
   const statusOptions = getStatusSelectOptions(settings, task.status)
   const priorityOptions = getPrioritySelectOptions(settings, task.priority)
 
+  const updateTimeBlock = (patch: Partial<Task>) => {
+    const isSeriesRoot = !task.recurrenceParentId && Boolean(task.recurrenceRule || task.repeat)
+    const seriesPatch: Partial<Task> = {}
+    if (isSeriesRoot) {
+      if ("scheduledDate" in patch) {
+        seriesPatch.recurrenceStartDate = patch.scheduledDate ?? task.recurrenceStartDate
+        seriesPatch.recurrenceStartScheduledDate = patch.scheduledDate
+      }
+      if ("startAt" in patch) seriesPatch.recurrenceStartStartAt = patch.startAt
+      if ("endAt" in patch) seriesPatch.recurrenceStartEndAt = patch.endAt
+    }
+    updateTask(task.id, { ...patch, ...seriesPatch })
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setTaskId(null)}>
       <Card className="w-full max-w-lg p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
@@ -145,8 +159,23 @@ export function TaskDialog() {
             <label className="text-xs text-muted">Запланировано на</label>
             <Input
               type="date"
-              value={task.scheduledDate ?? ""}
-              onChange={(e) => updateTask(task.id, { scheduledDate: e.target.value || undefined })}
+              value={task.scheduledDate ?? dateTimeLocalDateKey(task.startAt, task.timezone) ?? ""}
+              onChange={(e) => {
+                const nextDate = e.target.value || undefined
+                const currentDate = task.scheduledDate ?? dateTimeLocalDateKey(task.startAt, task.timezone)
+                const shiftDays = nextDate && currentDate
+                  ? Math.round((Date.parse(`${nextDate}T12:00:00Z`) - Date.parse(`${currentDate}T12:00:00Z`)) / 86_400_000)
+                  : 0
+                updateTimeBlock({
+                  scheduledDate: nextDate,
+                  ...(task.startAt && nextDate && shiftDays !== 0
+                    ? { startAt: shiftDateTimeByCalendarDays(task.startAt, shiftDays, task.timezone) }
+                    : {}),
+                  ...(task.endAt && nextDate && shiftDays !== 0
+                    ? { endAt: shiftDateTimeByCalendarDays(task.endAt, shiftDays, task.timezone) }
+                    : {}),
+                })
+              }}
             />
           </div>
           <div>
@@ -157,6 +186,74 @@ export function TaskDialog() {
               onChange={(e) => updateTask(task.id, { dueDate: e.target.value || undefined })}
             />
           </div>
+        </div>
+
+        <div className="space-y-2 rounded-lg border border-white/10 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="text-xs text-muted">Временной блок</label>
+            <label className="flex items-center gap-2 text-xs text-muted">
+              <input
+                type="checkbox"
+                checked={Boolean(task.allDay)}
+                onChange={(event) => updateTimeBlock(event.target.checked
+                  ? { allDay: true, startAt: undefined, endAt: undefined }
+                  : { allDay: false })}
+              />
+              Весь день
+            </label>
+          </div>
+          {!task.allDay && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="text-xs text-muted">Начало</label>
+                <Input
+                  className="w-full"
+                  type="datetime-local"
+                  step={900}
+                  value={dateTimeLocalInputValue(task.startAt)}
+                  onChange={(event) => {
+                    const nextStartAt = localDateTimeInputToISO(event.target.value)
+                    if (!nextStartAt) {
+                      updateTimeBlock({ startAt: undefined, endAt: undefined, allDay: false })
+                      return
+                    }
+                    const nextStartMs = Date.parse(nextStartAt)
+                    const currentEndMs = task.endAt ? Date.parse(task.endAt) : Number.NaN
+                    const endAt = Number.isFinite(currentEndMs) && currentEndMs > nextStartMs
+                      ? task.endAt
+                      : new Date(nextStartMs + 60 * 60_000).toISOString()
+                    const nextScheduledDate = dateTimeLocalInputValue(nextStartAt).slice(0, 10)
+                    updateTimeBlock({
+                      scheduledDate: nextScheduledDate,
+                      startAt: nextStartAt,
+                      endAt,
+                      allDay: false,
+                    })
+                  }}
+                />
+              </div>
+              <div>
+                <label className="text-xs text-muted">Окончание</label>
+                <Input
+                  className="w-full"
+                  type="datetime-local"
+                  step={900}
+                  min={dateTimeLocalInputValue(task.startAt) || undefined}
+                  value={dateTimeLocalInputValue(task.endAt)}
+                  disabled={!task.startAt}
+                  onChange={(event) => {
+                    const nextEndAt = localDateTimeInputToISO(event.target.value)
+                    if (nextEndAt && task.startAt && Date.parse(nextEndAt) <= Date.parse(task.startAt)) return
+                    updateTimeBlock({ endAt: nextEndAt })
+                  }}
+                />
+              </div>
+            </div>
+          )}
+          <p className="text-xs text-muted">Время указано по часовому поясу устройства. При выборе начала длительность по умолчанию — 1 час.</p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="text-xs text-muted">Оценка, минут</label>
             <Input
