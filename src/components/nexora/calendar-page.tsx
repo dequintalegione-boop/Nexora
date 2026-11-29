@@ -23,6 +23,7 @@ import {
   getCalendarSessionRange,
   layoutCalendarEvents,
 } from "@/lib/nexora/calendar"
+import { getCalendarDailyActivity } from "@/lib/nexora/calendar-daily-activity"
 import { expandTaskOccurrences } from "@/lib/nexora/recurrence"
 import { getTaskStatusDefinitions, isDoneStatus, getTaskPriorityLabels } from "@/lib/nexora/copy"
 import { useNexora } from "@/lib/nexora/store"
@@ -305,6 +306,9 @@ export function CalendarPage() {
   const weekStartsOn = useNexora((s) => s.settings.weekStartsOn)
   const tasks = useNexora((s) => s.tasks)
   const projects = useNexora((s) => s.projects)
+  const habits = useNexora((s) => s.habits)
+  const habitLogs = useNexora((s) => s.habitLogs)
+  const entries = useNexora((s) => s.entries)
   const sessions = useNexora((s) => s.sessions)
   const activeTimer = useNexora((s) => s.activeTimer)
   const startTimer = useNexora((s) => s.startTimer)
@@ -364,6 +368,25 @@ export function CalendarPage() {
     const gridStart = startOfWeek(firstOfMonth, weekStartsOn)
     return Array.from({ length: cells.length }, (_, index) => addDays(gridStart, index))
   }, [cursor.year, cursor.month, weekStartsOn, cells.length])
+
+  const calendarActivityDays = useMemo(
+    () =>
+      [...new Set([
+        selected,
+        ...miniMonthDays,
+        ...weekDays,
+        ...customDays,
+        ...listDays,
+        ...agendaDays,
+        ...yearCells.flatMap(({ days }) => days.filter((day): day is string => Boolean(day))),
+      ])],
+    [selected, miniMonthDays, weekDays, customDays, listDays, agendaDays, yearCells],
+  )
+
+  const calendarDailyActivity = useMemo(
+    () => getCalendarDailyActivity(habits, habitLogs, entries, calendarActivityDays),
+    [habits, habitLogs, entries, calendarActivityDays],
+  )
 
   const miniCalendarTasks = useMemo<CalendarTask[]>(() => {
     const firstDay = miniMonthDays[0]
@@ -955,6 +978,37 @@ export function CalendarPage() {
     setSlotSelection(null)
   }
 
+  const renderDailyMarkers = (day: string) => {
+    const activity = calendarDailyActivity.get(day)
+    if (!activity || (!activity.habitsDue && !activity.hasJournalEntry)) return null
+
+    const mood = activity.journalMood != null ? ` · настроение ${activity.journalMood}` : ""
+    const energy = activity.journalEnergy != null ? ` · энергия ${activity.journalEnergy}` : ""
+
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {activity.habitsDue > 0 && (
+          <span
+            className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] text-emerald-200/80"
+            title={`Привычки: выполнено ${activity.habitsDone} из ${activity.habitsDue}; частично ${activity.habitsPartial}; пропущено ${activity.habitsSkipped}`}
+          >
+            <span aria-hidden="true">◉</span>
+            Привычки {activity.habitsDone}/{activity.habitsDue}
+          </span>
+        )}
+        {activity.hasJournalEntry && (
+          <span
+            className="inline-flex items-center gap-1 rounded bg-sky-500/10 px-1.5 py-0.5 text-[9px] text-sky-200/80"
+            title={`Запись дневника есть${mood}${energy}${activity.journalFocus ? ` · ${activity.journalFocus}` : ""}`}
+          >
+            <span aria-hidden="true">▤</span>
+            Дневник{activity.journalMood != null ? ` · ${activity.journalMood}/10` : ""}
+          </span>
+        )}
+      </div>
+    )
+  }
+
   const renderTimeGrid = (days: string[]) => {
     const slotStart = slotStartHour * 60
     const slotEnd = slotEndHour * 60
@@ -992,6 +1046,7 @@ export function CalendarPage() {
                 {allDay.length > visible.length && (
                   <span className="block px-1 text-[10px] text-white/45">+{allDay.length - visible.length} ещё</span>
                 )}
+                {renderDailyMarkers(day)}
               </div>
             )
           })}
@@ -1648,6 +1703,9 @@ export function CalendarPage() {
                     const completed = activity?.completed ?? 0
                     const timeBlocks = activity?.timeBlocks ?? 0
                     const sessionsCount = activity?.sessions ?? 0
+                    const daily = calendarDailyActivity.get(day)
+                    const habitsDue = daily?.habitsDue ?? 0
+                    const hasJournal = daily?.hasJournalEntry ?? false
                     return (
                       <button
                         key={day}
@@ -1673,6 +1731,8 @@ export function CalendarPage() {
                           {deadlines ? <i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-deadline" /> : null}
                           {completed ? <i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-completed" /> : null}
                           {timeBlocks || sessionsCount ? <i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-time" /> : null}
+                          {habitsDue ? <i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-habit" /> : null}
+                          {hasJournal ? <i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-journal" /> : null}
                         </span>
                       </button>
                     )
@@ -1683,6 +1743,8 @@ export function CalendarPage() {
                   <span><i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-deadline" />Срок</span>
                   <span><i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-completed" />Готово</span>
                   <span><i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-time" />Время</span>
+                  <span><i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-habit" />Привычки</span>
+                  <span><i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-journal" />Дневник</span>
                 </div>
               </div>
             ) : null}
@@ -1740,7 +1802,8 @@ export function CalendarPage() {
                   {days.map((day, index) => {
                     if (!day) return <span key={`empty-${index}`} />
                     const date = parseISODate(day)
-                    const hasItems = (dayCounts.get(day) ?? 0) > 0
+                    const hasItems = (dayCounts.get(day) ?? 0) > 0 || (calendarDailyActivity.get(day)?.habitsDue ?? 0) > 0 || Boolean(calendarDailyActivity.get(day)?.hasJournalEntry)
+                    const daily = calendarDailyActivity.get(day)
                     return (
                       <button
                         key={day}
@@ -1806,6 +1869,7 @@ export function CalendarPage() {
                       </span>
                       {dayList.length > 0 ? <span className="text-[9px] tabular-nums text-white/35">{dayList.length}</span> : null}
                     </div>
+                    {renderDailyMarkers(day)}
                     <div className="space-y-1">
                       {dayList.slice(0, 4).map((task) => renderEventChip(task, day))}
                       {dayList.length > 4 ? (
@@ -1945,6 +2009,7 @@ export function CalendarPage() {
                       {dayTasks.length} задач{daySessions.length ? " · " + daySessions.length + " сессий" : ""}
                     </span>
                   </header>
+                  <div className="mb-2">{renderDailyMarkers(day)}</div>
 
                   {dayTasks.length === 0 && daySessions.length === 0 ? (
                     <p className="py-2 text-xs text-white/35">{isPast ? "Нет запланированных задач" : "Пока ничего не запланировано"}</p>
@@ -2100,6 +2165,7 @@ export function CalendarPage() {
                     {format(parseISODate(day), "EEEE, d MMMM", { locale: ru })}
                     {day === today ? " · сегодня" : ""}
                   </button>
+                  <div className="mb-2">{renderDailyMarkers(day)}</div>
                   {dayList.length === 0 ? (
                     <p className="text-xs text-white/35">Нет задач</p>
                   ) : (
