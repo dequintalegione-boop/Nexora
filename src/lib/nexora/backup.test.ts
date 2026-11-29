@@ -146,6 +146,8 @@ const sampleData: Persisted = {
     weekStartsOn: 1,
     calendarView: "days",
     calendarDayCount: 5,
+    calendarStartHour: 7,
+    calendarEndHour: 21,
     widgetOrder: ["tasks", "habits"],
     hiddenWidgets: ["goals"],
     notificationsEnabled: true,
@@ -289,4 +291,16 @@ test("rejects malformed calendar preferences in a backup before restore", () => 
     settings: { ...sampleData.settings, calendarDayCount: 11 },
   })
   assert.throws(() => parseNexoraBackup(JSON.stringify(invalidDayCount)), /количество дней/i)
+
+  const invalidStartHour = createNexoraBackup({
+    ...sampleData,
+    settings: { ...sampleData.settings, calendarStartHour: 24 },
+  })
+  assert.throws(() => parseNexoraBackup(JSON.stringify(invalidStartHour)), /начальный час календаря/i)
+
+  const invalidHourRange = createNexoraBackup({
+    ...sampleData,
+    settings: { ...sampleData.settings, calendarStartHour: 20, calendarEndHour: 20 },
+  })
+  assert.throws(() => parseNexoraBackup(JSON.stringify(invalidHourRange)), /конечный час календаря/i)
 })

@@ -436,6 +436,10 @@ export interface Settings {
   calendarPixelsPerHour?: number
   /** Whether the calendar planner fits its visible time range to the viewport. */
   calendarFitToWindow?: boolean
+  /** First visible hour in the calendar time grid (0–23). */
+  calendarStartHour?: number
+  /** Last visible hour in the calendar time grid (1–24). */
+  calendarEndHour?: number
   /** Last selected calendar view; defaults to week for existing profiles. */
   calendarView?: CalendarViewMode
   /** Number of days shown by the custom multi-day calendar view (2–10). */

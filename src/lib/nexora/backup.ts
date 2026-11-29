@@ -202,6 +202,27 @@ function validateSettings(value: unknown): Settings {
   )) {
     fail("Количество дней в многодневном календаре должно быть от 2 до 10.")
   }
+  if (value.calendarStartHour !== undefined && (
+    typeof value.calendarStartHour !== "number" ||
+    !Number.isInteger(value.calendarStartHour) ||
+    value.calendarStartHour < 0 ||
+    value.calendarStartHour > 23
+  )) {
+    fail("Начальный час календаря должен быть целым числом от 0 до 23.")
+  }
+  if (value.calendarEndHour !== undefined && (
+    typeof value.calendarEndHour !== "number" ||
+    !Number.isInteger(value.calendarEndHour) ||
+    value.calendarEndHour < 1 ||
+    value.calendarEndHour > 24
+  )) {
+    fail("Конечный час календаря должен быть целым числом от 1 до 24.")
+  }
+  const calendarStartHour = (value.calendarStartHour ?? 6) as number
+  const calendarEndHour = (value.calendarEndHour ?? 22) as number
+  if (calendarEndHour <= calendarStartHour) {
+    fail("Конечный час календаря должен быть позже начального.")
+  }
   if (!Array.isArray(value.widgetOrder) || !value.widgetOrder.every((item) => typeof item === "string")) {
     fail("Порядок виджетов в настройках имеет неверный формат.")
   }
