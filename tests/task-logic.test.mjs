@@ -626,3 +626,22 @@ test("offset-based daily recurrence preserves task wall-clock time across autumn
   assert.equal(expanded[0]?.task.startAt, "2026-10-25T08:00:00.000Z")
   assert.equal(expanded[0]?.task.endAt, "2026-10-25T09:00:00.000Z")
 })
+
+
+test("DST gaps shift forward and repeated wall-clock hours prefer the earlier instant", () => {
+  const springGap = shiftDateTimeByCalendarDays(
+    "2026-03-28T01:30:00.000Z",
+    1,
+    "Europe/Amsterdam",
+  )
+  assert.equal(springGap, "2026-03-29T01:30:00.000Z")
+  assert.equal(dateTimeLocalDateKey(springGap, "Europe/Amsterdam"), "2026-03-29")
+
+  const autumnOverlap = shiftDateTimeByCalendarDays(
+    "2026-10-24T00:30:00.000Z",
+    1,
+    "Europe/Amsterdam",
+  )
+  assert.equal(autumnOverlap, "2026-10-25T00:30:00.000Z")
+  assert.equal(dateTimeLocalDateKey(autumnOverlap, "Europe/Amsterdam"), "2026-10-25")
+})
