@@ -98,3 +98,34 @@ test("searches project next step and notes", () => {
   })
   assert.ok(hits.some((hit) => hit.id === "project-notes" && hit.kind === "project"))
 })
+
+
+test("searches project stages and goal milestones", () => {
+  const hits = globalSearch("accessibility review", {
+    projects: [
+      {
+        id: "p-stage",
+        title: "Website relaunch",
+        status: "active",
+        priority: "medium",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        stages: [{ id: "stage-1", title: "Accessibility review", completed: false }],
+      },
+    ],
+    goals: [
+      {
+        id: "g-milestone",
+        title: "Improve product quality",
+        horizon: "quarterly",
+        status: "active",
+        progress: 10,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        milestones: [{ id: "milestone-1", title: "Accessibility review", completed: false }],
+      },
+    ],
+  })
+  assert.ok(hits.some((hit) => hit.id === "p-stage" && hit.kind === "project"))
+  assert.ok(hits.some((hit) => hit.id === "g-milestone" && hit.kind === "goal"))
+})
