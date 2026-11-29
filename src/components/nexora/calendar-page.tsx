@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, t
 import { format } from "date-fns"
 import { useNavigate } from "@tanstack/react-router"
 import { ru } from "date-fns/locale"
-import { CalendarDays, CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Filter, GripVertical, Play, Plus, RefreshCw, Search, SlidersHorizontal } from "lucide-react"
+import { CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Filter, GripVertical, Play, Plus, RefreshCw, Search, SlidersHorizontal } from "lucide-react"
 import {
   addDays,
   dateTimeLocalDateKey,
@@ -33,6 +33,7 @@ import {
   layoutCalendarEvents,
 } from "@/lib/nexora/calendar"
 import { getCalendarDailyActivity } from "@/lib/nexora/calendar-daily-activity"
+import { CALENDAR_WEEKDAY_LABELS, MiniCalendar } from "./calendar/mini-calendar"
 import {
   canDragCalendarTask,
   formatRange,
@@ -90,11 +91,6 @@ type TouchTaskDrag = {
   target: CalendarDropTarget | null
 }
 
-const HEADS = {
-  1: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
-  0: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
-} as const
-
 const LIST_DAYS = 14
 const PRIORITY_COLOR: Record<string, string> = {
   none: "nexora-calendar-priority-none",
@@ -118,8 +114,6 @@ export function CalendarPage() {
   const [now, setNow] = useState(() => new Date())
   const calendarScrollRef = useRef<HTMLDivElement | null>(null)
   const monthGridRef = useRef<HTMLDivElement | null>(null)
-  const miniCalendarRef = useRef<HTMLDivElement | null>(null)
-  const miniCalendarTriggerRef = useRef<HTMLButtonElement | null>(null)
   const today = isoDate(now)
   const initial = parseISODate(today)
   const [view, setView] = useState<CalendarViewMode>(() => normalizeCalendarView(settings.calendarView))
@@ -142,7 +136,6 @@ export function CalendarPage() {
   const agendaPrependHeightRef = useRef<number | null>(null)
   const agendaProgrammaticScrollRef = useRef(false)
   const agendaLastScrollTopRef = useRef(0)
-  const [miniCalendarOpen, setMiniCalendarOpen] = useState(false)
   const gridSlotHeight = (pixelsPerHour * snapMinutes) / 60
   const [resizeDraft, setResizeDraft] = useState<ResizeDraft | null>(null)
   const resizeDraftRef = useRef<ResizeDraft | null>(null)
@@ -179,25 +172,6 @@ export function CalendarPage() {
       window.cancelAnimationFrame(touchDragScrollFrameRef.current)
     }
   }, [])
-
-  useEffect(() => {
-    if (!miniCalendarOpen) return
-    const handleOutsidePointerDown = (event: Event) => {
-      if (!miniCalendarRef.current?.contains(event.target as Node)) setMiniCalendarOpen(false)
-    }
-    window.addEventListener("pointerdown", handleOutsidePointerDown)
-    return () => window.removeEventListener("pointerdown", handleOutsidePointerDown)
-  }, [miniCalendarOpen])
-
-  useEffect(() => {
-    if (!miniCalendarOpen) return
-    const frame = window.requestAnimationFrame(() => {
-      const target = miniCalendarRef.current?.querySelector<HTMLButtonElement>('[data-mini-day="' + selected + '"]')
-        ?? miniCalendarRef.current?.querySelector<HTMLButtonElement>("[data-mini-day]")
-      target?.focus()
-    })
-    return () => window.cancelAnimationFrame(frame)
-  }, [miniCalendarOpen, selected])
 
   useEffect(() => {
     if (view !== "month") return
@@ -441,10 +415,6 @@ export function CalendarPage() {
     ),
     [miniCalendarTasks, sessions, miniMonthDays, settings],
   )
-
-  const miniCalendarFocusDay = miniMonthDays.includes(selected)
-    ? selected
-    : miniMonthDays.includes(today) ? today : miniMonthDays[0]
 
   const recurrenceRange = useMemo(() => {
     if (view === "year") {
@@ -1562,7 +1532,6 @@ export function CalendarPage() {
   }
 
   const setSelectedDate = (day: string) => {
-    setMiniCalendarOpen(false)
     setSelected(day)
     setMonthFocusDay(day)
     setAgendaStartDate(day)
@@ -1591,34 +1560,6 @@ export function CalendarPage() {
     setMonthFocusDay(targetDay)
     const nextDate = parseISODate(targetDay)
     setCursor({ year: nextDate.getFullYear(), month: nextDate.getMonth() })
-  }
-
-  const handleMiniCalendarDayKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, day: string) => {
-    let offset: number | null = null
-    if (event.key === "ArrowLeft") offset = -1
-    else if (event.key === "ArrowRight") offset = 1
-    else if (event.key === "ArrowUp") offset = -7
-    else if (event.key === "ArrowDown") offset = 7
-    else if (event.key === "Home") {
-      const weekday = parseISODate(day).getDay()
-      offset = -((weekday - weekStartsOn + 7) % 7)
-    } else if (event.key === "End") {
-      const weekday = parseISODate(day).getDay()
-      offset = 6 - ((weekday - weekStartsOn + 7) % 7)
-    }
-    if (offset === null) return
-    event.preventDefault()
-    const targetDay = addDays(day, offset)
-    const target = miniCalendarRef.current?.querySelector<HTMLButtonElement>('[data-mini-day="' + targetDay + '"]')
-    if (target) {
-      target.focus()
-      return
-    }
-    const nextDate = parseISODate(targetDay)
-    setCursor({ year: nextDate.getFullYear(), month: nextDate.getMonth() })
-    window.requestAnimationFrame(() => {
-      miniCalendarRef.current?.querySelector<HTMLButtonElement>('[data-mini-day="' + targetDay + '"]')?.focus()
-    })
   }
 
   // Keyboard: ← / → change period, T = today, N = new task. Ignored while typing or with modifiers.
@@ -1860,101 +1801,18 @@ export function CalendarPage() {
           >
             <RefreshCw size={14} />
           </button>
-          <div className="nexora-calendar-mini" ref={miniCalendarRef}>
-            <button
-              ref={miniCalendarTriggerRef}
-              type="button"
-              className="nexora-calendar-mini-toggle"
-              aria-expanded={miniCalendarOpen}
-              aria-controls="nexora-mini-calendar-popover"
-              aria-label={miniCalendarOpen ? "Закрыть мини-календарь" : "Открыть мини-календарь"}
-              onClick={() => setMiniCalendarOpen((open) => !open)}
-            >
-              <CalendarDays size={14} />
-              Месяц
-            </button>
-            {miniCalendarOpen ? (
-              <div
-                id="nexora-mini-calendar-popover"
-                className="nexora-calendar-mini-popover"
-                role="dialog"
-                aria-label="Мини-календарь"
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") {
-                    event.preventDefault()
-                    setMiniCalendarOpen(false)
-                    miniCalendarTriggerRef.current?.focus()
-                  }
-                }}
-              >
-                <div className="nexora-calendar-mini-header">
-                  <button type="button" aria-label="Предыдущий месяц" onClick={() => shiftMiniCalendarMonth(-1)}>
-                    <ChevronLeft size={15} />
-                  </button>
-                  <span>{format(new Date(cursor.year, cursor.month, 1), "LLLL yyyy", { locale: ru })}</span>
-                  <button type="button" aria-label="Следующий месяц" onClick={() => shiftMiniCalendarMonth(1)}>
-                    <ChevronRight size={15} />
-                  </button>
-                  <button type="button" className="nexora-calendar-mini-today" onClick={() => setSelectedDate(today)}>Сегодня</button>
-                </div>
-                <div className="nexora-calendar-mini-weekdays" aria-hidden="true">
-                  {HEADS[weekStartsOn].map((label) => <span key={label}>{label}</span>)}
-                </div>
-                <div className="nexora-calendar-mini-days">
-                  {miniMonthDays.map((day) => {
-                    const activity = miniCalendarActivity.get(day)
-                    const dayLabel = format(parseISODate(day), "EEEE, d MMMM", { locale: ru })
-                    const scheduled = activity?.scheduled ?? 0
-                    const deadlines = activity?.deadlines ?? 0
-                    const completed = activity?.completed ?? 0
-                    const timeBlocks = activity?.timeBlocks ?? 0
-                    const sessionsCount = activity?.sessions ?? 0
-                    const daily = calendarDailyActivity.get(day)
-                    const habitsDue = daily?.habitsDue ?? 0
-                    const hasJournal = daily?.hasJournalEntry ?? false
-                    return (
-                      <button
-                        key={day}
-                        type="button"
-                        data-mini-day={day}
-                        aria-current={day === today ? "date" : undefined}
-                        aria-pressed={day === selected}
-                        aria-label={dayLabel + ". Запланировано: " + scheduled + "; дедлайны: " + deadlines + "; завершено: " + completed + "; временные блоки: " + timeBlocks + "; сессии: " + sessionsCount + "; привычек по плану: " + (daily?.habitsDue ?? 0) + "; выполнено привычек: " + (daily?.habitsDone ?? 0) + "; записей дневника: " + (daily?.hasJournalEntry ? 1 : 0) + "."}
-                        title={dayLabel}
-                        tabIndex={day === miniCalendarFocusDay ? 0 : -1}
-                        className={cn(
-                          "nexora-calendar-mini-day",
-                          day === today && "nexora-calendar-mini-day-today",
-                          day === selected && "nexora-calendar-mini-day-selected",
-                          parseISODate(day).getMonth() !== cursor.month && "nexora-calendar-mini-day-outside",
-                        )}
-                        onClick={() => setSelectedDate(day)}
-                        onKeyDown={(event) => handleMiniCalendarDayKeyDown(event, day)}
-                      >
-                        <span className="nexora-calendar-mini-day-number">{parseISODate(day).getDate()}</span>
-                        <span className="nexora-calendar-mini-day-dots" aria-hidden="true">
-                          {scheduled ? <i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-scheduled" /> : null}
-                          {deadlines ? <i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-deadline" /> : null}
-                          {completed ? <i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-completed" /> : null}
-                          {timeBlocks || sessionsCount ? <i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-time" /> : null}
-                          {habitsDue ? <i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-habit" /> : null}
-                          {hasJournal ? <i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-journal" /> : null}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-                <div className="nexora-calendar-mini-legend" aria-label="Обозначения">
-                  <span><i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-scheduled" />План</span>
-                  <span><i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-deadline" />Срок</span>
-                  <span><i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-completed" />Готово</span>
-                  <span><i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-time" />Время</span>
-                  <span><i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-habit" />Привычки</span>
-                  <span><i className="nexora-calendar-mini-dot nexora-calendar-mini-dot-journal" />Дневник</span>
-                </div>
-              </div>
-            ) : null}
-          </div>
+          <MiniCalendar
+            cursor={cursor}
+            days={miniMonthDays}
+            activityByDate={miniCalendarActivity}
+            dailyActivityByDate={calendarDailyActivity}
+            selected={selected}
+            today={today}
+            weekStartsOn={weekStartsOn}
+            onSelectDate={setSelectedDate}
+            onShiftMonth={shiftMiniCalendarMonth}
+            onCursorChange={setCursor}
+          />
         </div>
 
         <p className="nexora-calendar-period-title">{title}</p>
@@ -2003,7 +1861,7 @@ export function CalendarPage() {
                   {monthName(cursor.year, month)}
                 </button>
                 <div className="mb-1 grid grid-cols-7 text-center text-[9px] text-white/35">
-                  {HEADS[weekStartsOn].map((label, index) => <span key={index}>{label}</span>)}
+                  {CALENDAR_WEEKDAY_LABELS[weekStartsOn].map((label, index) => <span key={index}>{label}</span>)}
                 </div>
                 <div className="grid grid-cols-7 gap-y-1 text-center">
                   {days.map((day, index) => {
@@ -2049,7 +1907,7 @@ export function CalendarPage() {
         {view === "month" ? (
           <div className="p-2">
             <div className="grid grid-cols-7 border-b border-white/10 text-center text-[11px] font-medium text-white/45">
-              {HEADS[weekStartsOn].map((label) => <div key={label} className="py-2">{label}</div>)}
+              {CALENDAR_WEEKDAY_LABELS[weekStartsOn].map((label) => <div key={label} className="py-2">{label}</div>)}
             </div>
             <div ref={monthGridRef} className="nexora-calendar-month-grid grid grid-cols-7">
               {cells.map((day, index) => {
