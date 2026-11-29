@@ -299,8 +299,12 @@ export function expandTaskOccurrences(
     ]
     const minOffset = Math.min(...offsets)
     const maxOffset = Math.max(...offsets)
-    const occurrenceRangeStart = shiftDate(rangeStart, -maxOffset)
-    const occurrenceRangeEnd = shiftDate(rangeEnd, -minOffset)
+    // The recurrence is anchored in the task timezone, but the calendar range
+    // is expressed in the browser timezone. Those calendars can differ by up to
+    // two date boundaries, so scan a small buffer and filter by browser-local day
+    // below. Without the buffer, late-night events can disappear from the view.
+    const occurrenceRangeStart = shiftDate(shiftDate(rangeStart, -maxOffset), -2)
+    const occurrenceRangeEnd = shiftDate(shiftDate(rangeEnd, -minOffset), 2)
 
     const materialized = new Map<string, Task>()
     for (const candidate of tasks) {
@@ -362,7 +366,7 @@ export function expandTaskOccurrences(
       const visibleDates = [
         occurrenceTask.scheduledDate,
         occurrenceTask.dueDate,
-        dateTimeLocalDateKey(occurrenceTask.startAt, occurrenceTask.timezone),
+        dateTimeLocalDateKey(occurrenceTask.startAt),
       ].filter((value): value is string => Boolean(value))
       const isInRange = visibleDates.length
         ? visibleDates.some((date) => {
@@ -388,7 +392,7 @@ export function expandTaskOccurrences(
       const visibleDates = [
         savedTask.scheduledDate,
         savedTask.dueDate,
-        dateTimeLocalDateKey(savedTask.startAt, savedTask.timezone),
+        dateTimeLocalDateKey(savedTask.startAt),
       ].filter((value): value is string => Boolean(value))
       const isInRange = visibleDates.length
         ? visibleDates.some((value) => {
