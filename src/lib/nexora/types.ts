@@ -23,16 +23,12 @@ export type Priority = BuiltinPriority | (string & {})
 export interface StatusDefinition {
   id: string
   label: string
-  /** Semantic role: open work, completed, or cancelled. */
   category: "open" | "done" | "cancelled"
   order: number
-  /** Hidden statuses stay on existing tasks but are not offered in pickers. */
   hidden?: boolean
-  /** True for the six default statuses shipped with Nexora. */
   builtin?: boolean
 }
 
-/** User-configurable priority definition. */
 export interface PriorityDefinition {
   id: string
   label: string
@@ -48,7 +44,6 @@ export type ThemeMode = "light" | "dark" | "system"
 export type Measurement = "boolean" | "number" | "duration"
 export type DirectionColor = "accent" | "ok" | "warn"
 export type SessionKind = "free" | "focus" | "break"
-
 export type PomodoroPhase = "focus" | "short_break" | "long_break"
 
 export interface PomodoroSettings {
@@ -57,9 +52,7 @@ export interface PomodoroSettings {
   longBreakMinutes: number
   cyclesBeforeLongBreak: number
   autoStartNext: boolean
-  /** Play a short chime when a Pomodoro phase ends (app open). Default true. */
   soundEnabled?: boolean
-  /** Show a browser notification when a Pomodoro phase ends (if permission granted). Default true. */
   notifyOnPhaseEnd?: boolean
 }
 
@@ -79,26 +72,18 @@ export interface HistoryNote {
 export type RecurrenceFrequency = "daily" | "weekly" | "monthly" | "yearly"
 
 export interface RecurrenceByDay {
-  /** Sunday = 0, Monday = 1, ... Saturday = 6. */
   weekday: number
-  /** RFC 5545 ordinal: 1..5 or -1..-5 (last). */
   ordinal?: number
 }
 
 export interface RecurrenceRule {
   frequency: RecurrenceFrequency
   interval: number
-  /** Legacy weekly selector retained for existing Nexora profiles. */
   weekdays?: number[]
-  /** RFC 5545 BYDAY selectors, including ordinal weekdays for monthly/yearly rules. */
   byDay?: RecurrenceByDay[]
-  /** RFC 5545 BYMONTHDAY values; negative values count backward from month end. */
   byMonthDay?: number[]
-  /** RFC 5545 BYMONTH values (1..12). */
   byMonth?: number[]
-  /** RFC 5545 WKST; Sunday = 0, Monday = 1, ... Saturday = 6. */
   weekStart?: number
-  /** RFC 5545 EXDATE values, stored as date-only YYYY-MM-DD strings. */
   excludeDates?: string[]
   count?: number
   until?: string
@@ -149,14 +134,12 @@ export interface Task {
   repeat?: Repeat
   recurrenceRule?: RecurrenceRule
   recurrenceParentId?: ID
-  /** True when a user explicitly detached this occurrence for one-off edits. */
   recurrenceOverride?: boolean
   occurrenceDate?: string
   occurrenceNumber?: number
   recurrenceStartDate?: string
   recurrenceStartScheduledDate?: string
   recurrenceStartDueDate?: string
-  /** Original time-block anchors for generated occurrences; keeps wall-clock time stable across a series. */
   recurrenceStartStartAt?: string
   recurrenceStartEndAt?: string
   skippedOccurrences?: string[]
@@ -227,6 +210,18 @@ export interface Reflection {
   wins?: string
 }
 
+/** User-defined wellbeing scale (PRODUCT_SPECIFICATION §5.1). */
+export interface WellbeingMetricDefinition {
+  id: string
+  label: string
+  kind: "number"
+  min: number
+  max: number
+  order: number
+  legacyKey?: "mood" | "energy"
+  hidden?: boolean
+}
+
 export interface DailyEntry {
   id: ID
   createdAt: string
@@ -234,15 +229,15 @@ export interface DailyEntry {
   date: string
   mood?: number
   energy?: number
+  /** Custom metric values keyed by WellbeingMetricDefinition.id */
+  metrics?: Record<string, number>
   notes?: string
   wins?: string
   lessons?: string
   freeThoughts?: string
   reflection?: Reflection
   focus?: string
-  /** Main result / focus for the next day (§5.1). */
   tomorrowFocus?: string
-  /** Prep notes for tomorrow (§5.1). */
   tomorrowNotes?: string
 }
 
@@ -260,13 +255,10 @@ export interface Goal {
   projectIds?: ID[]
   notes?: string
   directionId?: string
-  /** Factual outcome when completed/abandoned/overdue — never auto-rewritten as success. */
   actualResult?: string
-  /** Explicit outcome label chosen by the user. */
   outcome?: "achieved" | "partial" | "missed" | "abandoned"
 }
 
-/** Literature / reading list item (PRODUCT_SPECIFICATION §15.4). */
 export type ReadingStatus = "want" | "reading" | "paused" | "done" | "dropped"
 
 export interface ReadingItem {
@@ -276,10 +268,8 @@ export interface ReadingItem {
   title: string
   author?: string
   status: ReadingStatus
-  /** 1..5 optional rating */
   rating?: number
   notes?: string
-  /** Link to notes / conspectus URL or local ref */
   notesUrl?: string
   startedAt?: string
   finishedAt?: string
@@ -301,9 +291,7 @@ export interface TimeSession {
 }
 
 export interface ActiveTimer {
-  /** Stable ID for the current timer phase; absent on legacy persisted timers. */
   timerId?: ID
-  /** Stable ID shared by all phases of one Pomodoro sequence. */
   pomodoroId?: ID
   kind: SessionKind
   startedAt: string
@@ -315,13 +303,11 @@ export interface ActiveTimer {
   pomodoro?: ActivePomodoroState
 }
 
-/** Named dashboard layout preset (PRODUCT_SPECIFICATION §3.2). */
 export interface DashboardLayout {
   id: string
   name: string
   widgetOrder: string[]
   hiddenWidgets: string[]
-  /** Optional per-widget grid span hints, e.g. { week: "md:col-span-2" }. */
   widgetSpans?: Record<string, string>
   updatedAt?: string
 }
@@ -339,20 +325,14 @@ export type NexoraModuleId =
   | "analytics"
 
 export interface Settings {
-  /** Legacy rename map; still applied when taskStatuses is absent. */
   taskStatusLabels?: Partial<Record<string, string>>
   taskPriorityLabels?: Partial<Record<string, string>>
-  /** Full status catalog (built-in + custom). When set, drives pickers and Kanban. */
   taskStatuses?: StatusDefinition[]
-  /** Full priority catalog (built-in + custom). */
   taskPriorities?: PriorityDefinition[]
   notificationsEnabled?: boolean
   pomodoro?: PomodoroSettings
-  /** Calendar planner snap interval in minutes. */
   calendarSnapMinutes?: 15 | 30 | 60
-  /** Calendar planner zoom in pixels per hour. */
   calendarPixelsPerHour?: number
-  /** Whether the calendar planner fits its visible time range to the viewport. */
   calendarFitToWindow?: boolean
   initialized: boolean
   theme: ThemeMode
@@ -361,18 +341,15 @@ export interface Settings {
   weekStartsOn: 0 | 1
   widgetOrder: string[]
   hiddenWidgets: string[]
-  /** Live per-widget grid span classes, e.g. { week: "md:col-span-2" }. */
   widgetSpans?: Record<string, string>
-  /** Saved dashboard layout presets. Active arrangement is always widgetOrder/hiddenWidgets. */
   dashboardLayouts?: DashboardLayout[]
-  /** Currently applied layout id (or undefined for ad-hoc arrangement). */
   activeLayoutId?: string
-  /** Optional modules; missing key = enabled. Disabling never deletes data (§17). */
   enabledModules?: Partial<Record<NexoraModuleId, boolean>>
+  /** Catalog of wellbeing scales for the journal (§5.1). */
+  wellbeingMetrics?: WellbeingMetricDefinition[]
 }
 
 export interface Persisted {
-  /** Schema version of the persisted profile. Missing/undefined is treated as 0. */
   schemaVersion?: number
   directions: Direction[]
   projects: Project[]
@@ -381,7 +358,6 @@ export interface Persisted {
   habitLogs: HabitLog[]
   entries: DailyEntry[]
   goals: Goal[]
-  /** Reading list / literature library (§15.4). */
   literature: ReadingItem[]
   sessions: TimeSession[]
   activeTimer: ActiveTimer | null
