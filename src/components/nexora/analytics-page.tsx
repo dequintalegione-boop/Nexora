@@ -2,7 +2,7 @@ import { useMemo, useState } from "react"
 import { format } from "date-fns"
 import { ru } from "date-fns/locale"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { addDays, isoDate, parseISODate, startOfWeek } from "@/lib/nexora/dates"
+import { addDays, dateTimeLocalDateKey, isoDate, parseISODate, startOfWeek } from "@/lib/nexora/dates"
 import {
   isDoneLog,
   isOpenTask,
@@ -50,7 +50,7 @@ export function AnalyticsPage() {
 
   const weekTasks = tasks.filter((t) => {
     if (t.archived) return false
-    const d = t.dueDate || t.scheduledDate || t.updatedAt?.slice(0, 10)
+    const d = t.dueDate || t.scheduledDate || dateTimeLocalDateKey(t.updatedAt)
     return d && d >= weekAnchor && d <= weekEnd
   })
   const doneTasks = weekTasks.filter((t) => t.status === "done")
@@ -59,7 +59,7 @@ export function AnalyticsPage() {
 
   const prevWeekTasks = tasks.filter((t) => {
     if (t.archived) return false
-    const d = t.dueDate || t.scheduledDate || t.updatedAt?.slice(0, 10)
+    const d = t.dueDate || t.scheduledDate || dateTimeLocalDateKey(t.updatedAt)
     return d && d >= prevAnchor && d < weekAnchor
   })
   const prevDone = prevWeekTasks.filter((t) => t.status === "done").length
@@ -107,7 +107,7 @@ export function AnalyticsPage() {
   const activeGoals = goals.filter((g) => g.status === "active" && !g.archived)
 
   const weekSessions = sessions.filter((s) => {
-    const d = s.startedAt?.slice(0, 10)
+    const d = dateTimeLocalDateKey(s.startedAt)
     return d && d >= weekAnchor && d <= weekEnd
   })
   const totalMinutes = weekSessions.reduce((s, x) => s + (x.durationMinutes || 0), 0)
@@ -146,7 +146,7 @@ export function AnalyticsPage() {
       habitTitles,
       notes: timelineNotes,
       from: weekAnchor,
-      to: weekEnd + "T23:59:59.999Z",
+      to: weekEnd,
       limit: 80,
     })
     return groupTimelineByDay(items)
