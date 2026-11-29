@@ -2456,3 +2456,30 @@
   cursor: default;
   opacity: .75;
 }
+
+
+/* Keyboard-accessible quick-create entry point for the all-day row. */
+.nexora-calendar-page .nexora-calendar-all-day-create {
+  display: inline-flex;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nc-line);
+  border-radius: 5px;
+  color: var(--nc-muted);
+  opacity: .7;
+  transition: background 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+
+.nexora-calendar-page .nexora-calendar-all-day-create:hover,
+.nexora-calendar-page .nexora-calendar-all-day-create:focus-visible {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  color: var(--nc-link);
+  opacity: 1;
+}
+
+.nexora-calendar-page .nexora-calendar-all-day-create:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
