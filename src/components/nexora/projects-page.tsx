@@ -3,9 +3,9 @@ import { useNexora } from "@/lib/nexora/store"
 import { isoDate } from "@/lib/nexora/dates"
 import { canSetProjectParent, getProjectDescendantIds, listProjectsNeedingAttention } from "@/lib/nexora/projects-logic"
 import { buildDirectionActivity, DIRECTION_COLORS } from "@/lib/nexora/directions-logic"
-import { projectProgress } from "@/lib/nexora/logic"
-import { getActiveTaskPriorities, getTaskPriorityLabels } from "@/lib/nexora/copy"
-import type { DirectionColor, ProjectStatus, Priority, Project, Milestone } from "@/lib/nexora/types"
+import { DEFAULT_PROJECT_PROGRESS_WEIGHTS, getProjectProgressMode, projectProgress } from "@/lib/nexora/project-progress"
+import { getActiveTaskPriorities, getTaskPriorityLabels, isCancelledStatus as isCancelledTaskStatus, isDoneStatus as isDoneTaskStatus } from "@/lib/nexora/copy"
+import type { DirectionColor, ProjectStatus, ProjectProgressMode, ProjectProgressWeights, Priority, Project, Milestone } from "@/lib/nexora/types"
 import { Button, Card, Input, Badge, Select, Meter, Textarea } from "./ui"
 
 const STATUS_LABEL: Record<ProjectStatus, string> = {
@@ -45,6 +45,8 @@ export function ProjectsPage() {
   const [startDate, setStartDate] = useState("")
   const [dueDate, setDueDate] = useState("")
   const [progress, setProgress] = useState("")
+  const [progressMode, setProgressMode] = useState<ProjectProgressMode>("tasks")
+  const [progressWeights, setProgressWeights] = useState<ProjectProgressWeights>({ ...DEFAULT_PROJECT_PROGRESS_WEIGHTS })
   const [nextStep, setNextStep] = useState("")
   const [notes, setNotes] = useState("")
   const [tags, setTags] = useState("")
@@ -68,8 +70,11 @@ export function ProjectsPage() {
     [projects, tasks, today],
   )
   const directionStats = useMemo(
-    () => buildDirectionActivity(directions, projects, tasks),
-    [directions, projects, tasks],
+    () => buildDirectionActivity(directions, projects, tasks, {
+      isDoneStatus: (status) => isDoneTaskStatus(status, settings),
+      isCancelledStatus: (status) => isCancelledTaskStatus(status, settings),
+    }),
+    [directions, projects, tasks, settings],
   )
   const priorityOptions = useMemo(() => getActiveTaskPriorities(settings), [settings])
   const priorityLabels = useMemo(() => getTaskPriorityLabels(settings), [settings])
@@ -96,6 +101,8 @@ export function ProjectsPage() {
     setStartDate("")
     setDueDate("")
     setProgress("")
+    setProgressMode("tasks")
+    setProgressWeights({ ...DEFAULT_PROJECT_PROGRESS_WEIGHTS })
     setNextStep("")
     setNotes("")
     setTags("")
@@ -121,6 +128,8 @@ export function ProjectsPage() {
     setStartDate(project.startDate ?? "")
     setDueDate(project.dueDate ?? "")
     setProgress(project.progress != null ? String(project.progress) : "")
+    setProgressMode(getProjectProgressMode(project))
+    setProgressWeights({ ...DEFAULT_PROJECT_PROGRESS_WEIGHTS, ...(project.progressWeights ?? {}) })
     setNextStep(project.nextStep ?? "")
     setNotes(project.notes ?? "")
     setTags((project.tags ?? []).join(", "))
@@ -182,13 +191,31 @@ export function ProjectsPage() {
     }
 
     let manualProgress: number | undefined
-    if (progress.trim()) {
+    if (progressMode === "manual" && !progress.trim()) {
+      setFormError("Для ручного режима укажите прогресс от 0 до 100.")
+      return
+    }
+    if ((progressMode === "manual" || progressMode === "combined") && progress.trim()) {
       manualProgress = Number(progress)
       if (!Number.isFinite(manualProgress) || manualProgress < 0 || manualProgress > 100) {
-        setFormError("Прогресс должен быть числом от 0 до 100.")
+        setFormError("Ручной вклад должен быть числом от 0 до 100.")
         return
       }
       manualProgress = Math.round(manualProgress)
+    }
+
+    const normalizedWeights: ProjectProgressWeights = {
+      tasks: Number(progressWeights.tasks),
+      stages: Number(progressWeights.stages),
+      manual: Number(progressWeights.manual),
+    }
+    if (progressMode === "combined") {
+      const weights = Object.values(normalizedWeights)
+      if (weights.some((value) => !Number.isFinite(value) || value < 0 || value > 100) ||
+        weights.every((value) => value === 0)) {
+        setFormError("Для смешанного расчёта задайте хотя бы один вес от 1 до 100.")
+        return
+      }
     }
 
     const tagList = [...new Set(tags.split(",").map((tag) => tag.trim()).filter(Boolean))]
@@ -200,7 +227,9 @@ export function ProjectsPage() {
       directionId: directionId || undefined,
       startDate: startDate || undefined,
       dueDate: dueDate || undefined,
-      progress: manualProgress,
+      progress: progressMode === "manual" || progressMode === "combined" ? manualProgress : undefined,
+      progressMode,
+      progressWeights: progressMode === "combined" ? normalizedWeights : undefined,
       nextStep: nextStep.trim() || undefined,
       notes: notes.trim() || undefined,
       tags: tagList.length ? tagList : undefined,
@@ -308,9 +337,27 @@ export function ProjectsPage() {
               <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <label className="text-xs text-muted">Ручной прогресс, % (необязательно)</label>
-              <Input type="number" min={0} max={100} value={progress} onChange={(e) => setProgress(e.target.value)} placeholder="Автоматически по задачам" />
+              <label className="text-xs text-muted">Расчёт прогресса</label>
+              <Select value={progressMode} onChange={(e) => setProgressMode(e.target.value as ProjectProgressMode)}>
+                <option value="tasks">По связанным задачам</option>
+                <option value="stages">По этапам проекта</option>
+                <option value="manual">Ручной процент</option>
+                <option value="combined">Смешанный расчёт</option>
+              </Select>
             </div>
+            {(progressMode === "manual" || progressMode === "combined") && (
+              <div className="space-y-1">
+                <label className="text-xs text-muted">{progressMode === "manual" ? "Ручной прогресс, %" : "Ручной вклад в общий прогресс, %"}</label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={progress}
+                  onChange={(e) => setProgress(e.target.value)}
+                  placeholder={progressMode === "manual" ? "Например, 40" : "Не учитывать"}
+                />
+              </div>
+            )}
             <div className="space-y-1">
               <label className="text-xs text-muted">Метки через запятую</label>
               <Input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="работа, личное, разработка" />
@@ -329,6 +376,41 @@ export function ProjectsPage() {
             <label className="text-xs text-muted">Заметки проекта</label>
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder="Контекст, ссылки и решения" />
           </div>
+
+          {progressMode === "combined" && (
+            <div className="space-y-3 rounded-xl border border-white/10 p-3">
+              <div>
+                <h3 className="text-sm font-medium">Веса смешанного расчёта</h3>
+                <p className="mt-1 text-[11px] text-muted">
+                  Доли нормализуются по доступным данным. Если у проекта нет задач или этапов, их вес не уменьшает итоговый процент.
+                </p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {([
+                  ["tasks", "Задачи"],
+                  ["stages", "Этапы"],
+                  ["manual", "Ручная оценка"],
+                ] as const).map(([key, label]) => (
+                  <div key={key} className="space-y-1">
+                    <label className="text-xs text-muted">{label}, %</label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={String(progressWeights[key])}
+                      onChange={(e) => setProgressWeights((current) => ({
+                        ...current,
+                        [key]: e.target.value === "" ? 0 : Number(e.target.value),
+                      }))}
+                    />
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] text-muted">
+                По умолчанию: задачи 50, этапы 30, ручная оценка 20. Веса можно менять независимо; сумма не обязана равняться 100.
+              </p>
+            </div>
+          )}
 
           <div className="space-y-3 rounded-xl border border-white/10 p-3">
             <div className="flex items-center justify-between gap-2">
@@ -484,7 +566,10 @@ export function ProjectsPage() {
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {active.map((project) => {
-            const progressValue = projectProgress(project, tasks)
+            const progressValue = projectProgress(project, tasks, {
+              isDoneStatus: (status) => isDoneTaskStatus(status, settings),
+              isCancelledStatus: (status) => isCancelledTaskStatus(status, settings),
+            })
             return (
               <Card key={project.id} className="space-y-3 p-4">
                 <div className="flex items-start justify-between gap-2">
@@ -533,7 +618,15 @@ export function ProjectsPage() {
                   </div>
                 )}
                 <div>
-                  <div className="mb-1 flex justify-between text-[11px] text-muted"><span>Прогресс</span><span>{progressValue}%</span></div>
+                  <div className="mb-1 flex justify-between text-[11px] text-muted">
+                    <span>Прогресс · {{
+                      tasks: "по задачам",
+                      stages: "по этапам",
+                      manual: "вручную",
+                      combined: "смешанный",
+                    }[getProjectProgressMode(project)]}</span>
+                    <span>{progressValue}%</span>
+                  </div>
                   <Meter value={progressValue} />
                 </div>
                 {project.stages && project.stages.length > 0 && (
