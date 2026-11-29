@@ -12,7 +12,6 @@ import {
 } from "react"
 import { useNexora } from "@/lib/nexora/store"
 import { isPathEnabled } from "@/lib/nexora/modules"
-import { resolveTheme } from "@/lib/nexora/theme"
 import { useUI } from "@/lib/nexora/ui-store"
 import { useDayProgress } from "@/lib/nexora/day-progress"
 import { isOpenTask } from "@/lib/nexora/logic"
@@ -165,28 +164,15 @@ export function Shell({ children }: { children: ReactNode }) {
   const itemRefs = useRef<Record<string, HTMLElement | null>>({})
   const [indicator, setIndicator] = useState<{ top: number; height: number } | null>(null)
 
-  // Resolve the system preference live while keeping explicit light/dark choices stable.
+  // Тема и акцентный цвет
   useEffect(() => {
     const root = document.documentElement
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)")
-    const applyTheme = () => {
-      root.classList.toggle("dark", resolveTheme(settings.theme, mediaQuery.matches) === "dark")
-    }
-
-    applyTheme()
-    if (settings.theme !== "system") return
-
-    mediaQuery.addEventListener("change", applyTheme)
-    return () => mediaQuery.removeEventListener("change", applyTheme)
-  }, [settings.theme])
-
-  // Accent color is independent of the selected theme.
-  useEffect(() => {
-    const root = document.documentElement
+    if (settings.theme === "light") root.classList.remove("dark")
+    else root.classList.add("dark")
     root.style.setProperty("--color-accent", settings.accent)
     root.style.setProperty("--color-accent-soft", `color-mix(in srgb, ${settings.accent} 14%, transparent)`)
     root.style.setProperty("--color-accent-glow", `color-mix(in srgb, ${settings.accent} 42%, transparent)`)
-  }, [settings.accent])
+  }, [settings.theme, settings.accent])
 
   const toggleCollapsed = useCallback(() => {
     setCollapsed((prev) => {
