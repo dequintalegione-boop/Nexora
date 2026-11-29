@@ -440,8 +440,8 @@ export function getCalendarDayActivity(
       if (timeBlockDay && result.has(timeBlockDay)) result.get(timeBlockDay)!.timeBlocks += 1
     }
 
-    const completedDay = task.completedAt?.slice(0, 10)
-      ?? (isDoneStatus(task.status) ? task.updatedAt.slice(0, 10) : undefined)
+    const completedDay = dateTimeLocalDateKey(task.completedAt)
+      ?? (isDoneStatus(task.status) ? dateTimeLocalDateKey(task.updatedAt) : undefined)
     if (completedDay && result.has(completedDay)) result.get(completedDay)!.completed += 1
   }
 
