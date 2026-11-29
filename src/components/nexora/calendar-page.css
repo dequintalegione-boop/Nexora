@@ -2212,3 +2212,19 @@
     white-space: nowrap;
   }
 }
+
+
+/* The date number is the keyboard-accessible create-task entry point in month view. */
+.nexora-calendar-page .nexora-calendar-month-date {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.nexora-calendar-page .nexora-calendar-month-date:not(.bg-accent):hover {
+  color: var(--color-accent);
+}
+
+.nexora-calendar-page .nexora-calendar-month-date:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
