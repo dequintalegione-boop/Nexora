@@ -217,8 +217,8 @@ export function CalendarPage() {
   useEffect(() => {
     if (view !== "month") return
     const frame = window.requestAnimationFrame(() => {
-      const target = monthGridRef.current?.querySelector<HTMLDivElement>('[data-month-day="' + monthFocusDay + '"]')
-        ?? monthGridRef.current?.querySelector<HTMLDivElement>("[data-month-day]")
+      const target = monthGridRef.current?.querySelector<HTMLButtonElement>('[data-month-day="' + monthFocusDay + '"]')
+        ?? monthGridRef.current?.querySelector<HTMLButtonElement>("[data-month-day]")
       target?.focus()
     })
     return () => window.cancelAnimationFrame(frame)
@@ -1440,25 +1440,15 @@ export function CalendarPage() {
     if (view === "month") setMonthFocusDay(isoDate(next))
   }
 
-  const handleMonthDayKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>, day: string) => {
-    // Events and the date's quick-create control keep their own keyboard behavior.
-    if (event.target !== event.currentTarget) return
-
+  const handleMonthDayKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, day: string) => {
     const offset = getCalendarKeyboardDayOffset(event.key, day, weekStartsOn)
-    if (offset !== null) {
-      event.preventDefault()
-      const targetDay = addDays(day, offset)
-      setMonthFocusDay(targetDay)
-      const nextDate = parseISODate(targetDay)
-      setCursor({ year: nextDate.getFullYear(), month: nextDate.getMonth() })
-      return
-    }
+    if (offset === null) return
 
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault()
-      setSelectedDate(day)
-      setView("day")
-    }
+    event.preventDefault()
+    const targetDay = addDays(day, offset)
+    setMonthFocusDay(targetDay)
+    const nextDate = parseISODate(targetDay)
+    setCursor({ year: nextDate.getFullYear(), month: nextDate.getMonth() })
   }
 
   const handleMiniCalendarDayKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, day: string) => {
@@ -1932,17 +1922,8 @@ export function CalendarPage() {
                   <div
                     key={day}
                     data-calendar-drop-day={day}
-                    data-month-day={day}
-                    role="group"
-                    tabIndex={day === monthFocusDay ? 0 : -1}
-                    aria-label={`${format(parseISODate(day), "EEEE, d MMMM yyyy", { locale: ru })}. Нажмите Enter, чтобы открыть день. Стрелки перемещают фокус по дням и неделям; Home и End — к началу и концу недели.`}
-                    aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space"
-                    onFocus={(event) => {
-                      if (event.target === event.currentTarget) setMonthFocusDay(day)
-                    }}
-                    onKeyDown={(event) => handleMonthDayKeyDown(event, day)}
                     className={cn(
-                      "nexora-calendar-month-cell min-h-[7.5rem] border-b border-r border-white/[0.07] p-1.5 transition hover:bg-white/[0.025] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
+                      "nexora-calendar-month-cell min-h-[7.5rem] border-b border-r border-white/[0.07] p-1.5 transition hover:bg-white/[0.025]",
                       !inMonth && "opacity-35",
                       isToday && "bg-accent/[0.06]",
                       isSelected && "ring-1 ring-inset ring-accent/55",
@@ -1956,16 +1937,21 @@ export function CalendarPage() {
                     <div className="mb-1 flex items-center justify-between px-0.5">
                       <button
                         type="button"
+                        data-month-day={day}
+                        tabIndex={day === monthFocusDay ? 0 : -1}
+                        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space"
                         className={cn(
                           "nexora-calendar-month-date inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-xs text-inherit transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                           isToday && "bg-accent font-semibold text-slate-950 hover:bg-accent",
                         )}
-                        aria-label={`Создать задачу ${format(parseISODate(day), "EEEE, d MMMM", { locale: ru })}`}
-                        title="Создать задачу на эту дату"
+                        aria-label={`Открыть ${format(parseISODate(day), "EEEE, d MMMM yyyy", { locale: ru })}. Стрелки перемещают фокус по дням и неделям; Home и End — к границам недели.`}
+                        title="Открыть этот день"
+                        onFocus={() => setMonthFocusDay(day)}
+                        onKeyDown={(event) => handleMonthDayKeyDown(event, day)}
                         onClick={(event) => {
                           event.stopPropagation()
-                          const rect = event.currentTarget.getBoundingClientRect()
-                          selectSlot(day, null, { x: rect.left + rect.width / 2, y: rect.bottom + 4 })
+                          setSelectedDate(day)
+                          setView("day")
                         }}
                       >
                         {parseISODate(day).getDate()}
