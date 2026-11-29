@@ -1878,7 +1878,9 @@ export function CalendarPage() {
                       </span>
                       {dayList.length > 0 ? <span className="text-[9px] tabular-nums text-white/35">{dayList.length}</span> : null}
                     </div>
-                    {renderDailyMarkers(day)}
+                    <div onClick={(event) => event.stopPropagation()}>
+                      {renderDailyMarkers(day)}
+                    </div>
                     <div className="space-y-1">
                       {dayList.slice(0, 4).map((task) => renderEventChip(task, day))}
                       {dayList.length > 4 ? (
