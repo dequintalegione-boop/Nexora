@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { getAgendaLoadIncrement, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarKeyboardResizeRange, getCalendarResizePatch, getCalendarResizeRange, getCalendarSelectionRange, getCalendarSessionRange, getCalendarSessionRanges, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
-import { dateTimeLocalDateKey, dateTimeLocalInputValue, isoDate, localDateTimeInputToISO } from "./dates.ts"
+import { dateTimeLocalDateKey, dateTimeLocalInputValue, dateTimeLocalNextDayStartValue, isoDate, localDateTimeInputToISO } from "./dates.ts"
 import type { Task, TimeSession } from "./types.ts"
 
 const task: Task = {
@@ -24,6 +24,9 @@ test("datetime-local task editor round-trips timestamps in the browser timezone"
     assert.equal(localDateTimeInputToISO("2026-03-29T02:30"), "2026-03-29T01:30:00.000Z")
     assert.equal(dateTimeLocalInputValue("2026-03-29T01:30:00.000Z"), "2026-03-29T03:30")
     assert.equal(localDateTimeInputToISO("2026-10-25T02:30"), "2026-10-25T00:30:00.000Z")
+    assert.equal(dateTimeLocalNextDayStartValue("2026-03-29T21:30:00.000Z"), "2026-03-30T00:00")
+    assert.equal(dateTimeLocalNextDayStartValue("2026-10-25T22:30:00.000Z"), "2026-10-26T00:00")
+    assert.equal(dateTimeLocalNextDayStartValue(undefined), "")
     assert.equal(dateTimeLocalInputValue(undefined), "")
     assert.equal(dateTimeLocalInputValue("2026-06-01"), "2026-06-01T00:00")
     assert.equal(localDateTimeInputToISO(""), undefined)
