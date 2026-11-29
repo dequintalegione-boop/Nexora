@@ -141,6 +141,20 @@ export function canSetProjectParent(
 ): boolean {
   if (!parentProjectId) return true
   if (parentProjectId === projectId) return false
+  const currentProject = projects.find((project) => project.id === projectId)
+  if (currentProject?.parentProjectId === parentProjectId) return true
   if (!projects.some((project) => project.id === parentProjectId && !project.archived)) return false
   return !getProjectDescendantIds(projects, projectId).has(parentProjectId)
+}
+
+
+/** Append a project history event, keeping a bounded list for small profiles. */
+export function appendProjectHistory(
+  history: import("./types").HistoryNote[] | undefined,
+  at: string,
+  change: string,
+  limit = 100,
+): import("./types").HistoryNote[] {
+  const max = Math.max(1, Math.floor(limit))
+  return [...(history ?? []), { at, change }].slice(-max)
 }
