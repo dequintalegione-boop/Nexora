@@ -65,6 +65,37 @@ export function monthName(year: number, month: number): string {
   return format(new Date(year, month, 1), "LLLL", { locale: ru })
 }
 
+export type CalendarKeyboardSlot = { day: string; minutes: number }
+
+/** Move focus between timed calendar slots without adding every slot to the Tab order. */
+export function getCalendarKeyboardSlotTarget(
+  days: readonly string[],
+  day: string,
+  minutes: number,
+  key: string,
+  slotStart: number,
+  slotEnd: number,
+  snapMinutes: number,
+): CalendarKeyboardSlot | null {
+  const dayIndex = days.indexOf(day)
+  if (dayIndex < 0 || snapMinutes <= 0 || slotEnd <= slotStart) return null
+  if (minutes < slotStart || minutes >= slotEnd || (minutes - slotStart) % snapMinutes !== 0) return null
+
+  if (key === "ArrowUp") {
+    return minutes - snapMinutes >= slotStart ? { day, minutes: minutes - snapMinutes } : null
+  }
+  if (key === "ArrowDown") {
+    return minutes + snapMinutes < slotEnd ? { day, minutes: minutes + snapMinutes } : null
+  }
+  if (key === "ArrowLeft") {
+    return dayIndex > 0 ? { day: days[dayIndex - 1], minutes } : null
+  }
+  if (key === "ArrowRight") {
+    return dayIndex < days.length - 1 ? { day: days[dayIndex + 1], minutes } : null
+  }
+  return null
+}
+
 type CalendarDayScrollPosition = {
   currentScrollLeft: number
   targetLeft: number

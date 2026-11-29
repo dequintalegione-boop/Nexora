@@ -2415,3 +2415,11 @@
     padding-right: 1.25rem;
   }
 }
+
+
+/* Keyboard users get one tab stop per time grid and a visible focus ring on the active slot. */
+.nexora-calendar-page .nexora-calendar-slot:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-accent) 88%, white);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
