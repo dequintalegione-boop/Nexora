@@ -101,7 +101,14 @@ export function globalSearch(query: string, corpus: SearchCorpus, limit = 40): S
 
   for (const project of corpus.projects ?? []) {
     if (project.archived) continue
-    const s = scoreText(q, project.title, project.description, ...(project.tags ?? []))
+    const s = scoreText(
+      q,
+      project.title,
+      project.description,
+      project.nextStep,
+      project.notes,
+      ...(project.tags ?? []),
+    )
     pushHit(hits, {
       id: project.id,
       kind: "project",
