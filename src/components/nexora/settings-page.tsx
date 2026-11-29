@@ -12,7 +12,7 @@ import type { ParsedNexoraBackup } from "@/lib/nexora/backup"
 import { MAX_TASK_CSV_FILE_BYTES, parseTasksCsv, serializeTasksCsv } from "@/lib/nexora/task-csv"
 import type { TaskCsvConflictMode, TaskCsvImportResult } from "@/lib/nexora/task-csv"
 import { serializeTasksIcs } from "@/lib/nexora/ics-export"
-import type { ThemeMode, TaskStatus, Priority, Persisted } from "@/lib/nexora/types"
+import type { ThemeMode, TaskStatus, Priority, Persisted, ReminderKind } from "@/lib/nexora/types"
 import {
   getTaskStatusDefinitions,
   getTaskPriorityDefinitions,
@@ -29,6 +29,16 @@ import { WellbeingSettingsCard } from "./wellbeing-settings"
 import { ProductivitySettingsCard } from "./productivity-settings"
 import { CsvExportSettingsCard } from "./csv-export-settings"
 import { KanbanWipSettingsCard } from "./kanban-wip-settings"
+
+const REMINDER_CATEGORY_OPTIONS: Array<{ id: ReminderKind; label: string; detail: string }> = [
+  { id: "task_due", label: "Срок задачи сегодня", detail: "Задачи, срок которых наступает сегодня" },
+  { id: "task_overdue", label: "Просроченные задачи", detail: "Незавершённые задачи с прошедшим сроком" },
+  { id: "habit_today", label: "Привычки", detail: "Привычки, запланированные на сегодня" },
+  { id: "journal_empty", label: "Ежедневник", detail: "Напоминание заполнить запись за день" },
+  { id: "weekly_review", label: "Недельный обзор", detail: "Напоминание подвести итоги недели" },
+  { id: "goal_review", label: "Цели", detail: "Активные цели с прошедшим сроком" },
+  { id: "project_stale", label: "Неактивные проекты", detail: "Активные проекты без обновлений более 14 дней" },
+]
 
 function moveItem<T extends { order: number }>(items: T[], index: number, dir: -1 | 1): T[] {
   const next = index + dir
@@ -494,19 +504,44 @@ export function SettingsPage() {
 
       <AutomationSettingsCard />
 
-      <Card className="p-4 space-y-3">
+      <Card className="p-4 space-y-4">
         <div>
-          <h2 className="font-medium">Уведомления</h2>
+          <h2 className="font-medium">Напоминания и уведомления</h2>
           <p className="mt-1 text-xs text-muted">
-            Nexora будет проверять напоминания и показывать системные уведомления, пока приложение открыто.
-            Для работы нужно разрешение браузера.
+            Выберите категории для центра напоминаний и системных уведомлений. Сами системные уведомления работают,
+            пока Nexora открыта и браузер выдал разрешение.
           </p>
         </div>
+        <div className="space-y-2">
+          {REMINDER_CATEGORY_OPTIONS.map((option) => {
+            const enabled = settings.reminderPreferences?.[option.id] !== false
+            return (
+              <label key={option.id} className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">{option.label}</span>
+                  <span className="block text-xs text-muted">{option.detail}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={enabled}
+                  onChange={() => updateSettings({
+                    reminderPreferences: {
+                      ...settings.reminderPreferences,
+                      [option.id]: !enabled,
+                    },
+                  })}
+                  aria-label={option.label}
+                  className="h-4 w-4 shrink-0 accent-[var(--color-accent)]"
+                />
+              </label>
+            )
+          })}
+        </div>
         {typeof window !== "undefined" && "Notification" in window ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
             {settings.notificationsEnabled ? (
               <Button variant="secondary" onClick={() => updateSettings({ notificationsEnabled: false })}>
-                Отключить уведомления
+                Отключить системные уведомления
               </Button>
             ) : (
               <Button
@@ -515,7 +550,7 @@ export function SettingsPage() {
                   updateSettings({ notificationsEnabled: permission === "granted" })
                 }}
               >
-                Разрешить уведомления
+                Разрешить системные уведомления
               </Button>
             )}
             <span className="text-xs text-muted">
@@ -531,8 +566,9 @@ export function SettingsPage() {
           <p className="text-xs text-amber-400">Этот браузер не поддерживает системные уведомления.</p>
         )}
         <p className="text-xs text-muted">
-          Важно: локальные напоминания не срабатывают после полного закрытия браузера. Фоновая доставка через
-          Push потребует отдельного сервера.
+          Центр напоминаний внутри Nexora работает независимо от разрешения браузера. При отключении категории
+          она скрывается из центра и не создаёт системных уведомлений. Фоновая доставка после закрытия браузера
+          по-прежнему требует отдельного Push-сервера.
         </p>
       </Card>
 

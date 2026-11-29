@@ -1,6 +1,8 @@
 import { useEffect } from "react"
 import { useNexora } from "@/lib/nexora/store"
 import { getDueTaskReminders } from "@/lib/nexora/reminders"
+import { appendReminderDeliveryKey, buildReminders, getTaskReminderKind, isReminderKindEnabled, reminderDeliveryKey } from "@/lib/nexora/reminders-logic"
+import { isoDate } from "@/lib/nexora/dates"
 import { replayPendingTaskEvents } from "@/lib/nexora/task-events"
 
 /**
@@ -12,8 +14,6 @@ import { replayPendingTaskEvents } from "@/lib/nexora/task-events"
  * requires a push service and server-side subscription management.
  */
 export function ReminderScheduler() {
-  const notificationsEnabled = useNexora((state) => state.settings.notificationsEnabled)
-
   useEffect(() => {
     if (typeof window === "undefined") return
 
@@ -32,18 +32,65 @@ export function ReminderScheduler() {
         console.error("Nexora due automations failed:", error)
       }
 
-      // Notifications are optional and require permission
-      if (!notificationsEnabled || !("Notification" in window) || Notification.permission !== "granted") {
+      // Notifications are optional and require explicit app setting + browser permission.
+      const current = useNexora.getState()
+      const currentSettings = current.settings
+      if (!currentSettings.notificationsEnabled || !("Notification" in window) || Notification.permission !== "granted") {
         return
       }
 
       const now = Date.now()
+      const today = isoDate()
+      const suggestionItems = buildReminders({
+        today,
+        tasks: current.tasks,
+        habits: current.habits,
+        goals: current.goals,
+        projects: current.projects,
+        hasJournalToday: current.entries.some((entry) => entry.date === today),
+        weekStartsOn: currentSettings.weekStartsOn,
+        enabledKinds: currentSettings.reminderPreferences,
+      }).slice(0, 8)
+
+      for (const item of suggestionItems) {
+        const key = reminderDeliveryKey(today, item.id)
+        const latest = useNexora.getState()
+        if (latest.settings.deliveredReminderKeys?.includes(key)) continue
+
+        // An explicitly configured task reminder takes precedence over the generic
+        // due-date suggestion, avoiding two browser notifications for one task.
+        if (item.kind === "task_due" || item.kind === "task_overdue") {
+          const taskId = item.id.slice(item.id.indexOf(":") + 1)
+          const task = latest.tasks.find((candidate) => candidate.id === taskId)
+          if (task?.reminders?.some((reminder) => reminder.enabled)) continue
+        }
+
+        try {
+          const notification = new Notification(item.title, {
+            body: item.detail || "Напоминание Nexora",
+            tag: `nexora-suggestion-${key}`,
+          })
+          notification.onclick = () => {
+            window.focus()
+            notification.close()
+          }
+          const latestSettings = useNexora.getState().settings
+          useNexora.getState().updateSettings({
+            deliveredReminderKeys: appendReminderDeliveryKey(latestSettings.deliveredReminderKeys, key),
+          })
+        } catch (error) {
+          console.error("Не удалось показать системное напоминание Nexora:", error)
+        }
+      }
+
       const due = getDueTaskReminders(useNexora.getState().tasks, now)
 
       for (const item of due) {
-        const currentTask = useNexora.getState().tasks.find((task) => task.id === item.task.id)
+        const latest = useNexora.getState()
+        const currentTask = latest.tasks.find((task) => task.id === item.task.id)
         const currentReminder = currentTask?.reminders?.find((reminder) => reminder.id === item.reminder.id)
         if (!currentTask || !currentReminder || currentReminder.lastTriggeredAt) continue
+        if (!isReminderKindEnabled(latest.settings.reminderPreferences, getTaskReminderKind(currentTask, today))) continue
 
         try {
           const notification = new Notification(currentTask.title, {
@@ -80,7 +127,7 @@ export function ReminderScheduler() {
       window.clearInterval(intervalId)
       document.removeEventListener("visibilitychange", handleVisibility)
     }
-  }, [notificationsEnabled])
+  }, [])
 
   return null
 }

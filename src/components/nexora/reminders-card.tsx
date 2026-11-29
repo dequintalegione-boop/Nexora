@@ -13,7 +13,8 @@ export function RemindersCard({ limit = 8 }: { limit?: number }) {
   const goals = useNexora((s) => s.goals)
   const projects = useNexora((s) => s.projects)
   const entries = useNexora((s) => s.entries)
-  const weekStartsOn = useNexora((s) => s.settings.weekStartsOn)
+  const settings = useNexora((s) => s.settings)
+  const weekStartsOn = settings.weekStartsOn
 
   const items = useMemo(
     () =>
@@ -25,8 +26,9 @@ export function RemindersCard({ limit = 8 }: { limit?: number }) {
         projects,
         hasJournalToday: entries.some((e) => e.date === today),
         weekStartsOn,
+        enabledKinds: settings.reminderPreferences,
       }).slice(0, limit),
-    [today, tasks, habits, goals, projects, entries, weekStartsOn, limit],
+    [today, tasks, habits, goals, projects, entries, weekStartsOn, settings.reminderPreferences, limit],
   )
 
   return (
