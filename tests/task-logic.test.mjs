@@ -577,6 +577,33 @@ test("virtual recurrence expansion keeps offset-only timestamp tasks on their lo
 })
 
 
+test("calendar recurrence visibility follows the browser day for another task timezone", () => {
+  const previousTimezone = process.env.TZ
+  process.env.TZ = "Europe/Amsterdam"
+  try {
+    const root = task("los-angeles-late-series", {
+      timezone: "America/Los_Angeles",
+      startAt: "2026-01-02T07:30:00.000Z", // 23:30 on Jan 1 in Los Angeles; 08:30 Jan 2 in Amsterdam
+      endAt: "2026-01-02T08:30:00.000Z",
+      recurrenceRule: { frequency: "daily", interval: 1 },
+    })
+
+    const visibleOnAmsterdamJan2 = expandTaskOccurrences([root], "2026-01-02", "2026-01-02")
+    assert.equal(visibleOnAmsterdamJan2.length, 1)
+    assert.equal(visibleOnAmsterdamJan2[0]?.occurrenceDate, "2026-01-01")
+    assert.equal(dateTimeLocalDateKey(visibleOnAmsterdamJan2[0]?.task.startAt), "2026-01-02")
+    assert.equal(dateTimeLocalDateKey(visibleOnAmsterdamJan2[0]?.task.startAt, root.timezone), "2026-01-01")
+
+    const visibleOnAmsterdamJan3 = expandTaskOccurrences([root], "2026-01-03", "2026-01-03")
+    assert.equal(visibleOnAmsterdamJan3.length, 1)
+    assert.equal(visibleOnAmsterdamJan3[0]?.occurrenceDate, "2026-01-02")
+    assert.equal(dateTimeLocalDateKey(visibleOnAmsterdamJan3[0]?.task.startAt), "2026-01-03")
+  } finally {
+    if (previousTimezone === undefined) delete process.env.TZ
+    else process.env.TZ = previousTimezone
+  }
+})
+
 test("offset-based daily recurrence preserves task wall-clock time across spring DST", () => {
   const root = task("spring-dst-series", {
     timezone: "Europe/Amsterdam",
