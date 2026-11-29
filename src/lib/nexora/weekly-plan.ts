@@ -60,6 +60,7 @@ export type WeeklyPlanSnapshot = {
 function projectActivityScore(project: Project, tasks: Task[], sessions: TimeSession[], week: WeekBounds): number {
   const related = tasks.filter(
     (t) =>
+      !t.archived &&
       !t.deletedAt &&
       (t.projectId === project.id || (t.projectIds ?? []).includes(project.id)),
   )
@@ -69,9 +70,21 @@ function projectActivityScore(project: Project, tasks: Task[], sessions: TimeSes
     const d = (t.completedAt || t.updatedAt || "").slice(0, 10)
     return d >= week.start && d <= week.end
   }).length
+  // Time sessions belong to tasks in the current data model. Attribute their
+  // minutes to a project through the task relation instead of reading a
+  // non-existent TimeSession.projectId field.
+  const relatedTaskIds = new Set(related.map((task) => task.id))
   const sessionMin = sessions
-    .filter((s) => s.projectId === project.id && s.startedAt.slice(0, 10) >= week.start && s.startedAt.slice(0, 10) <= week.end)
-    .reduce((acc, s) => acc + (s.durationMinutes || 0), 0)
+    .filter((session) => {
+      const day = session.startedAt.slice(0, 10)
+      return (
+        session.taskId != null &&
+        relatedTaskIds.has(session.taskId) &&
+        day >= week.start &&
+        day <= week.end
+      )
+    })
+    .reduce((acc, session) => acc + (session.durationMinutes || 0), 0)
   return open * 3 + doneInWeek * 2 + Math.min(20, Math.floor(sessionMin / 15))
 }
 
