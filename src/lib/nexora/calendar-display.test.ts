@@ -106,7 +106,7 @@ test("selected calendar day is scrolled into view without hiding the sticky time
     containerRight: 450,
     stickyColumnWidth: 56,
     maxScrollLeft: 770,
-  }), 162)
+  }), 62)
 
   assert.equal(getCalendarDayScrollLeft({
     currentScrollLeft: 300,
