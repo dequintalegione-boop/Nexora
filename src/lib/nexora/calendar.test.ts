@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { getAgendaLoadIncrement, getCalendarAutoScrollDelta, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarKeyboardResizeRange, getCalendarResizePatch, getCalendarResizeDeltaSteps, getCalendarResizeRange, getCalendarSelectionRange, getCalendarSessionRange, getCalendarSessionRanges, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
+import { getAgendaLoadIncrement, getCalendarAutoScrollDelta, getCalendarCreatePatch, getCalendarCreateRange, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarKeyboardResizeRange, getCalendarResizePatch, getCalendarResizeDeltaSteps, getCalendarResizeRange, getCalendarSelectionRange, getCalendarSessionRange, getCalendarSessionRanges, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
 import { dateTimeLocalDateKey, dateTimeLocalInputValue, dateTimeLocalNextDayStartValue, isoDate, localDateTimeInputToISO } from "./dates.ts"
 import type { Task, TimeSession } from "./types.ts"
 
@@ -217,6 +217,28 @@ test("adjacent calendar events can reuse the same full-width column", () => {
     [0, 1, 100],
     [0, 1, 100],
   ])
+})
+
+test("calendar quick-create range reports the real midnight boundary after snapping", () => {
+  assert.deepEqual(getCalendarCreateRange(23 * 60, 60), {
+    start: 23 * 60,
+    end: 24 * 60,
+  })
+
+  assert.deepEqual(getCalendarCreateRange(9 * 60, 14 * 60 + 59), {
+    start: 9 * 60,
+    end: 24 * 60,
+  })
+
+  assert.deepEqual(getCalendarCreateRange(23 * 60 + 58, 60), {
+    start: 23 * 60 + 45,
+    end: 24 * 60,
+  })
+
+  assert.deepEqual(getCalendarCreateRange(23 * 60 + 30, 10), {
+    start: 23 * 60 + 30,
+    end: 23 * 60 + 45,
+  })
 })
 
 test("calendar create and resize patches preserve a minimum 15-minute duration", () => {

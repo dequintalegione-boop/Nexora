@@ -2443,3 +2443,16 @@
     display: inline;
   }
 }
+
+
+/* Show midnight as the actual 24:00 boundary; time inputs cannot represent it. */
+.nexora-quick-midnight {
+  min-height: 1.9rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.nexora-quick-midnight:disabled {
+  cursor: default;
+  opacity: .75;
+}
