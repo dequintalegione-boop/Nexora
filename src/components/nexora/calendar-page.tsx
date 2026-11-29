@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, t
 import { format } from "date-fns"
 import { useNavigate } from "@tanstack/react-router"
 import { ru } from "date-fns/locale"
-import { CalendarDays, CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Filter, Play, Plus, RefreshCw, Search, SlidersHorizontal } from "lucide-react"
+import { CalendarDays, CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Filter, GripVertical, Play, Plus, RefreshCw, Search, SlidersHorizontal } from "lucide-react"
 import {
   addDays,
   isoDate,
@@ -91,6 +91,10 @@ const PRIORITY_COLOR: Record<string, string> = {
   medium: "nexora-calendar-priority-medium",
   high: "nexora-calendar-priority-high",
   critical: "nexora-calendar-priority-critical",
+}
+
+function canDragCalendarTask(task: CalendarTask) {
+  return !task.virtualOccurrence || Boolean(task.recurrenceParentId && task.occurrenceDate)
 }
 
 function localTimeLabel(minutes: number) {
@@ -691,11 +695,8 @@ export function CalendarPage() {
       <button
         key={task.id}
         type="button"
-        draggable={!task.virtualOccurrence || Boolean(task.recurrenceParentId && task.occurrenceDate)}
-        onPointerDown={(event) => beginTouchTaskDrag(event, task)}
-        onPointerMove={moveTouchTaskDrag}
-        onPointerUp={finishTouchTaskDrag}
-        onPointerCancel={cancelTouchTaskDrag}
+        draggable={canDragCalendarTask(task)}
+        onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
         onContextMenu={(event) => openContextMenu(event, task)}
         onClick={(event) => {
           if (handleTouchTaskClick(event)) return
@@ -711,6 +712,7 @@ export function CalendarPage() {
         className={eventChipClass(task, isDue ? "due" : "scheduled")}
         title={`${task.title}${time ? ` · ${time}` : ""}${isDue ? " · срок" : ""}${task.virtualOccurrence ? " · повторение" : ""}`}
       >
+        {renderTouchDragHandle(task)}
         {time ? <span className="mr-1 tabular-nums opacity-80">{time}</span> : null}
         <span className="inline-flex min-w-0 items-center gap-1">
           {task.title}
@@ -811,7 +813,7 @@ export function CalendarPage() {
     updateTask(taskId, getCalendarDayDropPatch(task, target.day))
   }
 
-  const beginTouchTaskDrag = (event: PointerEvent<HTMLButtonElement>, task: CalendarTask) => {
+  const beginTouchTaskDrag = (event: PointerEvent<HTMLElement>, task: CalendarTask) => {
     if (event.pointerType !== "touch" || !event.isPrimary) return
     if (task.virtualOccurrence && (!task.recurrenceParentId || !task.occurrenceDate)) return
     suppressTouchClickRef.current = false
@@ -829,7 +831,7 @@ export function CalendarPage() {
     setTouchTaskDrag(drag)
   }
 
-  const moveTouchTaskDrag = (event: PointerEvent<HTMLButtonElement>) => {
+  const moveTouchTaskDrag = (event: PointerEvent<HTMLElement>) => {
     const current = touchTaskDragRef.current
     if (!current || current.pointerId !== event.pointerId) return
     const distance = Math.hypot(event.clientX - current.startX, event.clientY - current.startY)
@@ -842,7 +844,7 @@ export function CalendarPage() {
     setTouchTaskDrag(next)
   }
 
-  const finishTouchTaskDrag = (event: PointerEvent<HTMLButtonElement>) => {
+  const finishTouchTaskDrag = (event: PointerEvent<HTMLElement>) => {
     const current = touchTaskDragRef.current
     if (!current || current.pointerId !== event.pointerId) return
     const target = current.active
@@ -856,7 +858,7 @@ export function CalendarPage() {
     setTouchTaskDrag(null)
   }
 
-  const cancelTouchTaskDrag = (event: PointerEvent<HTMLButtonElement>) => {
+  const cancelTouchTaskDrag = (event: PointerEvent<HTMLElement>) => {
     const current = touchTaskDragRef.current
     if (!current || current.pointerId !== event.pointerId) return
     if (current.active) suppressTouchClickRef.current = true
@@ -870,6 +872,23 @@ export function CalendarPage() {
     event.preventDefault()
     event.stopPropagation()
     return true
+  }
+
+  const renderTouchDragHandle = (task: CalendarTask) => {
+    if (!canDragCalendarTask(task)) return null
+    return (
+      <span
+        aria-hidden="true"
+        className="nexora-calendar-drag-handle"
+        onPointerDown={(event) => beginTouchTaskDrag(event, task)}
+        onPointerMove={moveTouchTaskDrag}
+        onPointerUp={finishTouchTaskDrag}
+        onPointerCancel={cancelTouchTaskDrag}
+        onLostPointerCapture={cancelTouchTaskDrag}
+      >
+        <GripVertical size={13} strokeWidth={2.2} />
+      </span>
+    )
   }
 
   /** Open the floating quick-create form next to the clicked cell without moving the visible range. */
@@ -1224,11 +1243,8 @@ export function CalendarPage() {
                     <button
                       key={task.id}
                       type="button"
-                      draggable={!task.virtualOccurrence || Boolean(task.recurrenceParentId && task.occurrenceDate)}
-                      onPointerDown={(event) => beginTouchTaskDrag(event, task)}
-                      onPointerMove={moveTouchTaskDrag}
-                      onPointerUp={finishTouchTaskDrag}
-                      onPointerCancel={cancelTouchTaskDrag}
+                      draggable={canDragCalendarTask(task)}
+                      onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
                       onDragStart={(event) => {
                         draggedTaskRef.current = task
                         // Remember where inside the block it was grabbed so the drop keeps that point under the cursor.
@@ -1264,6 +1280,7 @@ export function CalendarPage() {
                       }}
                       title={`${task.title} · ${formatRange(previewStart, previewEnd)}${task.virtualOccurrence ? " · повторение" : ""}`}
                     >
+                      {renderTouchDragHandle(task)}
                       <span className="nexora-calendar-event-time">
                         {formatRange(previewStart, previewEnd)}
                       </span>
@@ -2129,15 +2146,12 @@ export function CalendarPage() {
                           <button
                             type="button"
                             className={cn("nexora-calendar-agenda-task min-w-0 flex-1", PRIORITY_COLOR[task.priority] ?? PRIORITY_COLOR.none, isDoneStatus(task.status, settings) && "opacity-55 line-through", task.virtualOccurrence && "border-dashed")}
-                            onPointerDown={(event) => beginTouchTaskDrag(event, task)}
-                            onPointerMove={moveTouchTaskDrag}
-                            onPointerUp={finishTouchTaskDrag}
-                            onPointerCancel={cancelTouchTaskDrag}
+                            onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
                             onClick={(event) => {
                               if (handleTouchTaskClick(event)) return
                               onEventClick(task)
                             }}
-                            draggable={!task.virtualOccurrence || Boolean(task.recurrenceParentId && task.occurrenceDate)}
+                            draggable={canDragCalendarTask(task)}
                             onDragStart={(event) => {
                               draggedTaskRef.current = task
                               event.dataTransfer.setData("text/task-id", task.id)
@@ -2145,6 +2159,7 @@ export function CalendarPage() {
                             }}
                             onDragEnd={() => { draggedTaskRef.current = null }}
                           >
+                            {renderTouchDragHandle(task)}
                             <span className="block truncate text-[12px] font-semibold">{task.title}</span>
                             <span className="mt-1 block text-[10px] opacity-65">
                               {task.dueDate === day && task.scheduledDate !== day && task.startAt?.slice(0, 10) !== day
@@ -2176,15 +2191,12 @@ export function CalendarPage() {
                             <button
                               type="button"
                               className={cn("nexora-calendar-agenda-task min-w-0 flex-1", PRIORITY_COLOR[task.priority] ?? PRIORITY_COLOR.none, isCompleted && "opacity-55 line-through", (isDueOnly || task.virtualOccurrence) && "border-dashed")}
-                              onPointerDown={(event) => beginTouchTaskDrag(event, task)}
-                              onPointerMove={moveTouchTaskDrag}
-                              onPointerUp={finishTouchTaskDrag}
-                              onPointerCancel={cancelTouchTaskDrag}
+                              onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
                               onClick={(event) => {
                                 if (handleTouchTaskClick(event)) return
                                 onEventClick(task)
                               }}
-                              draggable={!task.virtualOccurrence || Boolean(task.recurrenceParentId && task.occurrenceDate)}
+                              draggable={canDragCalendarTask(task)}
                               onDragStart={(event) => {
                                 draggedTaskRef.current = task
                                 event.dataTransfer.setData("text/task-id", task.id)
@@ -2192,6 +2204,7 @@ export function CalendarPage() {
                               }}
                               onDragEnd={() => { draggedTaskRef.current = null }}
                             >
+                              {renderTouchDragHandle(task)}
                               <span className="block truncate text-[12px] font-semibold">{task.title}</span>
                               <span className="mt-1 block text-[10px] tabular-nums opacity-65">
                                 {range ? formatRange(range.start, range.end) : isDueOnly ? "Дедлайн" : "Запланировано"}
@@ -2296,15 +2309,12 @@ export function CalendarPage() {
                               isDoneStatus(task.status, settings) && "opacity-55 line-through",
                               (isDue || task.virtualOccurrence) && "border-dashed",
                             )}
-                            onPointerDown={(event) => beginTouchTaskDrag(event, task)}
-                            onPointerMove={moveTouchTaskDrag}
-                            onPointerUp={finishTouchTaskDrag}
-                            onPointerCancel={cancelTouchTaskDrag}
+                            onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
                             onClick={(event) => {
                               if (handleTouchTaskClick(event)) return
                               onEventClick(task)
                             }}
-                            draggable={!task.virtualOccurrence || Boolean(task.recurrenceParentId && task.occurrenceDate)}
+                            draggable={canDragCalendarTask(task)}
                             onDragStart={(event) => {
                               draggedTaskRef.current = task
                               event.dataTransfer.setData("text/task-id", task.id)
@@ -2312,6 +2322,7 @@ export function CalendarPage() {
                             }}
                             onDragEnd={() => { draggedTaskRef.current = null }}
                           >
+                            {renderTouchDragHandle(task)}
                             <span className="flex w-20 shrink-0 items-center gap-1.5 text-xs tabular-nums text-white/55">
                               <Clock3 size={12} />
                               {time ?? (isDue ? "дедлайн" : "весь день")}
