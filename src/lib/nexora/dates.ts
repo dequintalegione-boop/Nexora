@@ -5,6 +5,22 @@ export function isoDate(d = new Date()): string {
   return `${y}-${m}-${day}`
 }
 
+/** Format a stored timestamp for a browser-local datetime-local input. */
+export function dateTimeLocalInputValue(value: string | null | undefined): string {
+  if (!value) return ""
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ""
+  const pad = (part: number) => String(part).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/** Convert a browser-local datetime-local value to an absolute ISO timestamp. */
+export function localDateTimeInputToISO(value: string | null | undefined): string | undefined {
+  if (!value) return undefined
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
+}
+
 /**
  * Resolve a date-time string to a calendar day. Offset timestamps are converted
  * to the requested IANA timezone (or the browser timezone when none is supplied).
