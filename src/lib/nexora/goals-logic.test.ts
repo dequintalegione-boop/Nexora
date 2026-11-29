@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import {
+  appendGoalHistory,
   clampProgress,
   defaultOutcomeForClose,
   groupGoalsByHorizon,
@@ -90,4 +91,26 @@ test("default close outcome uses computed quantitative progress", () => {
     currentValue: 10,
     progress: 0,
   }), "completed", "2026-11-28"), "achieved")
+})
+
+
+test("appendGoalHistory keeps only the newest 100 events", () => {
+  const history = Array.from({ length: 100 }, (_, index) => ({
+    at: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+    change: "Событие " + index,
+  }))
+  const next = appendGoalHistory(history, "2026-05-01T00:00:00.000Z", "Цель завершена")
+  assert.equal(next.length, 100)
+  assert.equal(next[0]?.change, "Событие 1")
+  assert.equal(next[99]?.change, "Цель завершена")
+})
+
+test("appendGoalHistory coalesces rapid repeated progress updates", () => {
+  const first = appendGoalHistory([], "2026-11-29T10:00:00.000Z", "Изменено: прогресс")
+  const second = appendGoalHistory(first, "2026-11-29T10:00:01.000Z", "Изменено: прогресс")
+  assert.equal(second.length, 1)
+  assert.equal(second[0]?.at, "2026-11-29T10:00:01.000Z")
+
+  const later = appendGoalHistory(second, "2026-11-29T10:00:03.500Z", "Изменено: прогресс")
+  assert.equal(later.length, 2)
 })
