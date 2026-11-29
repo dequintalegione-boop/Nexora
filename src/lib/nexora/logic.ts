@@ -100,18 +100,7 @@ export function regularity(habit: Habit, logs: Map<string, HabitLog>, today: str
   return Math.round((done / due) * 100)
 }
 
-export function projectProgress(project: Project, tasks: Task[]): number {
-  if (typeof project.progress === "number") {
-    return Math.max(0, Math.min(100, Math.round(project.progress)))
-  }
-  const related = tasks.filter((task) => {
-    if (task.archived || task.deletedAt || task.status === "cancelled") return false
-    return task.projectId === project.id || Boolean(task.projectIds?.includes(project.id))
-  })
-  if (related.length === 0) return 0
-  const done = related.filter((task) => task.status === "done").length
-  return Math.round((done / related.length) * 100)
-}
+export { projectProgress } from "./project-progress.ts"
 
 export function isBlocked(task: Task, tasks: Task[]): boolean {
   if (!task.dependsOn?.length) return false
