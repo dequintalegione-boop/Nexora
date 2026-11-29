@@ -14,6 +14,7 @@ import {
 import {
   getAgendaLoadIncrement,
   getCalendarCreatePatch,
+  getCalendarCreateRange,
   getCalendarAutoScrollDelta,
   getCalendarDayActivity,
   getCalendarDayDropPatch,
@@ -1329,6 +1330,10 @@ export function CalendarPage() {
     return () => window.removeEventListener("keydown", onKey)
   })
 
+  const quickCreateRange = selectedSlot === null
+    ? null
+    : getCalendarCreateRange(selectedSlot, selectedDuration)
+
   return (
     <div className="nexora-calendar-page mx-auto w-full max-w-none space-y-3 pb-6">
       <div className="nexora-calendar-toolbar">
@@ -2183,18 +2188,31 @@ export function CalendarPage() {
                     }}
                   />
                   <span>—</span>
-                  <input
-                    type="time"
-                    step={900}
-                    className="nexora-calendar-control"
-                    aria-label="Конец"
-                    value={localTimeLabel(Math.min(selectedSlot + selectedDuration, 24 * 60 - 1))}
-                    onChange={(event) => {
-                      const [h, m] = event.target.value.split(":").map(Number)
-                      if (Number.isNaN(h) || Number.isNaN(m)) return
-                      setSelectedDuration(Math.max(15, h * 60 + m - selectedSlot))
-                    }}
-                  />
+                  {quickCreateRange?.end === 24 * 60 ? (
+                    <button
+                      type="button"
+                      className="nexora-calendar-control nexora-quick-midnight"
+                      aria-label="Конец в полночь, 24:00. Нажмите, чтобы сдвинуть конец раньше."
+                      title="Задача заканчивается в полночь. Нажмите, чтобы изменить время."
+                      disabled={quickCreateRange.start >= 24 * 60 - 15}
+                      onClick={() => setSelectedDuration(Math.max(15, selectedDuration - 15))}
+                    >
+                      24:00
+                    </button>
+                  ) : (
+                    <input
+                      type="time"
+                      step={900}
+                      className="nexora-calendar-control"
+                      aria-label="Конец"
+                      value={localTimeLabel(quickCreateRange?.end ?? selectedSlot + selectedDuration)}
+                      onChange={(event) => {
+                        const [h, m] = event.target.value.split(":").map(Number)
+                        if (Number.isNaN(h) || Number.isNaN(m)) return
+                        setSelectedDuration(Math.max(15, h * 60 + m - selectedSlot))
+                      }}
+                    />
+                  )}
                 </>
               )}
               <button
