@@ -1,5 +1,5 @@
 import type { RecurrenceRule, Task } from "./types"
-import { dateTimeLocalDateKey } from "./dates.ts"
+import { dateTimeLocalDateKey, shiftDateTimeByCalendarDays } from "./dates.ts"
 
 const DAY_MS = 86_400_000
 const MAX_SCAN_DAYS = 36_600
@@ -260,11 +260,6 @@ function dateDifference(left: string, right: string): number {
   return leftValue === null || rightValue === null ? 0 : leftValue - rightValue
 }
 
-function shiftDateTime(value: string | undefined, days: number): string | undefined {
-  if (!value || !/^\d{4}-\d{2}-\d{2}/.test(value)) return value
-  return shiftDate(value.slice(0, 10), days) + value.slice(10)
-}
-
 function taskRule(task: Task): RecurrenceRule | undefined {
   return task.recurrenceRule ?? (task.repeat ? { frequency: task.repeat, interval: 1 } : undefined)
 }
@@ -285,7 +280,7 @@ export function expandTaskOccurrences(
   for (const root of roots) {
     if (root.deletedAt || root.archived) continue
     const rule = taskRule(root)!
-    const startDate = root.recurrenceStartDate ?? root.occurrenceDate ?? root.scheduledDate ?? root.dueDate ?? dateTimeLocalDateKey(root.startAt)
+    const startDate = root.recurrenceStartDate ?? root.occurrenceDate ?? root.scheduledDate ?? root.dueDate ?? dateTimeLocalDateKey(root.startAt, root.timezone)
     if (!startDate) continue
 
     const scheduledAnchor = root.recurrenceStartScheduledDate ?? root.scheduledDate
@@ -294,8 +289,8 @@ export function expandTaskOccurrences(
     const endAtAnchor = root.recurrenceStartEndAt ?? root.endAt
     const scheduledOffset = scheduledAnchor ? dateDifference(scheduledAnchor, startDate) : 0
     const dueOffset = dueAnchor ? dateDifference(dueAnchor, startDate) : 0
-    const startAtOffset = startAtAnchor ? dateDifference(dateTimeLocalDateKey(startAtAnchor) ?? startDate, startDate) : 0
-    const endAtOffset = endAtAnchor ? dateDifference(dateTimeLocalDateKey(endAtAnchor) ?? startDate, startDate) : 0
+    const startAtOffset = startAtAnchor ? dateDifference(dateTimeLocalDateKey(startAtAnchor, root.timezone) ?? startDate, startDate) : 0
+    const endAtOffset = endAtAnchor ? dateDifference(dateTimeLocalDateKey(endAtAnchor, root.timezone) ?? startDate, startDate) : 0
     const offsets = [
       scheduledAnchor ? scheduledOffset : 0,
       dueAnchor ? dueOffset : 0,
@@ -350,8 +345,8 @@ export function expandTaskOccurrences(
           occurrenceNumber: occurrence.number,
           scheduledDate: scheduledAnchor ? shiftDate(scheduledAnchor, offset) : undefined,
           dueDate: dueAnchor ? shiftDate(dueAnchor, offset) : undefined,
-          startAt: shiftDateTime(startAtAnchor, offset),
-          endAt: shiftDateTime(endAtAnchor, offset),
+          startAt: shiftDateTimeByCalendarDays(startAtAnchor, offset, root.timezone),
+          endAt: shiftDateTimeByCalendarDays(endAtAnchor, offset, root.timezone),
           recurrenceStartDate: startDate,
           recurrenceStartScheduledDate: scheduledAnchor,
           recurrenceStartDueDate: dueAnchor,
@@ -367,7 +362,7 @@ export function expandTaskOccurrences(
       const visibleDates = [
         occurrenceTask.scheduledDate,
         occurrenceTask.dueDate,
-        dateTimeLocalDateKey(occurrenceTask.startAt),
+        dateTimeLocalDateKey(occurrenceTask.startAt, occurrenceTask.timezone),
       ].filter((value): value is string => Boolean(value))
       const isInRange = visibleDates.length
         ? visibleDates.some((date) => {
@@ -393,7 +388,7 @@ export function expandTaskOccurrences(
       const visibleDates = [
         savedTask.scheduledDate,
         savedTask.dueDate,
-        dateTimeLocalDateKey(savedTask.startAt),
+        dateTimeLocalDateKey(savedTask.startAt, savedTask.timezone),
       ].filter((value): value is string => Boolean(value))
       const isInRange = visibleDates.length
         ? visibleDates.some((value) => {
