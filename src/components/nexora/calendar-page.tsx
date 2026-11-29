@@ -1713,7 +1713,7 @@ export function CalendarPage() {
                         data-mini-day={day}
                         aria-current={day === today ? "date" : undefined}
                         aria-pressed={day === selected}
-                        aria-label={dayLabel + ". Запланировано: " + scheduled + "; дедлайны: " + deadlines + "; завершено: " + completed + "; временные блоки: " + timeBlocks + "; сессии: " + sessionsCount + "."}
+                        aria-label={dayLabel + ". Запланировано: " + scheduled + "; дедлайны: " + deadlines + "; завершено: " + completed + "; временные блоки: " + timeBlocks + "; сессии: " + sessionsCount + "; привычек по плану: " + (daily?.habitsDue ?? 0) + "; выполнено привычек: " + (daily?.habitsDone ?? 0) + "; записей дневника: " + (daily?.hasJournalEntry ? 1 : 0) + "."}
                         title={dayLabel}
                         tabIndex={day === miniCalendarFocusDay ? 0 : -1}
                         className={cn(
@@ -1802,12 +1802,15 @@ export function CalendarPage() {
                   {days.map((day, index) => {
                     if (!day) return <span key={`empty-${index}`} />
                     const date = parseISODate(day)
-                    const hasItems = (dayCounts.get(day) ?? 0) > 0 || (calendarDailyActivity.get(day)?.habitsDue ?? 0) > 0 || Boolean(calendarDailyActivity.get(day)?.hasJournalEntry)
                     const daily = calendarDailyActivity.get(day)
+                    const hasTaskItems = (dayCounts.get(day) ?? 0) > 0
+                    const hasDailyItems = (daily?.habitsDue ?? 0) > 0 || Boolean(daily?.hasJournalEntry)
                     return (
                       <button
                         key={day}
                         type="button"
+                        aria-label={`${format(parseISODate(day), "d MMMM", { locale: ru })}: задач ${dayCounts.get(day) ?? 0}, привычек ${daily?.habitsDue ?? 0}, дневник ${daily?.hasJournalEntry ? "есть" : "нет"}`}
+                        title={`${format(parseISODate(day), "d MMMM", { locale: ru })} · задач ${dayCounts.get(day) ?? 0} · привычек ${daily?.habitsDone ?? 0}/${daily?.habitsDue ?? 0}${daily?.hasJournalEntry ? " · запись дневника" : ""}`}
                         onClick={() => {
                           setSelectedDate(day)
                           setView("day")
@@ -1820,7 +1823,13 @@ export function CalendarPage() {
                         )}
                       >
                         {date.getDate()}
-                        {hasItems && day !== today ? <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-accent" /> : null}
+                        {(hasTaskItems || hasDailyItems) && (
+                          <span className="absolute -bottom-0.5 left-1/2 flex -translate-x-1/2 items-center gap-[2px]" aria-hidden="true">
+                            {hasTaskItems && <i className="h-1 w-1 rounded-full bg-sky-400" />}
+                            {daily?.habitsDue ? <i className="h-1 w-1 rounded-full bg-emerald-400" /> : null}
+                            {daily?.hasJournalEntry ? <i className="h-1 w-1 rounded-full bg-indigo-300" /> : null}
+                          </span>
+                        )}
                       </button>
                     )
                   })}
@@ -1895,8 +1904,9 @@ export function CalendarPage() {
                 <button
                   key={day}
                   type="button"
-                  className={cn("nexora-calendar-day-link", day === today && "nexora-calendar-today-header")}
+                  className={cn("nexora-calendar-day-link flex-col gap-1 py-1", day === today && "nexora-calendar-today-header")}
                   title="Открыть день"
+                  aria-label={`${format(parseISODate(day), "EEEE, d MMMM", { locale: ru })}. ${calendarDailyActivity.get(day)?.habitsDue ?? 0} привычек по расписанию. ${calendarDailyActivity.get(day)?.hasJournalEntry ? "Есть запись дневника." : "Нет записи дневника."}`}
                   onClick={() => {
                     setSelectedDate(day)
                     setView("day")
@@ -1905,6 +1915,7 @@ export function CalendarPage() {
                   <span className="block text-[11px] font-medium tabular-nums">
                     {format(parseISODate(day), "EEE d.MM", { locale: ru })}
                   </span>
+                  {renderDailyMarkers(day)}
                 </button>
               ))}
             </div>
@@ -1925,14 +1936,16 @@ export function CalendarPage() {
                 <button
                   key={day}
                   type="button"
-                  className={cn("nexora-calendar-day-link", day === today && "nexora-calendar-today-header")}
+                  className={cn("nexora-calendar-day-link flex-col gap-1 py-1", day === today && "nexora-calendar-today-header")}
                   title="Открыть день"
+                  aria-label={`${format(parseISODate(day), "EEEE, d MMMM", { locale: ru })}. ${calendarDailyActivity.get(day)?.habitsDue ?? 0} привычек по расписанию. ${calendarDailyActivity.get(day)?.hasJournalEntry ? "Есть запись дневника." : "Нет записи дневника."}`}
                   onClick={() => {
                     setSelectedDate(day)
                     setView("day")
                   }}
                 >
                   <span className="block text-[11px] font-medium tabular-nums">{format(parseISODate(day), "EEE d.MM", { locale: ru })}</span>
+                  {renderDailyMarkers(day)}
                 </button>
               ))}
             </div>
@@ -1944,8 +1957,9 @@ export function CalendarPage() {
         {view === "day" ? (
           <div ref={calendarScrollRef} className="nexora-calendar-scroll">
             <div style={{ width: "max(100%, 13rem)" }}>
-              <div className="nexora-calendar-day-title border-b border-white/10 bg-black/25 px-4 py-3 text-sm font-medium capitalize text-white/70">
-                {format(parseISODate(selected), "EEEE, d MMMM", { locale: ru })}
+              <div className="nexora-calendar-day-title flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/25 px-4 py-3 text-sm font-medium capitalize text-white/70">
+                <span>{format(parseISODate(selected), "EEEE, d MMMM", { locale: ru })}</span>
+                {renderDailyMarkers(selected)}
               </div>
               {renderTimeGrid([selected])}
             </div>
