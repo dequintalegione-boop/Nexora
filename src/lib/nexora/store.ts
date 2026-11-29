@@ -30,7 +30,8 @@ import type {
   RecurrenceRule,
   TimeSession,
   PomodoroPhase,
-, ReadingItem } from "./types"
+  ReadingItem,
+} from "./types"
 
 function nid(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-3)}`
