@@ -1234,15 +1234,16 @@ export function CalendarPage() {
 
   const openNewFromButton = () => {
     const rect = newTaskButtonRef.current?.getBoundingClientRect()
+    const day = view === "month" ? monthFocusDay : selected
     const { start, duration } = getCalendarQuickCreateRange(
       now.getHours() * 60 + now.getMinutes(),
-      selected === today,
+      day === today,
       slotStartHour,
       slotEndHour,
       snapMinutes,
     )
     const anchor = rect ? { x: rect.right - 300, y: rect.bottom + 8 } : { x: 8, y: 64 }
-    selectSlot(selected, start, anchor, duration)
+    selectSlot(day, start, anchor, duration)
   }
 
   const openContextMenu = (event: ReactMouseEvent, task: CalendarTask) => {
