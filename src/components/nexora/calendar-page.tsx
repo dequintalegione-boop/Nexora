@@ -36,6 +36,7 @@ import { CalendarTimeGrid } from "./calendar/time-grid"
 import type { CalendarDropTarget, ResizeDraft, SlotSelectionDraft, TouchTaskDrag } from "./calendar/time-grid"
 import {
   canDragCalendarTask,
+  getCalendarDayScrollLeft,
   formatRange,
   isTaskOnDay,
   localTimeLabel,
@@ -218,6 +219,35 @@ export function CalendarPage() {
       if (frame) window.cancelAnimationFrame(frame)
     }
   }, [fitToWindow, view, slotStartHour, slotEndHour, snapMinutes, pixelsPerHour, updateSettings])
+
+  useEffect(() => {
+    if (view !== "week" && view !== "days") return
+    const frame = window.requestAnimationFrame(() => {
+      const container = calendarScrollRef.current
+      const target = container?.querySelector<HTMLElement>('[data-calendar-day="' + selected + '"]')
+      if (!container || !target) return
+
+      const containerRect = container.getBoundingClientRect()
+      const targetRect = target.getBoundingClientRect()
+      const stickyColumnWidth = container
+        .querySelector<HTMLElement>(".nexora-calendar-header-corner")
+        ?.getBoundingClientRect().width ?? 56
+      const nextScrollLeft = getCalendarDayScrollLeft({
+        currentScrollLeft: container.scrollLeft,
+        targetLeft: targetRect.left,
+        targetRight: targetRect.right,
+        containerLeft: containerRect.left,
+        containerRight: containerRect.right,
+        stickyColumnWidth,
+        maxScrollLeft: container.scrollWidth - container.clientWidth,
+      })
+
+      if (Math.abs(nextScrollLeft - container.scrollLeft) < 1) return
+      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+      container.scrollTo({ left: nextScrollLeft, behavior })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [view, selected])
 
   useEffect(() => {
     if (fitToWindow || (view !== "week" && view !== "days" && view !== "day")) return
@@ -1681,7 +1711,7 @@ export function CalendarPage() {
         ) : null}
 
         {view === "week" ? (
-          <div ref={calendarScrollRef} className="nexora-calendar-scroll">
+          <div ref={calendarScrollRef} className="nexora-calendar-scroll" role="region" aria-label="Календарь на неделю. Используйте горизонтальную прокрутку, чтобы увидеть остальные дни." tabIndex={0}>
             <div style={{ width: `max(100%, calc(3.5rem + ${visibleWeekDays.length} * 9.5rem))` }}>
             <div
               className="nexora-calendar-day-header grid border-b border-white/10 bg-black/25 text-center text-xs"
@@ -1692,6 +1722,7 @@ export function CalendarPage() {
                 <button
                   key={day}
                   type="button"
+                  data-calendar-day={day}
                   className={cn("nexora-calendar-day-link flex-col gap-1 py-1", day === today && "nexora-calendar-today-header")}
                   title="Открыть день"
                   aria-label={`${format(parseISODate(day), "EEEE, d MMMM", { locale: ru })}. ${calendarDailyActivity.get(day)?.habitsDue ?? 0} привычек по расписанию. ${calendarDailyActivity.get(day)?.hasJournalEntry ? "Есть запись дневника." : "Нет записи дневника."}`}
@@ -1713,7 +1744,7 @@ export function CalendarPage() {
         ) : null}
 
         {view === "days" ? (
-          <div ref={calendarScrollRef} className="nexora-calendar-scroll">
+          <div ref={calendarScrollRef} className="nexora-calendar-scroll" role="region" aria-label="Календарь на несколько дней. Используйте горизонтальную прокрутку, чтобы увидеть остальные дни." tabIndex={0}>
             <div style={{ width: `max(100%, calc(3.5rem + ${customDays.length} * 9.5rem))` }}>
             <div
               className="nexora-calendar-day-header grid border-b border-white/10 bg-black/25 text-center text-xs"
@@ -1724,6 +1755,7 @@ export function CalendarPage() {
                 <button
                   key={day}
                   type="button"
+                  data-calendar-day={day}
                   className={cn("nexora-calendar-day-link flex-col gap-1 py-1", day === today && "nexora-calendar-today-header")}
                   title="Открыть день"
                   aria-label={`${format(parseISODate(day), "EEEE, d MMMM", { locale: ru })}. ${calendarDailyActivity.get(day)?.habitsDue ?? 0} привычек по расписанию. ${calendarDailyActivity.get(day)?.hasJournalEntry ? "Есть запись дневника." : "Нет записи дневника."}`}
@@ -1743,7 +1775,7 @@ export function CalendarPage() {
         ) : null}
 
         {view === "day" ? (
-          <div ref={calendarScrollRef} className="nexora-calendar-scroll">
+          <div ref={calendarScrollRef} className="nexora-calendar-scroll" role="region" aria-label="Календарь на выбранный день." tabIndex={0}>
             <div style={{ width: "max(100%, 13rem)" }}>
               <div className="nexora-calendar-day-title flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/25 px-4 py-3 text-sm font-medium capitalize text-white/70">
                 <span>{format(parseISODate(selected), "EEEE, d MMMM", { locale: ru })}</span>
