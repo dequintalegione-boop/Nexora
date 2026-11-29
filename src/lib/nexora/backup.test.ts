@@ -61,6 +61,22 @@ const sampleData: Persisted = {
   goals: [
     { id: "goal-1", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", title: "Запуск", horizon: "yearly", status: "active", progress: 35, projectIds: ["project-1"], directionId: "direction-1" },
   ],
+  literature: [
+    {
+      id: "reading-1",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-02T00:00:00.000Z",
+      title: "Программирование TypeScript",
+      author: "Автор",
+      status: "reading",
+      rating: 5,
+      notes: "Конспект первой главы",
+      notesUrl: "https://example.com/notes",
+      startedAt: "2026-01-02",
+      tags: ["разработка"],
+      directionId: "direction-1",
+    },
+  ],
   sessions: [
     { id: "session-1", createdAt: "2026-01-02T10:00:00.000Z", updatedAt: "2026-01-02T10:00:00.000Z", kind: "focus", startedAt: "2026-01-02T09:00:00.000Z", endedAt: "2026-01-02T10:00:00.000Z", taskId: "task-1", durationMinutes: 60 },
   ],
