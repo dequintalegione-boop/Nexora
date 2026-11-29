@@ -2,7 +2,6 @@ import type { TaskAutomationRule, TaskAutomationRun } from "./automations"
 
 export type ID = string
 
-/** Built-in status keys kept for backward compatibility. */
 export type BuiltinTaskStatus =
   | "inbox"
   | "planned"
@@ -11,15 +10,12 @@ export type BuiltinTaskStatus =
   | "done"
   | "cancelled"
 
-/** Task status id: built-in key or custom id (e.g. custom_review). */
 export type TaskStatus = BuiltinTaskStatus | (string & {})
 
 export type BuiltinPriority = "none" | "low" | "medium" | "high" | "critical"
 
-/** Priority id: built-in key or custom id. */
 export type Priority = BuiltinPriority | (string & {})
 
-/** User-configurable status definition. */
 export interface StatusDefinition {
   id: string
   label: string
@@ -210,7 +206,6 @@ export interface Reflection {
   wins?: string
 }
 
-/** User-defined wellbeing scale (PRODUCT_SPECIFICATION §5.1). */
 export interface WellbeingMetricDefinition {
   id: string
   label: string
@@ -345,8 +340,9 @@ export interface Settings {
   activeLayoutId?: string
   enabledModules?: Partial<Record<NexoraModuleId, boolean>>
   wellbeingMetrics?: WellbeingMetricDefinition[]
-  /** Overrides for «Чем заняться?» scoring weights (§10 / §17). */
   nextActionWeights?: Partial<Record<string, number>>
+  /** Optional subset of task fields for CSV export; empty/undefined = full set. */
+  taskCsvExportFields?: string[]
 }
 
 export interface Persisted {
