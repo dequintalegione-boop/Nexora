@@ -11,6 +11,7 @@ import {
   canDragCalendarTask,
   formatRange,
   localTimeLabel,
+  PRIORITY_COLOR,
   taskMinutes,
 } from "@/lib/nexora/calendar-display"
 import type { CalendarTask, TaskMinutes } from "@/lib/nexora/calendar-display"
@@ -92,14 +93,6 @@ type CalendarTimeGridProps = {
   onResizeEnd: (event: PointerEvent<HTMLSpanElement>, task: CalendarTask) => void
   onResizeCancel: (event: PointerEvent<HTMLSpanElement>) => void
   onSessionClick: (taskId: string) => void
-}
-
-const PRIORITY_COLOR: Record<string, string> = {
-  none: "nexora-calendar-priority-none",
-  low: "nexora-calendar-priority-low",
-  medium: "nexora-calendar-priority-medium",
-  high: "nexora-calendar-priority-high",
-  critical: "nexora-calendar-priority-critical",
 }
 
 export function CalendarTimeGrid(props: CalendarTimeGridProps) {
