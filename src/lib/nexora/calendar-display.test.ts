@@ -4,7 +4,7 @@ import {
   canDragCalendarTask,
   getCalendarDayScrollLeft,
   getCalendarKeyboardSlotTarget,
-  formatRange
+  formatRange,
   isTaskOnDay,
   localTimeLabel,
   monthName,
