@@ -5,6 +5,18 @@ export function isoDate(d = new Date()): string {
   return `${y}-${m}-${day}`
 }
 
+/**
+ * Resolve a date-time string to the calendar day in the current browser timezone.
+ * Date-only values stay date-only; timestamps with offsets are converted before
+ * extracting their day so near-midnight events are not placed on the UTC day.
+ */
+export function dateTimeLocalDateKey(value: string | null | undefined): string | undefined {
+  if (!value) return undefined
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return value
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? undefined : isoDate(date)
+}
+
 export function parseISODate(value: string): Date {
   const [y, m, d] = value.split("-").map(Number)
   return new Date(y || 1970, (m || 1) - 1, d || 1)
