@@ -21,6 +21,9 @@ test("datetime-local task editor round-trips timestamps in the browser timezone"
   try {
     assert.equal(dateTimeLocalInputValue("2026-06-01T08:00:00.000Z"), "2026-06-01T10:00")
     assert.equal(localDateTimeInputToISO("2026-06-01T10:00"), "2026-06-01T08:00:00.000Z")
+    assert.equal(localDateTimeInputToISO("2026-03-29T02:30"), "2026-03-29T01:30:00.000Z")
+    assert.equal(dateTimeLocalInputValue("2026-03-29T01:30:00.000Z"), "2026-03-29T03:30")
+    assert.equal(localDateTimeInputToISO("2026-10-25T02:30"), "2026-10-25T00:30:00.000Z")
     assert.equal(dateTimeLocalInputValue(undefined), "")
     assert.equal(dateTimeLocalInputValue("2026-06-01"), "2026-06-01T00:00")
     assert.equal(localDateTimeInputToISO(""), undefined)
