@@ -44,3 +44,14 @@ export function getKanbanDropPatch(
   }
   return null
 }
+
+/** WIP: limit <= 0 or undefined means unlimited. */
+export function isKanbanWipExceeded(taskCount: number, limit?: number): boolean {
+  if (limit === undefined || limit === null || limit <= 0) return false
+  return taskCount > limit
+}
+
+export function kanbanWipRatio(taskCount: number, limit?: number): number | null {
+  if (limit === undefined || limit === null || limit <= 0) return null
+  return taskCount / limit
+}
