@@ -49,6 +49,17 @@ export type Measurement = "boolean" | "number" | "duration"
 export type DirectionColor = "accent" | "ok" | "warn"
 export type SessionKind = "free" | "focus" | "break"
 
+export type ReminderKind =
+  | "task_due"
+  | "task_overdue"
+  | "habit_today"
+  | "journal_empty"
+  | "weekly_review"
+  | "goal_review"
+  | "project_stale"
+
+export type ReminderPreferences = Partial<Record<ReminderKind, boolean>>
+
 export type PomodoroPhase = "focus" | "short_break" | "long_break"
 
 export interface PomodoroSettings {
@@ -413,6 +424,10 @@ export interface Settings {
   /** Full priority catalog (built-in + custom). */
   taskPriorities?: PriorityDefinition[]
   notificationsEnabled?: boolean
+  /** In-app and browser notification categories; absent keys default to enabled. */
+  reminderPreferences?: ReminderPreferences
+  /** Bounded day-scoped keys for suggestion notifications already delivered. */
+  deliveredReminderKeys?: string[]
   pomodoro?: PomodoroSettings
   /** Calendar planner snap interval in minutes. */
   calendarSnapMinutes?: 15 | 30 | 60
