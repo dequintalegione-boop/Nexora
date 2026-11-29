@@ -15,7 +15,7 @@ const sampleData: Persisted = {
     { id: "direction-1", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", title: "Работа", color: "accent", order: 0 },
   ],
   projects: [
-    { id: "project-1", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", title: "Nexora", description: "Разработка", status: "active", priority: "high", directionId: "direction-1" },
+    { id: "project-1", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", title: "Nexora", description: "Разработка", status: "active", priority: "high", directionId: "direction-1", startDate: "2026-01-02", dueDate: "2026-03-01", progress: 45, nextStep: "Подготовить релиз", notes: "Основной продукт", tags: ["разработка"] },
   ],
   tasks: [
     {
@@ -59,7 +59,7 @@ const sampleData: Persisted = {
     { id: "entry-1", createdAt: "2026-01-02T00:00:00.000Z", updatedAt: "2026-01-02T00:00:00.000Z", date: "2026-01-02", mood: 8, energy: 7, notes: "Заметка", reflection: { gratitude: "Семья" } },
   ],
   goals: [
-    { id: "goal-1", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", title: "Запуск", horizon: "yearly", status: "active", progress: 35, projectIds: ["project-1"], directionId: "direction-1" },
+    { id: "goal-1", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", title: "Запуск", horizon: "yearly", status: "completed", progress: 35, projectIds: ["project-1"], directionId: "direction-1", actualResult: "Вышла тестовая версия", outcome: "partial" },
   ],
   literature: [
     {
