@@ -86,7 +86,7 @@ export function HabitsPage() {
           const done = isDoneLog(habit, log)
           const scheduled = isScheduled(habit, today)
           const stats = computeHabitHistoryStats(habit, habitLogs, today, windowDays)
-          const heatDays = windowDays === 30 ? 28 : windowDays === 90 ? 84 : 112
+          const heatDays = windowDays === 30 ? 28 : windowDays === 90 ? 84 : 365
           const heat = buildHabitHeatmap(habit, habitLogs, today, heatDays)
 
           return (
