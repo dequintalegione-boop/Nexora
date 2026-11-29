@@ -11,15 +11,6 @@ function isGoalOverdue(goal: Goal, today: string): boolean {
   return goal.targetDate.slice(0, 10) < today.slice(0, 10)
 }
 
-export type ReminderKind =
-  | "task_due"
-  | "task_overdue"
-  | "habit_today"
-  | "journal_empty"
-  | "weekly_review"
-  | "goal_review"
-  | "project_stale"
-
 export type ReminderItem = {
   id: string
   kind: ReminderKind
@@ -148,7 +139,7 @@ export function buildReminders(input: ReminderInput): ReminderItem[] {
     }
   }
 
-  const enabledItems = items.filter((item) => input.enabledKinds?.[item.kind] !== false)
+  const enabledItems = items.filter((item) => isReminderKindEnabled(input.enabledKinds, item.kind))
   enabledItems.sort((a, b) => b.urgency - a.urgency || a.title.localeCompare(b.title, "ru"))
   return enabledItems
 }
@@ -177,4 +168,18 @@ export function appendReminderDeliveryKey(
 ): string[] {
   const max = Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : 500
   return [...(keys ?? []).filter((item) => item !== key), key].slice(-max)
+}
+
+
+/** Missing preferences default to enabled for profiles created before category settings. */
+export function isReminderKindEnabled(
+  preferences: Partial<Record<ReminderKind, boolean>> | undefined,
+  kind: ReminderKind,
+): boolean {
+  return preferences?.[kind] !== false
+}
+
+/** Route explicit task reminders into the due or overdue category. */
+export function getTaskReminderKind(task: Task, today: string): "task_due" | "task_overdue" {
+  return task.dueDate && task.dueDate.slice(0, 10) < today ? "task_overdue" : "task_due"
 }
