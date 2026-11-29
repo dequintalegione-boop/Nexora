@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { getAgendaLoadIncrement, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarKeyboardResizeRange, getCalendarResizePatch, getCalendarResizeRange, getCalendarSelectionRange, getCalendarSessionRange, getCalendarSessionRanges, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
+import { dateTimeLocalDateKey, isoDate } from "./dates.ts"
 import type { Task, TimeSession } from "./types.ts"
 
 const task: Task = {
@@ -27,6 +28,66 @@ test("a task deadline does not make its scheduled time block appear on the deadl
   assert.equal(isCalendarTaskDueOnlyOnDay(planned, "2026-11-28"), true)
   assert.equal(getCalendarTaskTime(planned, "2026-11-27"), "09:00")
   assert.equal(getCalendarTaskTime(planned, "2026-11-28"), undefined)
+})
+
+test("offset timestamps are assigned to their local calendar day in counts and activity markers", () => {
+  const startAt = "2026-11-27T23:30:00-05:00"
+  const localDay = dateTimeLocalDateKey(startAt)!
+  const datePrefix = startAt.slice(0, 10)
+  const offsetTask: Task = {
+    ...task,
+    id: "offset-calendar-task",
+    scheduledDate: undefined,
+    dueDate: datePrefix,
+    startAt,
+    endAt: "2026-11-28T01:00:00-05:00",
+  }
+
+  assert.equal(localDay, isoDate(new Date(startAt)))
+  assert.equal(dateTimeLocalDateKey("2026-11-27"), "2026-11-27")
+  assert.equal(dateTimeLocalDateKey(undefined), undefined)
+  assert.equal(isCalendarTaskDueOnlyOnDay(offsetTask, localDay), false)
+  assert.equal(isCalendarTaskDueOnlyOnDay(offsetTask, datePrefix), localDay !== datePrefix)
+
+  const counts = getCalendarDayTaskCounts([offsetTask])
+  assert.equal(counts.get(localDay), 1)
+  if (localDay !== datePrefix) assert.equal(counts.get(datePrefix), 1)
+
+  const days = [...new Set([localDay, datePrefix])]
+  const activity = getCalendarDayActivity([offsetTask], [], days, () => false)
+  assert.equal(activity.get(localDay)?.scheduled, 1)
+  assert.equal(activity.get(localDay)?.timeBlocks, 1)
+  if (localDay !== datePrefix) {
+    assert.equal(activity.get(datePrefix)?.scheduled, 0)
+    assert.equal(activity.get(datePrefix)?.deadlines, 1)
+  }
+
+  const completionTasks: Task[] = [
+    {
+      ...offsetTask,
+      id: "completed-at-offset",
+      scheduledDate: undefined,
+      dueDate: undefined,
+      startAt: undefined,
+      endAt: undefined,
+      completedAt: startAt,
+    },
+    {
+      ...offsetTask,
+      id: "updated-at-offset",
+      scheduledDate: undefined,
+      dueDate: undefined,
+      startAt: undefined,
+      endAt: undefined,
+      completedAt: undefined,
+      updatedAt: startAt,
+    },
+  ]
+  const completionActivity = getCalendarDayActivity(completionTasks, [], days, () => true)
+  assert.equal(completionActivity.get(localDay)?.completed, 2)
+  if (localDay !== datePrefix) {
+    assert.equal(completionActivity.get(datePrefix)?.completed, 0)
+  }
 })
 
 test("calendar day counts include start-time dates and de-duplicate schedule/deadline dates", () => {

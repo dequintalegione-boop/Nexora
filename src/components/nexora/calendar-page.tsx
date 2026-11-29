@@ -5,6 +5,7 @@ import { ru } from "date-fns/locale"
 import { CalendarDays, CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Filter, GripVertical, Play, Plus, RefreshCw, Search, SlidersHorizontal } from "lucide-react"
 import {
   addDays,
+  dateTimeLocalDateKey,
   isoDate,
   monthGrid,
   parseISODate,
@@ -125,7 +126,7 @@ function taskMinutes(task: Task, day?: string): TaskMinutes | null {
 
 function isTaskOnDay(task: Task, day: string) {
   if (task.deletedAt || task.archived) return false
-  return task.scheduledDate === day || task.dueDate === day || task.startAt?.slice(0, 10) === day
+  return task.scheduledDate === day || task.dueDate === day || dateTimeLocalDateKey(task.startAt) === day
 }
 
 function formatRange(start: number, end: number) {
@@ -540,10 +541,11 @@ export function CalendarPage() {
   const tasksForDay = (day: string) =>
     filteredCalendarTasks.filter((task) => {
       if (!isTaskOnDay(task, day)) return false
+      const startDate = dateTimeLocalDateKey(task.startAt)
       const isDueOnly =
-        task.dueDate === day && task.scheduledDate !== day && task.startAt?.slice(0, 10) !== day
+        task.dueDate === day && task.scheduledDate !== day && startDate !== day
       const isScheduled =
-        task.scheduledDate === day || task.startAt?.slice(0, 10) === day
+        task.scheduledDate === day || startDate === day
       if (isDueOnly && !showDue) return false
       if (isScheduled && !showScheduled && !isDueOnly) return false
       return showDue || showScheduled
@@ -1240,7 +1242,7 @@ export function CalendarPage() {
                   const visibleEnd = Math.min(slotEnd, previewEnd)
                   const top = ((visibleStart - slotStart) / snapMinutes) * gridSlotHeight
                   const height = Math.max(Math.min(25, gridSlotHeight), ((visibleEnd - visibleStart) / snapMinutes) * gridSlotHeight)
-                  const isDueOnly = task.dueDate === day && task.scheduledDate !== day && task.startAt?.slice(0, 10) !== day
+                  const isDueOnly = task.dueDate === day && task.scheduledDate !== day && dateTimeLocalDateKey(task.startAt) !== day
                   const colorClass = PRIORITY_COLOR[task.priority] ?? PRIORITY_COLOR.none
                   return (
                     <button
@@ -2185,10 +2187,10 @@ export function CalendarPage() {
                             {renderTouchDragHandle(task)}
                             <span className="block truncate text-[12px] font-semibold">{task.title}</span>
                             <span className="mt-1 block text-[10px] opacity-65">
-                              {task.dueDate === day && task.scheduledDate !== day && task.startAt?.slice(0, 10) !== day
+                              {task.dueDate === day && task.scheduledDate !== day && dateTimeLocalDateKey(task.startAt) !== day
                                 ? "Дедлайн"
                                 : task.allDay ? "Весь день" : "Запланировано"}
-                              {task.dueDate === day && (task.scheduledDate === day || task.startAt?.slice(0, 10) === day) ? " · срок сегодня" : ""}
+                              {task.dueDate === day && (task.scheduledDate === day || dateTimeLocalDateKey(task.startAt) === day) ? " · срок сегодня" : ""}
                               {task.virtualOccurrence ? " · повтор " + task.occurrenceDate : ""}
                             </span>
                           </button>

@@ -1,3 +1,4 @@
+import { dateTimeLocalDateKey } from "./dates.ts"
 import type { Task, TimeSession } from "./types"
 
 function localDateTime(day: string, minutes: number): string {
@@ -18,7 +19,7 @@ export function isCalendarTaskDueOnlyOnDay(
 ): boolean {
   return task.dueDate === day &&
     task.scheduledDate !== day &&
-    task.startAt?.slice(0, 10) !== day
+    dateTimeLocalDateKey(task.startAt) !== day
 }
 
 /** Count each visible task once per calendar date, even when schedule and deadline coincide. */
@@ -31,7 +32,7 @@ export function getCalendarDayTaskCounts(tasks: readonly Task[]): Map<string, nu
     seenTaskIds.add(task.id)
 
     const taskDays = new Set(
-      [task.scheduledDate, task.startAt?.slice(0, 10), task.dueDate]
+      [task.scheduledDate, dateTimeLocalDateKey(task.startAt), task.dueDate]
         .filter((day): day is string => Boolean(day)),
     )
     for (const day of taskDays) {
@@ -431,16 +432,16 @@ export function getCalendarDayActivity(
     if (seenTaskIds.has(task.id) || task.archived || task.deletedAt) continue
     seenTaskIds.add(task.id)
 
-    const scheduledDay = task.scheduledDate ?? task.startAt?.slice(0, 10)
+    const scheduledDay = task.scheduledDate ?? dateTimeLocalDateKey(task.startAt)
     if (scheduledDay && result.has(scheduledDay)) result.get(scheduledDay)!.scheduled += 1
     if (task.dueDate && result.has(task.dueDate)) result.get(task.dueDate)!.deadlines += 1
     if (task.startAt && !task.allDay) {
-      const timeBlockDay = task.startAt.slice(0, 10)
-      if (result.has(timeBlockDay)) result.get(timeBlockDay)!.timeBlocks += 1
+      const timeBlockDay = dateTimeLocalDateKey(task.startAt)
+      if (timeBlockDay && result.has(timeBlockDay)) result.get(timeBlockDay)!.timeBlocks += 1
     }
 
-    const completedDay = task.completedAt?.slice(0, 10)
-      ?? (isDoneStatus(task.status) ? task.updatedAt.slice(0, 10) : undefined)
+    const completedDay = dateTimeLocalDateKey(task.completedAt)
+      ?? (isDoneStatus(task.status) ? dateTimeLocalDateKey(task.updatedAt) : undefined)
     if (completedDay && result.has(completedDay)) result.get(completedDay)!.completed += 1
   }
 
