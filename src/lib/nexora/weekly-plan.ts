@@ -97,6 +97,7 @@ export function buildWeeklyPlan(input: {
   directions: Direction[]
   sessions: TimeSession[]
   workdayMinutes?: number
+  availableMinutesPerWeek?: number
 }): WeeklyPlanSnapshot {
   const workday = input.workdayMinutes ?? 240
   const bounds = weekBounds(input.anchorDate, input.weekStartsOn)
@@ -145,7 +146,10 @@ export function buildWeeklyPlan(input: {
     .sort((a, b) => b.taskCount - a.taskCount)
 
   const plannedMinutes = byDay.reduce((acc, d) => acc + d.estimatedMinutes, 0)
-  const availableMinutesHint = workday * 5
+  const configuredCapacity = input.availableMinutesPerWeek
+  const availableMinutesHint = typeof configuredCapacity === "number" && Number.isFinite(configuredCapacity)
+    ? Math.max(0, Math.min(10_080, Math.round(configuredCapacity)))
+    : workday * 5
 
   return {
     bounds,
