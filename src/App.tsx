@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { RouterProvider } from "@tanstack/react-router"
 import { router } from "@/router"
 import { db } from "@/db"
@@ -37,7 +37,7 @@ type BootState =
   | { status: "ready" }
   | { status: "error"; message: string }
 
-function BootScreen({ children }: { children: React.ReactNode }) {
+function BootScreen({ children }: { children: ReactNode }) {
   return (
     <main className="flex h-full min-h-full items-center justify-center bg-[var(--color-bg)] px-6 text-[var(--color-text)]">
       <section
