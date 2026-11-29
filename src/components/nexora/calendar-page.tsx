@@ -1988,7 +1988,7 @@ export function CalendarPage() {
                   }}
                 >
                   <span className="block text-[11px] font-medium tabular-nums">{format(parseISODate(day), "EEE d.MM", { locale: ru })}</span>
-                  {renderDailyMarkers(day)}
+                  {renderDailyMarkers(day, false)}
                 </button>
               ))}
             </div>
