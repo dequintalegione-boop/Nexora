@@ -1,3 +1,4 @@
+import { useState } from "react"
 import type { DragEvent, MouseEvent, PointerEvent, ReactNode } from "react"
 import {
   getCalendarKeyboardResizeRange,
@@ -9,6 +10,7 @@ import { isDoneStatus } from "@/lib/nexora/copy"
 import { cn } from "@/lib/cn"
 import {
   canDragCalendarTask,
+  getCalendarKeyboardSlotTarget,
   formatRange,
   localTimeLabel,
   PRIORITY_COLOR,
@@ -136,6 +138,17 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
   } = props
   const slotStart = slotStartHour * 60
   const slotEnd = slotEndHour * 60
+  const [focusedSlot, setFocusedSlot] = useState<{ day: string; minutes: number } | null>(null)
+  const isFocusedSlotValid = focusedSlot !== null &&
+    days.includes(focusedSlot.day) &&
+    focusedSlot.minutes >= slotStart &&
+    focusedSlot.minutes < slotEnd &&
+    (focusedSlot.minutes - slotStart) % snapMinutes === 0
+  const tabStop = isFocusedSlotValid
+    ? focusedSlot
+    : days.length > 0
+      ? { day: days[0], minutes: slotStart }
+      : null
 
     const timeSlots = Array.from({ length: (slotEnd - slotStart) / snapMinutes }, (_, i) => slotStart + i * snapMinutes)
     const gridHeight = timeSlots.length * gridSlotHeight
@@ -178,6 +191,8 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
 
         <div
           className="nexora-calendar-time-grid grid"
+          role="group"
+          aria-label={`Временные слоты по ${snapMinutes} минут. Стрелки перемещают фокус между временем и днями.`}
           style={{ gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(9.5rem, 1fr))` }}
         >
           <div className="nexora-calendar-time-gutter relative border-r border-white/10" style={{ height: gridHeight }}>
@@ -249,14 +264,28 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                       height: gridSlotHeight,
                     }}
                     role="button"
-                    tabIndex={0}
-                    aria-label={`Создать задачу ${localTimeLabel(minutes)}`}
+                    tabIndex={tabStop?.day === day && tabStop.minutes === minutes ? 0 : -1}
+                    aria-label={`Создать задачу ${localTimeLabel(minutes)} ${day}`}
+                    aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter Space"
+                    onFocus={() => setFocusedSlot({ day, minutes })}
                     onPointerDown={(event) => onBeginTimeSelection(event, day, minutes, slotStart, slotEnd)}
                     onPointerMove={onUpdateTimeSelection}
                     onPointerUp={onFinishTimeSelection}
                     onPointerCancel={onCancelTimeSelection}
                     onLostPointerCapture={onCancelTimeSelection}
                     onKeyDown={(event) => {
+                      if (event.key === "ArrowUp" || event.key === "ArrowDown" || event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        const target = getCalendarKeyboardSlotTarget(days, day, minutes, event.key, slotStart, slotEnd, snapMinutes)
+                        if (!target) return
+                        setFocusedSlot(target)
+                        const nextSlot = event.currentTarget.closest(".nexora-calendar-time-grid")?.querySelector<HTMLElement>(
+                          '[data-calendar-drop-day="' + target.day + '"][data-calendar-drop-minutes="' + target.minutes + '"]',
+                        )
+                        nextSlot?.focus()
+                        return
+                      }
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault()
                         const rect = event.currentTarget.getBoundingClientRect()
