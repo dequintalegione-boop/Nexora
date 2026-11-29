@@ -47,7 +47,7 @@ import { expandTaskOccurrences } from "@/lib/nexora/recurrence"
 import { getTaskStatusDefinitions, isDoneStatus, getTaskPriorityLabels } from "@/lib/nexora/copy"
 import { useNexora } from "@/lib/nexora/store"
 import { useUI } from "@/lib/nexora/ui-store"
-import type { CalendarViewMode } from "@/lib/nexora/types"
+import type { CalendarViewMode, Task } from "@/lib/nexora/types"
 import { cn } from "@/lib/cn"
 import "./calendar-page.css"
 
