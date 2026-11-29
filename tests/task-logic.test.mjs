@@ -552,3 +552,26 @@ test("skipping a date before an offset-only recurrence local start is rejected",
   assert.equal(result.updatedCount, 0)
   assert.deepEqual(result.tasks[0].skippedOccurrences ?? [], [])
 })
+
+
+test("virtual recurrence expansion keeps offset-only timestamp tasks on their local calendar days", () => {
+  const startAt = "2026-11-27T23:30:00-05:00"
+  const localStartDay = dateTimeLocalDateKey(startAt)
+  assert.ok(localStartDay)
+  const nextDay = addDays(localStartDay, 1)
+  const root = task("offset-virtual-series", {
+    startAt,
+    endAt: "2026-11-28T00:30:00-05:00",
+    recurrenceRule: { frequency: "daily", interval: 1 },
+  })
+
+  const firstDay = expandTaskOccurrences([root], localStartDay, localStartDay)
+  assert.equal(firstDay.length, 1)
+  assert.equal(firstDay[0]?.occurrenceDate, localStartDay)
+  assert.equal(dateTimeLocalDateKey(firstDay[0]?.task.startAt), localStartDay)
+
+  const secondDay = expandTaskOccurrences([root], nextDay, nextDay)
+  assert.equal(secondDay.length, 1)
+  assert.equal(secondDay[0]?.occurrenceDate, nextDay)
+  assert.equal(dateTimeLocalDateKey(secondDay[0]?.task.startAt), nextDay)
+})
