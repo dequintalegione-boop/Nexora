@@ -198,6 +198,7 @@ export const useNexora = create<Store>()(
           current.habitLogs,
           current.entries,
           current.goals,
+          current.literature,
           current.sessions,
           current.automationRules ?? [],
           current.automationRuns ?? [],
@@ -1487,6 +1488,7 @@ export const useNexora = create<Store>()(
         set((state) => ({
           automationRules: (state.automationRules ?? []).filter((rule) => rule.id !== id),
         })),
+      clearAutomationRuns: () => set({ automationRuns: [] }),
 
       runDueAutomations: () => {
         const state = get()
