@@ -24,7 +24,6 @@ import {
   getCalendarDayTaskCounts,
   isCalendarTaskDueOnlyOnDay,
   getCalendarSelectionRange,
-  getCalendarSessionRange,
   getCalendarSessionRanges,
   layoutCalendarEvents,
 } from "@/lib/nexora/calendar"
