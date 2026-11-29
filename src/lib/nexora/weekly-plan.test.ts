@@ -134,4 +134,17 @@ test("buildWeeklyPlan clamps invalid weekly capacity safely", () => {
   })
   assert.equal(plan.availableMinutesHint, 10_080)
 })
-
+test("weekly outcome editor trims, de-duplicates and limits saved results", async () => {
+  const { parseWeeklyOutcomes, formatWeeklyOutcomes } = await import("./weekly-plan.ts")
+  assert.deepEqual(
+    parseWeeklyOutcomes([
+      "  Release MVP  ",
+      "",
+      "Write docs",
+      "Release MVP",
+      ...Array.from({ length: 14 }, (_, index) => "Result " + index),
+    ].join("\n")),
+    ["Release MVP", "Write docs", ...Array.from({ length: 10 }, (_, index) => "Result " + index)],
+  )
+  assert.equal(formatWeeklyOutcomes(["Release MVP", "Write docs"]), "Release MVP\nWrite docs")
+})
