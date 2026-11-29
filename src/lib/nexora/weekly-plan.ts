@@ -294,3 +294,12 @@ export function formatMinutes(total: number): string {
   if (m === 0) return `${h} ч`
   return `${h} ч ${m} мин`
 }
+/** Parse user-authored weekly outcomes, preserving order and removing blanks/duplicates. */
+export function parseWeeklyOutcomes(source: string): string[] {
+  return [...new Set(source.split(/\r?\n/).map((value) => value.trim()).filter(Boolean))].slice(0, 12)
+}
+
+/** Put one weekly outcome on each line for the multiline editor. */
+export function formatWeeklyOutcomes(outcomes: string[]): string {
+  return outcomes.join("\n")
+}
