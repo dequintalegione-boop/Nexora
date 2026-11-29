@@ -5,7 +5,7 @@ import { listProjectsNeedingAttention } from "@/lib/nexora/projects-logic"
 import { buildDirectionActivity, DIRECTION_COLORS } from "@/lib/nexora/directions-logic"
 import { projectProgress } from "@/lib/nexora/logic"
 import { getActiveTaskPriorities, getTaskPriorityLabels } from "@/lib/nexora/copy"
-import type { DirectionColor, ProjectStatus, Priority, Project } from "@/lib/nexora/types"
+import type { DirectionColor, ProjectStatus, Priority, Project, Milestone } from "@/lib/nexora/types"
 import { Button, Card, Input, Badge, Select, Meter, Textarea } from "./ui"
 
 const STATUS_LABEL: Record<ProjectStatus, string> = {
@@ -13,6 +13,10 @@ const STATUS_LABEL: Record<ProjectStatus, string> = {
   on_hold: "На паузе",
   completed: "Завершён",
   cancelled: "Отменён",
+}
+
+function newMilestoneId(): string {
+  return `stage_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
 }
 
 const KIND_BADGE: Record<string, string> = {
@@ -44,6 +48,9 @@ export function ProjectsPage() {
   const [nextStep, setNextStep] = useState("")
   const [notes, setNotes] = useState("")
   const [tags, setTags] = useState("")
+  const [stages, setStages] = useState<Milestone[]>([])
+  const [stageTitle, setStageTitle] = useState("")
+  const [stageDueDate, setStageDueDate] = useState("")
   const [formError, setFormError] = useState("")
 
   const [dirTitle, setDirTitle] = useState("")
@@ -79,6 +86,9 @@ export function ProjectsPage() {
     setNextStep("")
     setNotes("")
     setTags("")
+    setStages([])
+    setStageTitle("")
+    setStageDueDate("")
     setFormError("")
   }
 
@@ -100,8 +110,41 @@ export function ProjectsPage() {
     setNextStep(project.nextStep ?? "")
     setNotes(project.notes ?? "")
     setTags((project.tags ?? []).join(", "))
+    setStages((project.stages ?? []).map((stage) => ({ ...stage })))
+    setStageTitle("")
+    setStageDueDate("")
     setFormError("")
     setFormOpen(true)
+  }
+
+  const addStage = () => {
+    const name = stageTitle.trim()
+    if (!name) return
+    setStages((current) => [
+      ...current,
+      {
+        id: newMilestoneId(),
+        title: name,
+        completed: false,
+        dueDate: stageDueDate || undefined,
+      },
+    ])
+    setStageTitle("")
+    setStageDueDate("")
+  }
+
+  const toggleStage = (stageId: string) => {
+    setStages((current) =>
+      current.map((stage) =>
+        stage.id !== stageId
+          ? stage
+          : {
+              ...stage,
+              completed: !stage.completed,
+              completedAt: !stage.completed ? new Date().toISOString() : undefined,
+            },
+      ),
+    )
   }
 
   const handleSaveProject = () => {
@@ -138,6 +181,7 @@ export function ProjectsPage() {
       nextStep: nextStep.trim() || undefined,
       notes: notes.trim() || undefined,
       tags: tagList.length ? tagList : undefined,
+      stages: stages.length ? stages.map((stage) => ({ ...stage })) : undefined,
     }
 
     if (editingId) {
@@ -251,6 +295,37 @@ export function ProjectsPage() {
           <div className="space-y-1">
             <label className="text-xs text-muted">Заметки проекта</label>
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder="Контекст, ссылки и решения" />
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-white/10 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-medium">Этапы проекта</h3>
+                <p className="text-[11px] text-muted">Контрольные шаги и сроки по каждому этапу</p>
+              </div>
+              <span className="text-xs text-muted">
+                {stages.filter((stage) => stage.completed).length}/{stages.length}
+              </span>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+              <Input value={stageTitle} onChange={(e) => setStageTitle(e.target.value)} placeholder="Название этапа" />
+              <Input type="date" value={stageDueDate} onChange={(e) => setStageDueDate(e.target.value)} className="sm:w-40" />
+              <Button size="sm" onClick={addStage} disabled={!stageTitle.trim()}>Добавить этап</Button>
+            </div>
+            {stages.length > 0 ? (
+              <ul className="space-y-2">
+                {stages.map((stage) => (
+                  <li key={stage.id} className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={stage.completed} onChange={() => toggleStage(stage.id)} />
+                    <span className={stage.completed ? "min-w-0 flex-1 text-muted line-through" : "min-w-0 flex-1"}>{stage.title}</span>
+                    {stage.dueDate && <span className="text-[11px] text-muted">{stage.dueDate}</span>}
+                    <button type="button" className="text-xs text-muted hover:text-white" onClick={() => setStages((current) => current.filter((item) => item.id !== stage.id))}>Удалить</button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-muted">Этапы пока не добавлены.</p>
+            )}
           </div>
 
           {formError && <p role="alert" className="text-sm text-red-400">{formError}</p>}
@@ -405,6 +480,37 @@ export function ProjectsPage() {
                   <div className="mb-1 flex justify-between text-[11px] text-muted"><span>Прогресс</span><span>{progressValue}%</span></div>
                   <Meter value={progressValue} />
                 </div>
+                {project.stages && project.stages.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-[11px] text-muted">
+                      <span>Этапы</span>
+                      <span>{project.stages.filter((stage) => stage.completed).length}/{project.stages.length}</span>
+                    </div>
+                    <ul className="space-y-1">
+                      {project.stages.map((stage) => (
+                        <li key={stage.id} className="flex items-center gap-2 text-xs">
+                          <input
+                            type="checkbox"
+                            checked={stage.completed}
+                            onChange={() => updateProject(project.id, {
+                              stages: project.stages?.map((item) =>
+                                item.id !== stage.id
+                                  ? item
+                                  : {
+                                      ...item,
+                                      completed: !item.completed,
+                                      completedAt: !item.completed ? new Date().toISOString() : undefined,
+                                    },
+                              ),
+                            })}
+                          />
+                          <span className={stage.completed ? "min-w-0 flex-1 text-muted line-through" : "min-w-0 flex-1"}>{stage.title}</span>
+                          {stage.dueDate && <span className="text-[10px] text-muted">{stage.dueDate}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="secondary" onClick={() => beginEdit(project)}>Редактировать</Button>
                   <Button size="sm" variant="secondary" onClick={() => updateProject(project.id, { status: "completed" })}>Завершить</Button>
