@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { getAgendaLoadIncrement, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarDropPatch, getCalendarResizePatch, getCalendarSelectionRange, getCalendarSessionRange, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
+import { getAgendaLoadIncrement, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarResizePatch, getCalendarSelectionRange, getCalendarSessionRange, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
 import type { Task, TimeSession } from "./types.ts"
 
 const task: Task = {
@@ -181,6 +181,25 @@ test("quarter-hour snap supports precise selection and drop positions", () => {
   assert.equal(getCalendarDropMinutes(320, 100, 440, 6 * 60, 10 * 60, 60), 8 * 60)
 })
 
+
+test("month calendar keyboard movement follows days and the configured week boundaries", () => {
+  assert.equal(getCalendarKeyboardDayOffset("ArrowLeft", "2026-11-29"), -1)
+  assert.equal(getCalendarKeyboardDayOffset("ArrowRight", "2026-11-29"), 1)
+  assert.equal(getCalendarKeyboardDayOffset("ArrowUp", "2026-11-29"), -7)
+  assert.equal(getCalendarKeyboardDayOffset("ArrowDown", "2026-11-29"), 7)
+
+  // Monday-first week: Sunday moves back six days to Home and stays put on End.
+  assert.equal(getCalendarKeyboardDayOffset("Home", "2026-11-29", 1), -6)
+  assert.equal(getCalendarKeyboardDayOffset("End", "2026-11-29", 1), 0)
+  assert.equal(getCalendarKeyboardDayOffset("Home", "2026-12-01", 1), -1)
+  assert.equal(getCalendarKeyboardDayOffset("End", "2026-12-01", 1), 5)
+
+  // Sunday-first week.
+  assert.equal(getCalendarKeyboardDayOffset("Home", "2026-11-29", 0), 0)
+  assert.equal(getCalendarKeyboardDayOffset("End", "2026-11-29", 0), 6)
+  assert.equal(getCalendarKeyboardDayOffset("PageDown", "2026-11-29"), null)
+  assert.equal(getCalendarKeyboardDayOffset("ArrowLeft", "2026-02-31"), null)
+})
 
 test("fit-to-window computes a readable hour height from the available planner viewport", () => {
   assert.equal(getCalendarFitPixelsPerHour(656, 82, 6, 22), 35)
