@@ -1,4 +1,5 @@
 import type { RecurrenceRule, Task } from "./types"
+import { dateTimeLocalDateKey } from "./dates.ts"
 import { getNextRecurrenceOccurrence, getRecurrenceOccurrences } from "./recurrence.ts"
 
 export interface DependencyState {
@@ -77,7 +78,7 @@ export function buildNextTaskOccurrence(task: Task, now: string): Omit<Task, "id
   if (!rule) return null
   if (rule.count != null && (task.occurrenceNumber ?? 1) >= rule.count) return null
 
-  const baseDate = task.recurrenceStartDate ?? task.occurrenceDate ?? task.scheduledDate ?? task.dueDate ?? task.startAt?.slice(0, 10) ?? now.slice(0, 10)
+  const baseDate = task.recurrenceStartDate ?? task.occurrenceDate ?? task.scheduledDate ?? task.dueDate ?? dateTimeLocalDateKey(task.startAt) ?? now.slice(0, 10)
   const currentOccurrenceDate = task.occurrenceDate ?? baseDate
   const nextOccurrence = getNextRecurrenceOccurrence(
     rule,
@@ -214,7 +215,7 @@ export function skipRecurrenceOccurrenceTask(
   const rule = root.recurrenceRule ?? (
     root.repeat ? { frequency: root.repeat, interval: 1 } : undefined
   )
-  const startDate = root.recurrenceStartDate ?? root.occurrenceDate ?? root.scheduledDate ?? root.dueDate ?? root.startAt?.slice(0, 10)
+  const startDate = root.recurrenceStartDate ?? root.occurrenceDate ?? root.scheduledDate ?? root.dueDate ?? dateTimeLocalDateKey(root.startAt)
   if (!rule || !startDate) return { tasks, updatedCount: 0 }
 
   const exists = getRecurrenceOccurrences(

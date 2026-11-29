@@ -1,5 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { addDays, dateTimeLocalDateKey } from "../src/lib/nexora/dates.ts"
 import {
   buildNextTaskOccurrence,
   buildMaterializedTaskOccurrence,
@@ -513,4 +514,64 @@ test("skipping a virtual occurrence excludes only that date and leaves the serie
     skipRecurrenceOccurrenceTask(skipped.tasks, "series", "2026-01-06", "2026-01-05T13:00:00.000Z").updatedCount,
     0,
   )
+})
+
+
+test("offset-only timed recurrence anchors to its browser-local calendar day", () => {
+  const startAt = "2026-11-27T23:30:00-05:00"
+  const localStartDay = dateTimeLocalDateKey(startAt)
+  assert.ok(localStartDay)
+  const nextDay = addDays(localStartDay, 1)
+  const first = task("offset-series", {
+    startAt,
+    endAt: "2026-11-28T00:30:00-05:00",
+    recurrenceRule: { frequency: "daily", interval: 1 },
+  })
+
+  const next = buildNextTaskOccurrence(first, `${localStartDay}T12:00:00`)
+  assert.equal(next?.occurrenceDate, nextDay)
+  assert.equal(dateTimeLocalDateKey(next?.startAt), nextDay)
+})
+
+test("skipping a date before an offset-only recurrence local start is rejected", () => {
+  const startAt = "2026-11-27T23:30:00-05:00"
+  const localStartDay = dateTimeLocalDateKey(startAt)
+  assert.ok(localStartDay)
+  const beforeStart = addDays(localStartDay, -1)
+  const root = task("offset-series", {
+    startAt,
+    recurrenceRule: { frequency: "daily", interval: 1 },
+  })
+
+  const result = skipRecurrenceOccurrenceTask(
+    [root],
+    root.id,
+    beforeStart,
+    "2026-11-28T12:00:00.000Z",
+  )
+  assert.equal(result.updatedCount, 0)
+  assert.deepEqual(result.tasks[0].skippedOccurrences ?? [], [])
+})
+
+
+test("virtual recurrence expansion keeps offset-only timestamp tasks on their local calendar days", () => {
+  const startAt = "2026-11-27T23:30:00-05:00"
+  const localStartDay = dateTimeLocalDateKey(startAt)
+  assert.ok(localStartDay)
+  const nextDay = addDays(localStartDay, 1)
+  const root = task("offset-virtual-series", {
+    startAt,
+    endAt: "2026-11-28T00:30:00-05:00",
+    recurrenceRule: { frequency: "daily", interval: 1 },
+  })
+
+  const firstDay = expandTaskOccurrences([root], localStartDay, localStartDay)
+  assert.equal(firstDay.length, 1)
+  assert.equal(firstDay[0]?.occurrenceDate, localStartDay)
+  assert.equal(dateTimeLocalDateKey(firstDay[0]?.task.startAt), localStartDay)
+
+  const secondDay = expandTaskOccurrences([root], nextDay, nextDay)
+  assert.equal(secondDay.length, 1)
+  assert.equal(secondDay[0]?.occurrenceDate, nextDay)
+  assert.equal(dateTimeLocalDateKey(secondDay[0]?.task.startAt), nextDay)
 })

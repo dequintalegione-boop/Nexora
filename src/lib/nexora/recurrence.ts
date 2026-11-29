@@ -1,4 +1,5 @@
 import type { RecurrenceRule, Task } from "./types"
+import { dateTimeLocalDateKey } from "./dates.ts"
 
 const DAY_MS = 86_400_000
 const MAX_SCAN_DAYS = 36_600
@@ -284,7 +285,7 @@ export function expandTaskOccurrences(
   for (const root of roots) {
     if (root.deletedAt || root.archived) continue
     const rule = taskRule(root)!
-    const startDate = root.recurrenceStartDate ?? root.occurrenceDate ?? root.scheduledDate ?? root.dueDate ?? root.startAt?.slice(0, 10)
+    const startDate = root.recurrenceStartDate ?? root.occurrenceDate ?? root.scheduledDate ?? root.dueDate ?? dateTimeLocalDateKey(root.startAt)
     if (!startDate) continue
 
     const scheduledAnchor = root.recurrenceStartScheduledDate ?? root.scheduledDate
@@ -293,8 +294,8 @@ export function expandTaskOccurrences(
     const endAtAnchor = root.recurrenceStartEndAt ?? root.endAt
     const scheduledOffset = scheduledAnchor ? dateDifference(scheduledAnchor, startDate) : 0
     const dueOffset = dueAnchor ? dateDifference(dueAnchor, startDate) : 0
-    const startAtOffset = startAtAnchor ? dateDifference(startAtAnchor.slice(0, 10), startDate) : 0
-    const endAtOffset = endAtAnchor ? dateDifference(endAtAnchor.slice(0, 10), startDate) : 0
+    const startAtOffset = startAtAnchor ? dateDifference(dateTimeLocalDateKey(startAtAnchor) ?? startDate, startDate) : 0
+    const endAtOffset = endAtAnchor ? dateDifference(dateTimeLocalDateKey(endAtAnchor) ?? startDate, startDate) : 0
     const offsets = [
       scheduledAnchor ? scheduledOffset : 0,
       dueAnchor ? dueOffset : 0,
@@ -366,7 +367,7 @@ export function expandTaskOccurrences(
       const visibleDates = [
         occurrenceTask.scheduledDate,
         occurrenceTask.dueDate,
-        occurrenceTask.startAt?.slice(0, 10),
+        dateTimeLocalDateKey(occurrenceTask.startAt),
       ].filter((value): value is string => Boolean(value))
       const isInRange = visibleDates.length
         ? visibleDates.some((date) => {
@@ -392,7 +393,7 @@ export function expandTaskOccurrences(
       const visibleDates = [
         savedTask.scheduledDate,
         savedTask.dueDate,
-        savedTask.startAt?.slice(0, 10),
+        dateTimeLocalDateKey(savedTask.startAt),
       ].filter((value): value is string => Boolean(value))
       const isInRange = visibleDates.length
         ? visibleDates.some((value) => {

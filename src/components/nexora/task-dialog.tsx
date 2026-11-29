@@ -1,4 +1,5 @@
 import { useNexora } from "@/lib/nexora/store"
+import { dateTimeLocalDateKey } from "@/lib/nexora/dates"
 import { useUI } from "@/lib/nexora/ui-store"
 import { getStatusSelectOptions, getPrioritySelectOptions, getTaskStatusDefinitions } from "@/lib/nexora/copy"
 import type { RecurrenceFrequency } from "@/lib/nexora/types"
@@ -314,8 +315,8 @@ export function TaskDialog() {
                   String(today.getDate()).padStart(2, "0"),
                 ].join("-")
                 const recurrenceStartDate = hadRule
-                  ? task.recurrenceStartDate ?? task.occurrenceDate ?? task.scheduledDate ?? task.dueDate ?? task.startAt?.slice(0, 10) ?? localToday
-                  : task.occurrenceDate ?? task.scheduledDate ?? task.dueDate ?? task.startAt?.slice(0, 10) ?? localToday
+                  ? task.recurrenceStartDate ?? task.occurrenceDate ?? task.scheduledDate ?? task.dueDate ?? dateTimeLocalDateKey(task.startAt) ?? localToday
+                  : task.occurrenceDate ?? task.scheduledDate ?? task.dueDate ?? dateTimeLocalDateKey(task.startAt) ?? localToday
                 updateTask(task.id, {
                   repeat: frequency === "daily" || frequency === "weekly" ? frequency : undefined,
                   recurrenceParentId: frequency && !hadRule ? undefined : task.recurrenceParentId,

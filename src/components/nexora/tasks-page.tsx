@@ -8,7 +8,7 @@ import {
   getActiveTaskPriorities,
   getStatusSelectOptions,
 } from "@/lib/nexora/copy"
-import { addDays, isoDate } from "@/lib/nexora/dates"
+import { addDays, dateTimeLocalDateKey, isoDate } from "@/lib/nexora/dates"
 import { expandTasksForView, getTaskOccurrenceViewRange, type TaskViewItem } from "@/lib/nexora/task-view-occurrences"
 import type { TaskStatus, Priority } from "@/lib/nexora/types"
 import { Button, Card, Input, Select, Badge } from "./ui"
@@ -108,11 +108,11 @@ export function TasksPage() {
       .filter((t) => projectFilter === "all" || t.projectId === projectFilter || (t.projectIds ?? []).includes(projectFilter))
       .filter((t) => !search || t.title.toLowerCase().includes(search.toLowerCase()))
       .filter((t) => {
-        if (quickFilter === "today") return t.scheduledDate === today || t.dueDate === today || t.startAt?.slice(0, 10) === today
+        if (quickFilter === "today") return t.scheduledDate === today || t.dueDate === today || dateTimeLocalDateKey(t.startAt) === today
         if (quickFilter === "inbox") return t.status === "inbox"
         if (quickFilter === "overdue") return Boolean(t.dueDate && t.dueDate < today && t.status !== "done")
         if (quickFilter === "week") {
-          const date = t.scheduledDate || t.dueDate || t.startAt?.slice(0, 10)
+          const date = t.scheduledDate || t.dueDate || dateTimeLocalDateKey(t.startAt)
           return Boolean(date && date >= today && date <= weekLimit)
         }
         if (quickFilter === "unblocked") return !getDependencyState(t, tasks).isBlocked

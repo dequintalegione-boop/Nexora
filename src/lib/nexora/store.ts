@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { dateTimeLocalDateKey } from "./dates"
 import { persist } from "zustand/middleware"
 import { STATUS_LABEL, WIDGETS, isDoneStatus } from "./copy"
 import { buildSeed } from "./seed"
@@ -352,7 +353,7 @@ export const useNexora = create<Store>()(
           input.repeat ? { frequency: input.repeat, interval: 1 } : undefined
         )
         const recurrenceStartDate = recurrenceRule
-          ? input.recurrenceStartDate ?? input.occurrenceDate ?? input.scheduledDate ?? input.dueDate ?? input.startAt?.slice(0, 10) ?? localDateISO()
+          ? input.recurrenceStartDate ?? input.occurrenceDate ?? input.scheduledDate ?? input.dueDate ?? dateTimeLocalDateKey(input.startAt) ?? localDateISO()
           : input.recurrenceStartDate
         const task: Task = {
           id,
