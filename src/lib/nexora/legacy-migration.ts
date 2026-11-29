@@ -8,8 +8,8 @@ import type {
   Project as LegacyProject,
   Task as LegacyTask,
   TimeSession as LegacyTimeSession,
-} from "../../types"
-import type { Persisted, Settings } from "./types"
+} from "../../types/index.ts"
+import type { Persisted, Settings } from "./types.ts"
 
 export interface LegacyProfileSnapshot {
   tasks: LegacyTask[]
