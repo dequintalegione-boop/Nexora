@@ -13,7 +13,7 @@ import { TaskAutomationEventAdapter } from "./automation-event-adapter"
 import { createReminderTriggeredEventInput, type ReminderTriggeredInput } from "./reminder-events"
 import { getTaskReminderTimestamp } from "./reminders"
 import { CURRENT_SCHEMA_VERSION, migratePersistedData } from "./migrate"
-import { canSetProjectParent } from "./projects-logic"
+import { appendProjectHistory, canSetProjectParent } from "./projects-logic"
 import type { TaskAutomationRule } from "./automations"
 import type { TaskCsvApplyResult, TaskCsvConflictMode } from "./task-csv"
 import { buildMaterializedTaskOccurrence, buildNextTaskOccurrence, skipRecurrenceOccurrenceTask, updateRecurrenceSeriesTasks } from "./task-logic"
@@ -798,7 +798,7 @@ export const useNexora = create<Store>()(
               nextStep: input.nextStep,
               notes: input.notes,
               stages: input.stages,
-              parentProjectId: input.parentProjectId && s.projects.some((project) => project.id === input.parentProjectId && !project.archived)
+              parentProjectId: input.parentProjectId && canSetProjectParent(s.projects, id, input.parentProjectId)
                 ? input.parentProjectId
                 : undefined,
               history: [{ at: now, change: "Проект создан" }],
@@ -843,10 +843,11 @@ export const useNexora = create<Store>()(
 
           if (changedFields.length === 0) return {}
           const now = nowISO()
-          const history = [
-            ...(existing.history ?? []),
-            { at: now, change: `Изменено: ${changedFields.join(", ")}` },
-          ].slice(-100)
+          const history = appendProjectHistory(
+            existing.history,
+            now,
+            `Изменено: ${changedFields.join(", ")}`,
+          )
 
           return {
             projects: s.projects.map((project) =>
