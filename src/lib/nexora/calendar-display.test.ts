@@ -3,7 +3,8 @@ import assert from "node:assert/strict"
 import {
   canDragCalendarTask,
   getCalendarDayScrollLeft,
-  formatRange,
+  getCalendarKeyboardSlotTarget,
+  formatRange
   isTaskOnDay,
   localTimeLabel,
   monthName,
@@ -95,6 +96,25 @@ test("generated recurrence tasks can only be dragged when their occurrence is ad
     recurrenceParentId: "series-1",
     occurrenceDate: "2026-11-27",
   }), true)
+})
+
+test("keyboard navigation moves through time slots and adjacent days", () => {
+  const days = ["2026-11-30", "2026-12-01", "2026-12-02"]
+
+  assert.deepEqual(getCalendarKeyboardSlotTarget(days, days[0], 9 * 60 + 15, "ArrowUp", 6 * 60, 22 * 60, 15),
+    { day: days[0], minutes: 9 * 60 })
+  assert.deepEqual(getCalendarKeyboardSlotTarget(days, days[1], 9 * 60, "ArrowDown", 6 * 60, 22 * 60, 15),
+    { day: days[1], minutes: 9 * 60 + 15 })
+  assert.deepEqual(getCalendarKeyboardSlotTarget(days, days[1], 9 * 60, "ArrowLeft", 6 * 60, 22 * 60, 15),
+    { day: days[0], minutes: 9 * 60 })
+  assert.deepEqual(getCalendarKeyboardSlotTarget(days, days[1], 9 * 60, "ArrowRight", 6 * 60, 22 * 60, 15),
+    { day: days[2], minutes: 9 * 60 })
+  assert.equal(getCalendarKeyboardSlotTarget(days, days[0], 6 * 60, "ArrowUp", 6 * 60, 22 * 60, 15), null)
+  assert.equal(getCalendarKeyboardSlotTarget(days, days[2], 22 * 60 - 15, "ArrowDown", 6 * 60, 22 * 60, 15), null)
+  assert.equal(getCalendarKeyboardSlotTarget(days, days[0], 9 * 60, "ArrowLeft", 6 * 60, 22 * 60, 15), null)
+  assert.equal(getCalendarKeyboardSlotTarget(days, days[2], 9 * 60, "ArrowRight", 6 * 60, 22 * 60, 15), null)
+  assert.equal(getCalendarKeyboardSlotTarget(days, days[1], 9 * 60 + 5, "ArrowDown", 6 * 60, 22 * 60, 15), null)
+  assert.equal(getCalendarKeyboardSlotTarget(days, days[1], 9 * 60, "Enter", 6 * 60, 22 * 60, 15), null)
 })
 
 test("selected calendar day is scrolled into view without hiding the sticky time column", () => {
