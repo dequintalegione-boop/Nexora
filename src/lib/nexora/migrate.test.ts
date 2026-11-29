@@ -101,7 +101,7 @@ test("snapshot helpers do not throw without localStorage writes in node", () => 
   assert.equal(snap, null)
 })
 
-test("migrates v2 profile to v3 with default dashboard layout", () => {
+test("migrates v2 profile through dashboard layout to current schema", () => {
   clearMigrationSnapshot()
   const v2 = migratePersistedData(minimalV0()).data
   const pureV2: Persisted = {
@@ -119,7 +119,8 @@ test("migrates v2 profile to v3 with default dashboard layout", () => {
   assert.equal(result.migrated, true)
   assert.equal(result.fromVersion, 2)
   assert.equal(result.toVersion, CURRENT_SCHEMA_VERSION)
-  assert.equal(result.data.schemaVersion, 3)
+  assert.equal(result.data.schemaVersion, CURRENT_SCHEMA_VERSION)
+  assert.ok(Array.isArray(result.data.literature))
   const layouts = result.data.settings.dashboardLayouts
   assert.ok(Array.isArray(layouts) && layouts.length >= 1)
   assert.equal(layouts![0].name, "Стандарт")
