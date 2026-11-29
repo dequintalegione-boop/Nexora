@@ -2283,3 +2283,37 @@
     padding-right: 2rem;
   }
 }
+
+
+/* Touch resize targets: larger hit areas with distinct start/end sides. */
+@media (hover: none) and (pointer: coarse) {
+  .nexora-calendar-page .nexora-calendar-resize-handle {
+    width: min(52%, 2.75rem);
+    min-width: 1.75rem;
+    height: 1.75rem !important;
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 9999px;
+    background: rgba(7, 12, 10, .9);
+    opacity: .96;
+    z-index: 5;
+  }
+
+  .nexora-calendar-page .nexora-calendar-resize-handle-start {
+    top: 0;
+    right: auto;
+    left: 2px;
+  }
+
+  .nexora-calendar-page .nexora-calendar-resize-handle-end {
+    right: 2px;
+    bottom: 0;
+    left: auto;
+  }
+
+  .nexora-calendar-page .nexora-calendar-resize-handle > span {
+    width: .9rem;
+    height: .16rem;
+    border-radius: 9999px;
+    background: currentColor;
+  }
+}
