@@ -2384,3 +2384,34 @@
     min-width: 1.35rem;
   }
 }
+
+
+/* Compact timed blocks keep the task title readable before secondary details. */
+.nexora-calendar-page .nexora-calendar-event-compact .nexora-calendar-event-description {
+  display: none;
+}
+
+.nexora-calendar-page .nexora-calendar-event-tiny {
+  justify-content: center;
+  padding-block: .04rem;
+}
+
+.nexora-calendar-page .nexora-calendar-event-tiny .nexora-calendar-event-time {
+  display: none;
+}
+
+.nexora-calendar-page .nexora-calendar-event-tiny .nexora-calendar-event-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: .7rem;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Leave room for the deadline dot instead of drawing it over the task title. */
+@media (hover: hover) and (pointer: fine) {
+  .nexora-calendar-page .nexora-calendar-event-has-deadline {
+    padding-right: 1.25rem;
+  }
+}
