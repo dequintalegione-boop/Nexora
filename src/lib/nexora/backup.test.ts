@@ -15,7 +15,26 @@ const sampleData: Persisted = {
     { id: "direction-1", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", title: "Работа", color: "accent", order: 0 },
   ],
   projects: [
-    { id: "project-1", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", title: "Nexora", description: "Разработка", status: "active", priority: "high", directionId: "direction-1", startDate: "2026-01-02", dueDate: "2026-03-01", progress: 45, nextStep: "Подготовить релиз", notes: "Основной продукт", tags: ["разработка"] },
+    {
+      id: "project-1",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      title: "Nexora",
+      description: "Разработка",
+      status: "active",
+      priority: "high",
+      directionId: "direction-1",
+      startDate: "2026-01-02",
+      dueDate: "2026-03-01",
+      progress: 45,
+      nextStep: "Подготовить релиз",
+      notes: "Основной продукт",
+      tags: ["разработка"],
+      stages: [
+        { id: "stage-1", title: "Alpha", completed: true, dueDate: "2026-02-01", completedAt: "2026-01-30T12:00:00.000Z" },
+        { id: "stage-2", title: "Beta", completed: false, dueDate: "2026-02-20" },
+      ],
+    },
   ],
   tasks: [
     {
@@ -59,7 +78,27 @@ const sampleData: Persisted = {
     { id: "entry-1", createdAt: "2026-01-02T00:00:00.000Z", updatedAt: "2026-01-02T00:00:00.000Z", date: "2026-01-02", mood: 8, energy: 7, notes: "Заметка", reflection: { gratitude: "Семья" } },
   ],
   goals: [
-    { id: "goal-1", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", title: "Запуск", horizon: "yearly", status: "completed", progress: 35, projectIds: ["project-1"], directionId: "direction-1", actualResult: "Вышла тестовая версия", outcome: "partial" },
+    {
+      id: "goal-1",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      title: "Запуск",
+      horizon: "yearly",
+      status: "completed",
+      progress: 50,
+      projectIds: ["project-1"],
+      directionId: "direction-1",
+      actualResult: "Вышла тестовая версия",
+      outcome: "partial",
+      measurementType: "quantitative",
+      targetValue: 20,
+      currentValue: 10,
+      unit: "задач",
+      milestones: [
+        { id: "goal-stage-1", title: "Прототип", completed: true, dueDate: "2026-01-15", completedAt: "2026-01-14T18:00:00.000Z" },
+        { id: "goal-stage-2", title: "Публичная версия", completed: false, dueDate: "2026-03-01" },
+      ],
+    },
   ],
   literature: [
     {
