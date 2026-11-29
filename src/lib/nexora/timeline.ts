@@ -39,7 +39,7 @@ export type TimelineInput = {
 function isInRange(at: string, from?: string, to?: string): boolean {
   const day = dateTimeLocalDateKey(at)
   const timestamp = Date.parse(at)
-  const isDateOnly = (value: string) => /^\\d{4}-\\d{2}-\\d{2}$/.test(value)
+  const isDateOnly = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value)
 
   if (from) {
     if (isDateOnly(from)) {
