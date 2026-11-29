@@ -1232,17 +1232,18 @@ export function CalendarPage() {
     createQuickTask(false)
   }
 
-  const openNewFromButton = () => {
+  const openNewFromButton = (preferredDay?: string) => {
     const rect = newTaskButtonRef.current?.getBoundingClientRect()
+    const day = preferredDay ?? selected
     const { start, duration } = getCalendarQuickCreateRange(
       now.getHours() * 60 + now.getMinutes(),
-      selected === today,
+      day === today,
       slotStartHour,
       slotEndHour,
       snapMinutes,
     )
     const anchor = rect ? { x: rect.right - 300, y: rect.bottom + 8 } : { x: 8, y: 64 }
-    selectSlot(selected, start, anchor, duration)
+    selectSlot(day, start, anchor, duration)
   }
 
   const openContextMenu = (event: ReactMouseEvent, task: CalendarTask) => {
@@ -1320,7 +1321,10 @@ export function CalendarPage() {
         shift(1)
       } else if (event.key === "n" || event.key === "N" || event.key === "т" || event.key === "Т") {
         event.preventDefault()
-        openNewFromButton()
+        const monthDay = view === "month"
+          ? target?.closest<HTMLElement>("[data-month-day]")?.dataset.monthDay
+          : undefined
+        openNewFromButton(monthDay)
       } else if (event.key === "t" || event.key === "T" || event.key === "е" || event.key === "Е") {
         event.preventDefault()
         goToday()
@@ -1526,7 +1530,7 @@ export function CalendarPage() {
             </button>
           )}
 
-          <button ref={newTaskButtonRef} type="button" className="nexora-calendar-tool nexora-calendar-new" onClick={openNewFromButton} aria-keyshortcuts="N" title="Создать задачу (N)">
+          <button ref={newTaskButtonRef} type="button" className="nexora-calendar-tool nexora-calendar-new" onClick={() => openNewFromButton()} aria-keyshortcuts="N" title="Создать задачу (N)">
             <Plus size={14} />
             Новый
           </button>
