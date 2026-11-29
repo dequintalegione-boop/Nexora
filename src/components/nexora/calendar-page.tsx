@@ -33,7 +33,7 @@ import {
   layoutCalendarEvents,
 } from "@/lib/nexora/calendar"
 import { getCalendarDailyActivity } from "@/lib/nexora/calendar-daily-activity"
-import { MiniCalendar } from "./calendar/mini-calendar"
+import { CALENDAR_WEEKDAY_LABELS, MiniCalendar } from "./calendar/mini-calendar"
 import {
   canDragCalendarTask,
   formatRange,
@@ -90,11 +90,6 @@ type TouchTaskDrag = {
   active: boolean
   target: CalendarDropTarget | null
 }
-
-const HEADS = {
-  1: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
-  0: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
-} as const
 
 const LIST_DAYS = 14
 const PRIORITY_COLOR: Record<string, string> = {
@@ -1866,7 +1861,7 @@ export function CalendarPage() {
                   {monthName(cursor.year, month)}
                 </button>
                 <div className="mb-1 grid grid-cols-7 text-center text-[9px] text-white/35">
-                  {HEADS[weekStartsOn].map((label, index) => <span key={index}>{label}</span>)}
+                  {CALENDAR_WEEKDAY_LABELS[weekStartsOn].map((label, index) => <span key={index}>{label}</span>)}
                 </div>
                 <div className="grid grid-cols-7 gap-y-1 text-center">
                   {days.map((day, index) => {
@@ -1912,7 +1907,7 @@ export function CalendarPage() {
         {view === "month" ? (
           <div className="p-2">
             <div className="grid grid-cols-7 border-b border-white/10 text-center text-[11px] font-medium text-white/45">
-              {HEADS[weekStartsOn].map((label) => <div key={label} className="py-2">{label}</div>)}
+              {CALENDAR_WEEKDAY_LABELS[weekStartsOn].map((label) => <div key={label} className="py-2">{label}</div>)}
             </div>
             <div ref={monthGridRef} className="nexora-calendar-month-grid grid grid-cols-7">
               {cells.map((day, index) => {
