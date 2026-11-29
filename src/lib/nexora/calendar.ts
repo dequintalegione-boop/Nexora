@@ -352,7 +352,7 @@ export function getCalendarKeyboardDayOffset(
     ? ((Math.trunc(weekStartsOn) % 7) + 7) % 7
     : 1
   const weekdayOffset = (date.getDay() - firstDay + 7) % 7
-  if (key === "Home") return -weekdayOffset
+  if (key === "Home") return weekdayOffset === 0 ? 0 : -weekdayOffset
   if (key === "End") return 6 - weekdayOffset
   return null
 }
