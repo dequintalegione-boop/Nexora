@@ -203,6 +203,10 @@ export interface Project {
   nextStep?: string
   notes?: string
   stages?: Milestone[]
+  /** Parent project for a nested project hierarchy. */
+  parentProjectId?: ID
+  /** Last user-visible changes, newest at the end. */
+  history?: HistoryNote[]
   archived?: boolean
   tags?: string[]
 }
