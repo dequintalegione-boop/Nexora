@@ -59,8 +59,12 @@ export function getCalendarDropPatch(task: Task, day: string, startMinutes: numb
   const duration = Number.isFinite(oldDuration) && oldDuration > 0
     ? Math.min(oldDuration, 24 * 60)
     : 60
-  const startAt = localDateTime(day, startMinutes)
-  const endAt = localDateTime(day, startMinutes + duration)
+  // Calendar time blocks are confined to one local day. Keep the whole block
+  // visible instead of allowing touch/month-view drops to spill into tomorrow.
+  const requestedStart = Number.isFinite(startMinutes) ? Math.round(startMinutes) : 0
+  const start = Math.max(0, Math.min(24 * 60 - duration, requestedStart))
+  const startAt = localDateTime(day, start)
+  const endAt = localDateTime(day, start + duration)
   return {
     scheduledDate: day,
     startAt,
