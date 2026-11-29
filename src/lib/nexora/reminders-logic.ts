@@ -1,0 +1,154 @@
+/**
+ * Reminder suggestions (PRODUCT_SPECIFICATION §14).
+ */
+import type { Goal, Habit, Project, Task } from "./types"
+
+function isGoalOverdue(goal: Goal, today: string): boolean {
+  if (goal.archived || goal.status !== "active") return false
+  if (!goal.targetDate) return false
+  return goal.targetDate.slice(0, 10) < today.slice(0, 10)
+}
+
+export type ReminderKind =
+  | "task_due"
+  | "task_overdue"
+  | "habit_today"
+  | "journal_empty"
+  | "weekly_review"
+  | "goal_review"
+  | "project_stale"
+
+export type ReminderItem = {
+  id: string
+  kind: ReminderKind
+  title: string
+  detail?: string
+  href?: string
+  urgency: number
+}
+
+function weekday(isoDate: string): number {
+  const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number)
+  return new Date(Date.UTC(y!, (m ?? 1) - 1, d ?? 1)).getUTCDay()
+}
+
+export type ReminderInput = {
+  today: string
+  tasks: Task[]
+  habits: Habit[]
+  goals: Goal[]
+  projects: Project[]
+  hasJournalToday: boolean
+  weekStartsOn?: 0 | 1
+}
+
+export function buildReminders(input: ReminderInput): ReminderItem[] {
+  const { today, tasks, habits, goals, projects, hasJournalToday, weekStartsOn = 1 } = input
+  const items: ReminderItem[] = []
+
+  for (const task of tasks) {
+    if (task.archived || task.deletedAt || task.status === "done" || task.status === "cancelled") continue
+    const due = task.dueDate?.slice(0, 10)
+    if (!due) continue
+    if (due < today) {
+      items.push({
+        id: `overdue:${task.id}`,
+        kind: "task_overdue",
+        title: task.title,
+        detail: `Просрочена с ${due}`,
+        href: "/tasks",
+        urgency: 90,
+      })
+    } else if (due === today) {
+      items.push({
+        id: `due:${task.id}`,
+        kind: "task_due",
+        title: task.title,
+        detail: "Срок сегодня",
+        href: "/tasks",
+        urgency: 70,
+      })
+    }
+  }
+
+  for (const habit of habits) {
+    if (!habit.active || habit.archived) continue
+    if (!habit.schedule.days.includes(weekday(today))) continue
+    items.push({
+      id: `habit:${habit.id}`,
+      kind: "habit_today",
+      title: habit.title,
+      detail: "Привычка на сегодня",
+      href: "/habits",
+      urgency: 40,
+    })
+  }
+
+  if (!hasJournalToday) {
+    items.push({
+      id: "journal:today",
+      kind: "journal_empty",
+      title: "Заполнить ежедневник",
+      detail: "Ещё нет записи за сегодня",
+      href: "/journal",
+      urgency: 35,
+    })
+  }
+
+  const reviewWeekday = weekStartsOn === 1 ? 0 : 6
+  if (weekday(today) === reviewWeekday) {
+    items.push({
+      id: "weekly:review",
+      kind: "weekly_review",
+      title: "Недельный обзор",
+      detail: "Подвести итоги недели",
+      href: "/analytics",
+      urgency: 50,
+    })
+  }
+
+  for (const goal of goals) {
+    if (goal.archived || goal.status !== "active") continue
+    if (isGoalOverdue(goal, today)) {
+      items.push({
+        id: `goal:${goal.id}`,
+        kind: "goal_review",
+        title: goal.title,
+        detail: "Цель просрочена — зафиксировать итог",
+        href: "/goals",
+        urgency: 60,
+      })
+    }
+  }
+
+  for (const project of projects) {
+    if (project.archived || project.status !== "active") continue
+    const updated = (project.updatedAt || project.createdAt || "").slice(0, 10)
+    if (updated && updated < today) {
+      const idle = Date.parse(`${today}T00:00:00Z`) - Date.parse(`${updated}T00:00:00Z`)
+      if (idle > 14 * 86_400_000) {
+        items.push({
+          id: `project:${project.id}`,
+          kind: "project_stale",
+          title: project.title,
+          detail: "Проект давно без обновлений",
+          href: "/projects",
+          urgency: 30,
+        })
+      }
+    }
+  }
+
+  items.sort((a, b) => b.urgency - a.urgency || a.title.localeCompare(b.title, "ru"))
+  return items
+}
+
+export const REMINDER_KIND_LABEL: Record<ReminderKind, string> = {
+  task_due: "Срок задачи",
+  task_overdue: "Просрочка",
+  habit_today: "Привычка",
+  journal_empty: "Ежедневник",
+  weekly_review: "Обзор",
+  goal_review: "Цель",
+  project_stale: "Проект",
+}
