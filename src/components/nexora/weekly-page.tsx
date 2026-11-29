@@ -88,7 +88,7 @@ export function WeeklyPage() {
     const weeklyPlans = [
       ...(settings.weeklyPlans ?? []).filter((item) => item.weekStartDate !== bounds.start),
       record,
-    ].sort((a, b) => a.weekStartDate.localeCompare(b.weekStartDate)).slice(-52)
+    ].sort((a, b) => a.weekStartDate.localeCompare(b.weekStartDate))
     updateSettings({ weeklyPlans })
     setPlanSaveError("")
     setPlanSaveMessage("План недели сохранён.")
@@ -124,21 +124,22 @@ export function WeeklyPage() {
     [anchor, weekStartsOn, tasks, habits, habitLogs, entries, sessions, goals],
   )
 
-  const priorityProjects = priorityProjectIds.length > 0
-    ? priorityProjectIds.map((id) => projects.find((project) => project.id === id && !project.archived && project.status === "active")).filter((project): project is (typeof projects)[number] => Boolean(project))
-    : plan.priorityProjects
-  const focusDirections = focusDirectionIds.length > 0
-    ? focusDirectionIds.map((id) => {
-        const direction = directions.find((item) => item.id === id)
-        if (!direction) return null
-        const activity = plan.focusDirections.find((item) => item.direction.id === id)
-        return {
-          direction,
-          taskCount: activity?.taskCount ?? 0,
-          projectCount: activity?.projectCount ?? 0,
-        }
-      }).filter((item): item is NonNullable<typeof item> => Boolean(item))
-    : plan.focusDirections
+  const selectedPriorityProjects = priorityProjectIds
+    .map((id) => projects.find((project) => project.id === id && !project.archived && project.status === "active"))
+    .filter((project): project is (typeof projects)[number] => Boolean(project))
+  const priorityProjects = selectedPriorityProjects.length > 0 ? selectedPriorityProjects : plan.priorityProjects
+
+  const selectedFocusDirections = focusDirectionIds.map((id) => {
+    const direction = directions.find((item) => item.id === id)
+    if (!direction) return null
+    const activity = plan.focusDirections.find((item) => item.direction.id === id)
+    return {
+      direction,
+      taskCount: activity?.taskCount ?? 0,
+      projectCount: activity?.projectCount ?? 0,
+    }
+  }).filter((item): item is NonNullable<typeof item> => Boolean(item))
+  const focusDirections = selectedFocusDirections.length > 0 ? selectedFocusDirections : plan.focusDirections
   const mainOutcomes = parseWeeklyOutcomes(mainOutcomesText)
 
   const loadRatio =
