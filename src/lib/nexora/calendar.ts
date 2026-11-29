@@ -11,8 +11,39 @@ function localDateTime(day: string, minutes: number): string {
   return `${datePart}T${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
 }
 
-export function getCalendarTaskTime(task: Task): string | undefined {
-  if (!task.startAt) return undefined
+/** True when this date contains only the task deadline, not its scheduled time block. */
+export function isCalendarTaskDueOnlyOnDay(
+  task: Pick<Task, "dueDate" | "scheduledDate" | "startAt">,
+  day: string,
+): boolean {
+  return task.dueDate === day &&
+    task.scheduledDate !== day &&
+    task.startAt?.slice(0, 10) !== day
+}
+
+/** Count each visible task once per calendar date, even when schedule and deadline coincide. */
+export function getCalendarDayTaskCounts(tasks: readonly Task[]): Map<string, number> {
+  const counts = new Map<string, number>()
+  const seenTaskIds = new Set<string>()
+
+  for (const task of tasks) {
+    if (seenTaskIds.has(task.id) || task.archived || task.deletedAt) continue
+    seenTaskIds.add(task.id)
+
+    const taskDays = new Set(
+      [task.scheduledDate, task.startAt?.slice(0, 10), task.dueDate]
+        .filter((day): day is string => Boolean(day)),
+    )
+    for (const day of taskDays) {
+      counts.set(day, (counts.get(day) ?? 0) + 1)
+    }
+  }
+
+  return counts
+}
+
+export function getCalendarTaskTime(task: Task, day?: string): string | undefined {
+  if (!task.startAt || (day && isCalendarTaskDueOnlyOnDay(task, day))) return undefined
   const date = new Date(task.startAt)
   if (Number.isNaN(date.getTime())) return undefined
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
