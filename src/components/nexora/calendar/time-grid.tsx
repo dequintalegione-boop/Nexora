@@ -144,8 +144,6 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
   const slotStart = slotStartHour * 60
   const slotEnd = slotEndHour * 60
 
-    const slotStart = slotStartHour * 60
-    const slotEnd = slotEndHour * 60
     const timeSlots = Array.from({ length: (slotEnd - slotStart) / snapMinutes }, (_, i) => slotStart + i * snapMinutes)
     const gridHeight = timeSlots.length * gridSlotHeight
 
