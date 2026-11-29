@@ -207,25 +207,112 @@ export function getCalendarSelectionRange(
   return { start: Math.min(anchor, active), end: Math.max(anchor, active) + step }
 }
 
-/** Clip a completed time-tracking session to one local calendar day. */
-export function getCalendarSessionRange(
+export interface CalendarSessionRange {
+  start: number
+  end: number
+}
+
+interface TimestampRange {
+  start: number
+  end: number
+}
+
+/** Split an absolute time interval whenever the local UTC offset changes. */
+function splitAtTimezoneTransitions(start: number, end: number): TimestampRange[] {
+  const segments: TimestampRange[] = []
+  let segmentStart = start
+  const probeStep = 60 * 60 * 1000
+
+  while (segmentStart < end) {
+    const offset = new Date(segmentStart).getTimezoneOffset()
+    let probe = Math.min(end, segmentStart + probeStep)
+
+    while (probe < end && new Date(probe).getTimezoneOffset() === offset) {
+      probe = Math.min(end, probe + probeStep)
+    }
+
+    if (new Date(probe).getTimezoneOffset() === offset) {
+      segments.push({ start: segmentStart, end })
+      break
+    }
+
+    // Find the first millisecond that belongs to the new offset. This keeps
+    // both sides of repeated and skipped local hours separate on the grid.
+    let lower = segmentStart
+    let upper = probe
+    while (upper - lower > 1) {
+      const middle = lower + Math.floor((upper - lower) / 2)
+      if (new Date(middle).getTimezoneOffset() === offset) lower = middle
+      else upper = middle
+    }
+
+    segments.push({ start: segmentStart, end: upper })
+    segmentStart = upper
+  }
+
+  return segments
+}
+
+function localMinuteOfDay(timestamp: number, rounding: "floor" | "ceil"): number {
+  const date = new Date(timestamp)
+  const milliseconds =
+    date.getHours() * 60 * 60_000 +
+    date.getMinutes() * 60_000 +
+    date.getSeconds() * 1000 +
+    date.getMilliseconds()
+  return rounding === "floor"
+    ? Math.floor(milliseconds / 60_000)
+    : Math.ceil(milliseconds / 60_000)
+}
+
+/**
+ * Clip a completed session to a local day and project each constant-offset
+ * segment onto the calendar's wall-clock axis. A DST transition can therefore
+ * produce two visual ranges instead of shifting or reversing the session.
+ */
+export function getCalendarSessionRanges(
   session: Pick<TimeSession, "startedAt" | "endedAt">,
   day: string,
-): { start: number; end: number } | null {
+): CalendarSessionRange[] {
   const start = new Date(session.startedAt)
   const end = new Date(session.endedAt)
   const dayStart = new Date(`${day}T00:00:00`)
-  if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start || !Number.isFinite(dayStart.getTime())) {
-    return null
-  }
+  if (
+    !Number.isFinite(start.getTime()) ||
+    !Number.isFinite(end.getTime()) ||
+    end <= start ||
+    !Number.isFinite(dayStart.getTime())
+  ) return []
+
   const dayEnd = new Date(dayStart)
   dayEnd.setDate(dayEnd.getDate() + 1)
-  const clippedStart = Math.max(start.getTime(), dayStart.getTime())
-  const clippedEnd = Math.min(end.getTime(), dayEnd.getTime())
-  if (clippedEnd <= clippedStart) return null
+  const dayStartMs = dayStart.getTime()
+  const dayEndMs = dayEnd.getTime()
+  const clippedStart = Math.max(start.getTime(), dayStartMs)
+  const clippedEnd = Math.min(end.getTime(), dayEndMs)
+  if (clippedEnd <= clippedStart) return []
+
+  return splitAtTimezoneTransitions(clippedStart, clippedEnd).flatMap((segment) => {
+    const rangeStart = segment.start === dayStartMs
+      ? 0
+      : localMinuteOfDay(segment.start, "floor")
+    const rangeEnd = segment.end === dayEndMs
+      ? 24 * 60
+      : localMinuteOfDay(segment.end - 1, "ceil")
+    return rangeEnd > rangeStart ? [{ start: rangeStart, end: rangeEnd }] : []
+  })
+}
+
+/** Return the wall-clock bounds when a caller only needs to know whether a session touches the day. */
+export function getCalendarSessionRange(
+  session: Pick<TimeSession, "startedAt" | "endedAt">,
+  day: string,
+): CalendarSessionRange | null {
+  const ranges = getCalendarSessionRanges(session, day)
+  if (ranges.length === 0) return null
   return {
-    start: Math.max(0, Math.floor((clippedStart - dayStart.getTime()) / 60_000)),
-    end: Math.min(24 * 60, Math.ceil((clippedEnd - dayStart.getTime()) / 60_000)),
+    start: Math.min(...ranges.map((range) => range.start)),
+    end: Math.max(...ranges.map((range) => range.end)),
   }
 }
 
