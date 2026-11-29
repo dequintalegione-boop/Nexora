@@ -188,6 +188,14 @@ export interface Milestone {
 
 export type GoalMeasurementType = "qualitative" | "quantitative"
 
+export type ProjectProgressMode = "tasks" | "stages" | "manual" | "combined"
+
+export interface ProjectProgressWeights {
+  tasks: number
+  stages: number
+  manual: number
+}
+
 export interface Project {
   id: ID
   createdAt: string
@@ -199,7 +207,12 @@ export interface Project {
   directionId?: string
   startDate?: string
   dueDate?: string
+  /** Optional manual progress input (0..100), used by manual/combined modes. */
   progress?: number
+  /** Absent on legacy projects: manual when progress exists, otherwise tasks. */
+  progressMode?: ProjectProgressMode
+  /** Relative weights for available components when progressMode is combined. */
+  progressWeights?: ProjectProgressWeights
   nextStep?: string
   notes?: string
   stages?: Milestone[]
