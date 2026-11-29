@@ -107,6 +107,7 @@ export function globalSearch(query: string, corpus: SearchCorpus, limit = 40): S
       project.description,
       project.nextStep,
       project.notes,
+      ...(project.stages ?? []).map((stage) => stage.title),
       ...(project.tags ?? []),
     )
     pushHit(hits, {
@@ -121,7 +122,14 @@ export function globalSearch(query: string, corpus: SearchCorpus, limit = 40): S
 
   for (const goal of corpus.goals ?? []) {
     if (goal.archived) continue
-    const s = scoreText(q, goal.title, goal.description, goal.notes, goal.actualResult)
+    const s = scoreText(
+      q,
+      goal.title,
+      goal.description,
+      goal.notes,
+      goal.actualResult,
+      ...(goal.milestones ?? []).map((milestone) => milestone.title),
+    )
     pushHit(hits, {
       id: goal.id,
       kind: "goal",
