@@ -405,7 +405,7 @@ export function getCalendarDayActivity(
 
   for (const session of sessions) {
     for (const day of days) {
-      if (getCalendarSessionRange(session, day)) result.get(day)!.sessions += 1
+      if (getCalendarSessionRanges(session, day).length > 0) result.get(day)!.sessions += 1
     }
   }
 
