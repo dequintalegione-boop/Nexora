@@ -2507,3 +2507,22 @@
   outline-offset: 1px;
   color: var(--nc-link);
 }
+
+/* Keep only one overflow label variant visible at each breakpoint. */
+.nexora-calendar-page .nexora-calendar-month-more.nexora-calendar-month-more-desktop {
+  display: block;
+}
+
+.nexora-calendar-page .nexora-calendar-month-more.nexora-calendar-month-more-mobile {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .nexora-calendar-page .nexora-calendar-month-more.nexora-calendar-month-more-desktop {
+    display: none;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-more.nexora-calendar-month-more-mobile {
+    display: block;
+  }
+}
