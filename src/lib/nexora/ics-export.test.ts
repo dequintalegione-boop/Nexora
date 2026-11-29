@@ -52,7 +52,96 @@ test("tasks without dates are skipped", () => {
   assert.equal(taskToVEvent(task), null)
 })
 
-test("serializeTasksIcs wraps calendar", () => {
+test("completed tasks remain confirmed calendar events; only cancellation cancels them", () => {
+  const done: Task = { ...base, id: "done", title: "Done", dueDate: "2026-11-29", status: "done" }
+  const cancelled: Task = { ...base, id: "cancelled", title: "Cancelled", dueDate: "2026-11-29", status: "cancelled" }
+  assert.match(taskToVEvent(done)!, /STATUS:CONFIRMED/)
+  assert.match(taskToVEvent(cancelled)!, /STATUS:CANCELLED/)
+})
+
+test("all-day recurrence exports RRULE and combines configured exclusions with skipped dates", () => {
+  const root: Task = {
+    ...base,
+    id: "series",
+    title: "Read",
+    scheduledDate: "2026-11-29",
+    allDay: true,
+    recurrenceRule: {
+      frequency: "weekly",
+      interval: 1,
+      byDay: [{ weekday: 1 }, { weekday: 3 }],
+      excludeDates: ["2026-12-02"],
+    },
+    skippedOccurrences: ["2026-12-07"],
+  }
+  const ics = serializeTasksIcs([root], { now: () => new Date("2026-11-29T00:00:00.000Z") })
+  assert.equal((ics.match(/BEGIN:VEVENT/g) ?? []).length, 1)
+  assert.match(ics, /UID:series@nexora\.local/)
+  assert.match(ics, /RRULE:FREQ=WEEKLY;BYDAY=MO,WE/)
+  assert.match(ics, /EXDATE;VALUE=DATE:20261202,20261207/)
+})
+
+test("timed recurrence uses matching UTC DATE-TIME values for UNTIL and EXDATE", () => {
+  const root: Task = {
+    ...base,
+    id: "timed-series",
+    title: "Workout",
+    startAt: "2026-11-29T09:00:00.000Z",
+    endAt: "2026-11-29T10:00:00.000Z",
+    recurrenceRule: {
+      frequency: "daily",
+      interval: 1,
+      until: "2026-12-02",
+      excludeDates: ["2026-11-30"],
+    },
+  }
+  const ics = serializeTasksIcs([root], { now: () => new Date("2026-11-29T00:00:00.000Z") })
+  assert.match(ics, /DTSTART:20261129T090000Z/)
+  assert.match(ics, /RRULE:FREQ=DAILY;UNTIL=20261202T090000Z/)
+  assert.match(ics, /EXDATE:20261130T090000Z/)
+})
+
+test("materialized occurrence exports as an override under the series UID", () => {
+  const root: Task = {
+    ...base,
+    id: "series",
+    title: "Study",
+    scheduledDate: "2026-11-29",
+    allDay: true,
+    recurrenceRule: { frequency: "daily", interval: 1 },
+  }
+  const override: Task = {
+    ...base,
+    id: "series::2026-11-30",
+    title: "Study elsewhere",
+    status: "planned",
+    priority: "high",
+    recurrenceParentId: "series",
+    occurrenceDate: "2026-11-30",
+    scheduledDate: "2026-12-01",
+    allDay: true,
+  }
+  const ics = serializeTasksIcs([root, override], { now: () => new Date("2026-11-29T00:00:00.000Z") })
+  assert.equal((ics.match(/BEGIN:VEVENT/g) ?? []).length, 2)
+  assert.equal((ics.match(/UID:series@nexora\.local/g) ?? []).length, 2)
+  assert.match(ics, /RECURRENCE-ID;VALUE=DATE:20261130/)
+  assert.match(ics, /DTSTART;VALUE=DATE:20261201/)
+  assert.equal(ics.includes("UID:series::2026-11-30@nexora.local"), false)
+})
+
+test("legacy daily repeat exports as an RRULE", () => {
+  const root: Task = {
+    ...base,
+    id: "legacy",
+    title: "Daily",
+    dueDate: "2026-11-29",
+    repeat: "daily",
+  }
+  const ics = serializeTasksIcs([root])
+  assert.match(ics, /RRULE:FREQ=DAILY/)
+})
+
+test("serializeTasksIcs wraps calendar and skips undated tasks", () => {
   const ics = serializeTasksIcs(
     [
       { ...base, id: "a", title: "A", dueDate: "2026-12-01" },
@@ -65,4 +154,5 @@ test("serializeTasksIcs wraps calendar", () => {
   assert.match(ics, /BEGIN:VEVENT/)
   assert.match(ics, /SUMMARY:A/)
   assert.equal(ics.includes("SUMMARY:B"), false)
+  assert.equal((ics.match(/BEGIN:VEVENT/g) ?? []).length, 1)
 })
