@@ -963,7 +963,7 @@ export function CalendarPage() {
   }
 
   const beginTimeSelection = (
-    event: PointerEvent<HTMLDivElement>,
+    event: PointerEvent<HTMLElement>,
     day: string,
     minutes: number,
     slotStart: number,
@@ -986,7 +986,7 @@ export function CalendarPage() {
     setSlotSelection(selection)
   }
 
-  const updateTimeSelection = (event: PointerEvent<HTMLDivElement>) => {
+  const updateTimeSelection = (event: PointerEvent<HTMLElement>) => {
     const current = slotSelectionRef.current
     if (!current || current.pointerId !== event.pointerId) return
     const deltaSteps = Math.round((event.clientY - current.startY) / gridSlotHeight)
@@ -996,7 +996,7 @@ export function CalendarPage() {
     setSlotSelection(next)
   }
 
-  const finishTimeSelection = (event: PointerEvent<HTMLDivElement>) => {
+  const finishTimeSelection = (event: PointerEvent<HTMLElement>) => {
     const current = slotSelectionRef.current
     if (!current || current.pointerId !== event.pointerId) return
     const deltaSteps = Math.round((event.clientY - current.startY) / gridSlotHeight)
@@ -1218,7 +1218,20 @@ export function CalendarPage() {
                     }}
                     onDragOver={(event) => event.preventDefault()}
                     onDrop={handleSlotDrop(day, minutes)}
-                  />
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="nexora-calendar-slot-selection-handle"
+                      onPointerDown={(event) => {
+                        event.stopPropagation()
+                        beginTimeSelection(event, day, minutes, slotStart, slotEnd)
+                      }}
+                      onPointerMove={updateTimeSelection}
+                      onPointerUp={finishTimeSelection}
+                      onPointerCancel={cancelTimeSelection}
+                      onLostPointerCapture={cancelTimeSelection}
+                    />
+                  </div>
                 ))}
 
                 {slotSelection?.day === day ? (
