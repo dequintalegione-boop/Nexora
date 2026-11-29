@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { getAgendaLoadIncrement, getCalendarAutoScrollDelta, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarKeyboardResizeRange, getCalendarResizePatch, getCalendarResizeRange, getCalendarSelectionRange, getCalendarSessionRange, getCalendarSessionRanges, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
+import { getAgendaLoadIncrement, getCalendarAutoScrollDelta, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarKeyboardResizeRange, getCalendarResizePatch, getCalendarResizeDeltaSteps, getCalendarResizeRange, getCalendarSelectionRange, getCalendarSessionRange, getCalendarSessionRanges, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
 import { dateTimeLocalDateKey, dateTimeLocalInputValue, dateTimeLocalNextDayStartValue, isoDate, localDateTimeInputToISO } from "./dates.ts"
 import type { Task, TimeSession } from "./types.ts"
 
@@ -257,6 +257,15 @@ test("calendar resize preview snaps both edges and preserves a minimum duration"
   })
 })
 
+test("calendar resize includes scroll displacement while the pointer stays near a viewport edge", () => {
+  assert.equal(getCalendarResizeDeltaSteps(220, 200, 520, 400, 20), 7)
+  assert.equal(getCalendarResizeDeltaSteps(180, 200, 400, 400, 20), -1)
+  assert.equal(getCalendarResizeDeltaSteps(200, 200, 460, 400, 20), 3)
+  assert.equal(getCalendarResizeDeltaSteps(200, 200, 340, 400, 20), -3)
+  assert.equal(getCalendarResizeDeltaSteps(Number.NaN, 200, 500, 400, 20), 0)
+  assert.equal(getCalendarResizeDeltaSteps(200, 200, 500, 400, 0), 0)
+})
+
 test("calendar resize keyboard shortcuts change only the requested edge", () => {
   assert.deepEqual(getCalendarKeyboardResizeRange(9 * 60, 10 * 60 + 30, "ArrowUp", true, false), {
     start: 9 * 60,
@@ -434,7 +443,6 @@ test("touch drag auto-scroll accelerates near the calendar viewport edges", () =
   assert.equal(getCalendarAutoScrollDelta(80, 100, 500), -18)
   assert.equal(getCalendarAutoScrollDelta(180, 100, 100), 0)
   assert.equal(getCalendarAutoScrollDelta(Number.NaN, 100, 500), 0)
-  assert.equal(getCalendarAutoScrollDelta(100, 100, 500, 48, 12), -12)
   assert.equal(getCalendarAutoScrollDelta(100, 100, 500, 48, 12), -12)
 })
 
