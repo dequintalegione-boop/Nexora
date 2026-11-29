@@ -843,6 +843,26 @@
   background: #2dd4bf;
 }
 
+.nexora-calendar-mini-dot-habit {
+  background: #34d399;
+}
+
+.nexora-calendar-mini-dot-journal {
+  background: #a5b4fc;
+}
+
+/* Daily badges in compact calendar headers. */
+.nexora-calendar-day-link > .flex {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  line-height: 1.15;
+}
+
+.nexora-calendar-day-link > .flex > span {
+  white-space: nowrap;
+}
+
 .nexora-calendar-mini-legend {
   display: flex;
   flex-wrap: wrap;
@@ -1506,7 +1526,8 @@
 }
 
 .nexora-calendar-page .nexora-calendar-day-title {
-  height: var(--nc-header-h);
+  min-height: var(--nc-header-h);
+  height: auto;
   border-bottom: 1px solid var(--nc-line-hour);
   background: var(--nc-bg);
   color: var(--nc-link);
