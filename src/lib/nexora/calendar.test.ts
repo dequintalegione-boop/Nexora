@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { getAgendaLoadIncrement, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarDropPatch, getCalendarResizePatch, getCalendarSelectionRange, getCalendarSessionRange, getCalendarTaskTime, layoutCalendarEvents } from "./calendar.ts"
+import { getAgendaLoadIncrement, getCalendarCreatePatch, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarDropPatch, getCalendarResizePatch, getCalendarSelectionRange, getCalendarSessionRange, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
 import type { Task, TimeSession } from "./types.ts"
 
 const task: Task = {
@@ -12,6 +12,49 @@ const task: Task = {
 test("reads local task time", () => {
   assert.equal(getCalendarTaskTime(task), "09:00")
   assert.equal(getCalendarTaskTime({ ...task, startAt: undefined }), undefined)
+})
+
+test("a task deadline does not make its scheduled time block appear on the deadline day", () => {
+  const planned = {
+    ...task,
+    scheduledDate: "2026-11-27",
+    dueDate: "2026-11-28",
+    startAt: "2026-11-27T09:00",
+    endAt: "2026-11-27T10:30",
+  }
+
+  assert.equal(isCalendarTaskDueOnlyOnDay(planned, "2026-11-27"), false)
+  assert.equal(isCalendarTaskDueOnlyOnDay(planned, "2026-11-28"), true)
+  assert.equal(getCalendarTaskTime(planned, "2026-11-27"), "09:00")
+  assert.equal(getCalendarTaskTime(planned, "2026-11-28"), undefined)
+})
+
+test("calendar day counts include start-time dates and de-duplicate schedule/deadline dates", () => {
+  const scheduled = {
+    ...task,
+    id: "scheduled-count",
+    scheduledDate: undefined,
+    dueDate: "2026-11-27",
+    startAt: "2026-11-27T09:00",
+  }
+  const split = {
+    ...task,
+    id: "split-count",
+    scheduledDate: "2026-11-27",
+    dueDate: "2026-11-28",
+  }
+  const counts = getCalendarDayTaskCounts([
+    scheduled,
+    split,
+    { ...split, id: "archived-count", scheduledDate: "2026-11-29", archived: true },
+    { ...split, id: "deleted-count", scheduledDate: "2026-11-30", deletedAt: "2026-11-26T12:00" },
+    scheduled,
+  ])
+
+  assert.equal(counts.get("2026-11-27"), 2)
+  assert.equal(counts.get("2026-11-28"), 1)
+  assert.equal(counts.has("2026-11-29"), false)
+  assert.equal(counts.has("2026-11-30"), false)
 })
 
 test("moving a task preserves its duration and updates its date", () => {
