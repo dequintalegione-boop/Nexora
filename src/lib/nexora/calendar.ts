@@ -158,18 +158,26 @@ export function layoutCalendarEvents(
   return result
 }
 
+export type CalendarCreateRange = { start: number; end: number }
+
+/** Resolve the same snapped range used when a quick-create slot is saved. */
+export function getCalendarCreateRange(startMinutes: number, durationMinutes = 60): CalendarCreateRange {
+  const start = Math.max(0, Math.min(23 * 60 + 45, Math.round(startMinutes / 15) * 15))
+  const duration = Math.max(15, Math.min(24 * 60 - start, Math.round(durationMinutes / 15) * 15))
+  return { start, end: start + duration }
+}
+
 /** Create a scheduled time block from a selected calendar slot. */
 export function getCalendarCreatePatch(
   day: string,
   startMinutes: number,
   durationMinutes = 60,
 ): Partial<Task> {
-  const start = Math.max(0, Math.min(23 * 60 + 45, Math.round(startMinutes / 15) * 15))
-  const duration = Math.max(15, Math.min(24 * 60 - start, Math.round(durationMinutes / 15) * 15))
+  const range = getCalendarCreateRange(startMinutes, durationMinutes)
   return {
     scheduledDate: day,
-    startAt: localDateTime(day, start),
-    endAt: localDateTime(day, start + duration),
+    startAt: localDateTime(day, range.start),
+    endAt: localDateTime(day, range.end),
     allDay: false,
   }
 }
