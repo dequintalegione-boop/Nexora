@@ -3,6 +3,9 @@ import assert from "node:assert/strict"
 import {
   isStaleProject,
   listProjectsNeedingAttention,
+  getProjectDescendantIds,
+  canSetProjectParent,
+  appendProjectHistory,
   openTasksForProject,
   projectIdleDays,
 } from "./projects-logic.ts"
@@ -84,4 +87,40 @@ test("openTasksForProject respects projectIds array", () => {
 test("projectIdleDays non-negative", () => {
   const p = project({ id: "x", title: "X", updatedAt: "2026-11-20T00:00:00.000Z" })
   assert.ok(projectIdleDays(p, today) >= 0)
+})
+
+
+test("project hierarchy returns descendants and rejects cycles", () => {
+  const projects = [
+    project({ id: "root", title: "Root" }),
+    project({ id: "child", title: "Child", parentProjectId: "root" }),
+    project({ id: "grandchild", title: "Grandchild", parentProjectId: "child" }),
+    project({ id: "other", title: "Other" }),
+  ]
+
+  assert.deepEqual([...getProjectDescendantIds(projects, "root")].sort(), ["child", "grandchild"])
+  assert.equal(canSetProjectParent(projects, "root", "other"), true)
+  assert.equal(canSetProjectParent(projects, "root", "child"), false)
+  assert.equal(canSetProjectParent(projects, "root", "root"), false)
+  assert.equal(canSetProjectParent(projects, "root", "missing"), false)
+  assert.equal(canSetProjectParent(projects, "other", "root"), true)
+})
+
+
+test("existing archived parent remains valid when unchanged", () => {
+  const projects = [
+    project({ id: "parent", title: "Archived parent", archived: true }),
+    project({ id: "child", title: "Child", parentProjectId: "parent" }),
+  ]
+  assert.equal(canSetProjectParent(projects, "child", "parent"), true)
+  assert.equal(canSetProjectParent(projects, "child", "other"), false)
+})
+
+test("project history append is bounded and keeps newest events", () => {
+  const initial = Array.from({ length: 3 }, (_, index) => ({
+    at: `2026-01-0${index + 1}T00:00:00.000Z`,
+    change: `event-${index + 1}`,
+  }))
+  const next = appendProjectHistory(initial, "2026-01-04T00:00:00.000Z", "event-4", 3)
+  assert.deepEqual(next.map((item) => item.change), ["event-2", "event-3", "event-4"])
 })

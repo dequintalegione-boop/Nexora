@@ -13,6 +13,7 @@ import { TaskAutomationEventAdapter } from "./automation-event-adapter"
 import { createReminderTriggeredEventInput, type ReminderTriggeredInput } from "./reminder-events"
 import { getTaskReminderTimestamp } from "./reminders"
 import { CURRENT_SCHEMA_VERSION, migratePersistedData } from "./migrate"
+import { appendProjectHistory, canSetProjectParent } from "./projects-logic"
 import type { TaskAutomationRule } from "./automations"
 import type { TaskCsvApplyResult, TaskCsvConflictMode } from "./task-csv"
 import { buildMaterializedTaskOccurrence, buildNextTaskOccurrence, skipRecurrenceOccurrenceTask, updateRecurrenceSeriesTasks } from "./task-logic"
@@ -797,6 +798,10 @@ export const useNexora = create<Store>()(
               nextStep: input.nextStep,
               notes: input.notes,
               stages: input.stages,
+              parentProjectId: input.parentProjectId && canSetProjectParent(s.projects, id, input.parentProjectId)
+                ? input.parentProjectId
+                : undefined,
+              history: [{ at: now, change: "Проект создан" }],
               tags: input.tags,
               archived: input.archived,
             },
@@ -807,9 +812,51 @@ export const useNexora = create<Store>()(
       },
 
       updateProject: (id, patch) =>
-        set((s) => ({
-          projects: s.projects.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: nowISO() } : p)),
-        })),
+        set((s) => {
+          const existing = s.projects.find((project) => project.id === id)
+          if (!existing) return {}
+
+          const parentChanged = Object.prototype.hasOwnProperty.call(patch, "parentProjectId")
+          if (parentChanged && !canSetProjectParent(s.projects, id, patch.parentProjectId)) {
+            return {}
+          }
+
+          const labels: Record<string, string> = {
+            title: "название",
+            description: "описание",
+            status: "статус",
+            priority: "приоритет",
+            directionId: "направление",
+            startDate: "дата начала",
+            dueDate: "дедлайн",
+            progress: "прогресс",
+            nextStep: "следующий шаг",
+            notes: "заметки",
+            stages: "этапы",
+            parentProjectId: "родительский проект",
+            tags: "метки",
+            archived: "архив",
+          }
+          const changedFields = Object.entries(patch)
+            .filter(([key, value]) => key !== "history" && JSON.stringify(existing[key as keyof Project]) !== JSON.stringify(value))
+            .map(([key]) => labels[key] ?? key)
+
+          if (changedFields.length === 0) return {}
+          const now = nowISO()
+          const history = appendProjectHistory(
+            existing.history,
+            now,
+            `Изменено: ${changedFields.join(", ")}`,
+          )
+
+          return {
+            projects: s.projects.map((project) =>
+              project.id === id
+                ? { ...project, ...patch, updatedAt: now, history }
+                : project,
+            ),
+          }
+        }),
 
       addDirection: (input) => {
         const id = nid("dir")

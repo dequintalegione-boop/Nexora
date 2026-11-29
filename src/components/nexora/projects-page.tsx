@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { useNexora } from "@/lib/nexora/store"
 import { isoDate } from "@/lib/nexora/dates"
-import { listProjectsNeedingAttention } from "@/lib/nexora/projects-logic"
+import { canSetProjectParent, getProjectDescendantIds, listProjectsNeedingAttention } from "@/lib/nexora/projects-logic"
 import { buildDirectionActivity, DIRECTION_COLORS } from "@/lib/nexora/directions-logic"
 import { projectProgress } from "@/lib/nexora/logic"
 import { getActiveTaskPriorities, getTaskPriorityLabels } from "@/lib/nexora/copy"
@@ -51,6 +51,8 @@ export function ProjectsPage() {
   const [stages, setStages] = useState<Milestone[]>([])
   const [stageTitle, setStageTitle] = useState("")
   const [stageDueDate, setStageDueDate] = useState("")
+  const [parentProjectId, setParentProjectId] = useState("")
+  const [historyOpenId, setHistoryOpenId] = useState<string | null>(null)
   const [formError, setFormError] = useState("")
 
   const [dirTitle, setDirTitle] = useState("")
@@ -71,6 +73,17 @@ export function ProjectsPage() {
   )
   const priorityOptions = useMemo(() => getActiveTaskPriorities(settings), [settings])
   const priorityLabels = useMemo(() => getTaskPriorityLabels(settings), [settings])
+  const excludedParentIds = useMemo(
+    () => (editingId ? getProjectDescendantIds(projects, editingId) : new Set<string>()),
+    [projects, editingId],
+  )
+  const currentParentId = projects.find((project) => project.id === editingId)?.parentProjectId
+  const parentOptions = projects.filter(
+    (project) =>
+      (!project.archived || project.id === currentParentId) &&
+      project.id !== editingId &&
+      !excludedParentIds.has(project.id),
+  )
 
   const resetForm = () => {
     setFormOpen(false)
@@ -89,6 +102,7 @@ export function ProjectsPage() {
     setStages([])
     setStageTitle("")
     setStageDueDate("")
+    setParentProjectId("")
     setFormError("")
   }
 
@@ -111,6 +125,7 @@ export function ProjectsPage() {
     setNotes(project.notes ?? "")
     setTags((project.tags ?? []).join(", "))
     setStages((project.stages ?? []).map((stage) => ({ ...stage })))
+    setParentProjectId(project.parentProjectId ?? "")
     setStageTitle("")
     setStageDueDate("")
     setFormError("")
@@ -157,6 +172,14 @@ export function ProjectsPage() {
       setFormError("Срок завершения не может быть раньше даты начала.")
       return
     }
+    if (parentProjectId && editingId && !canSetProjectParent(projects, editingId, parentProjectId)) {
+      setFormError("Нельзя сделать родителем самого себя или собственного подпроекта.")
+      return
+    }
+    if (parentProjectId && !parentOptions.some((project) => project.id === parentProjectId)) {
+      setFormError("Выбранный родительский проект недоступен.")
+      return
+    }
 
     let manualProgress: number | undefined
     if (progress.trim()) {
@@ -182,6 +205,7 @@ export function ProjectsPage() {
       notes: notes.trim() || undefined,
       tags: tagList.length ? tagList : undefined,
       stages: stages.length ? stages.map((stage) => ({ ...stage })) : undefined,
+      parentProjectId: parentProjectId || undefined,
     }
 
     if (editingId) {
@@ -244,6 +268,15 @@ export function ProjectsPage() {
                 <option value="">Без направления</option>
                 {directions.map((direction) => (
                   <option key={direction.id} value={direction.id}>{direction.title}</option>
+                ))}
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs text-muted">Родительский проект</label>
+              <Select value={parentProjectId} onChange={(e) => setParentProjectId(e.target.value)}>
+                <option value="">Самостоятельный проект</option>
+                {parentOptions.map((project) => (
+                  <option key={project.id} value={project.id}>{project.title}{project.archived ? " · архив" : ""}</option>
                 ))}
               </Select>
             </div>
@@ -462,6 +495,11 @@ export function ProjectsPage() {
                   <Badge priority={project.priority}>{priorityLabels[project.priority] ?? project.priority}</Badge>
                 </div>
                 {project.description && <p className="text-sm text-muted">{project.description}</p>}
+                {project.parentProjectId && (
+                  <p className="text-xs text-muted">
+                    Подпроект: {projects.find((item) => item.id === project.parentProjectId)?.title ?? "Родительский проект недоступен"}
+                  </p>
+                )}
                 {project.nextStep && <p className="text-xs text-white/65"><span className="text-muted">Следующий шаг: </span>{project.nextStep}</p>}
                 {project.notes && <p className="line-clamp-2 text-xs text-muted">{project.notes}</p>}
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -471,6 +509,24 @@ export function ProjectsPage() {
                     <span>· {directions.find((direction) => direction.id === project.directionId)!.title}</span>
                   )}
                 </div>
+                {projects.some((item) => item.parentProjectId === project.id && !item.archived) && (
+                  <div className="space-y-1">
+                    <p className="text-[11px] text-muted">Подпроекты</p>
+                    <ul className="flex flex-wrap gap-1">
+                      {projects.filter((item) => item.parentProjectId === project.id && !item.archived).map((child) => (
+                        <li key={child.id}>
+                          <button
+                            type="button"
+                            className="rounded bg-white/5 px-2 py-0.5 text-[10px] text-muted hover:text-white"
+                            onClick={() => beginEdit(child)}
+                          >
+                            {child.title}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {project.tags && project.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {project.tags.map((tag) => <span key={tag} className="rounded bg-white/5 px-2 py-0.5 text-[10px] text-muted">{tag}</span>)}
@@ -511,8 +567,26 @@ export function ProjectsPage() {
                     </ul>
                   </div>
                 )}
+                {historyOpenId === project.id && project.history && project.history.length > 0 && (
+                  <div className="space-y-1 rounded-lg border border-white/10 p-2">
+                    <p className="text-[11px] font-medium text-muted">История проекта</p>
+                    <ul className="space-y-1">
+                      {project.history.slice(-8).reverse().map((entry, index) => (
+                        <li key={`${entry.at}-${index}`} className="text-[10px] text-muted">
+                          <span className="mr-2 tabular-nums">{new Date(entry.at).toLocaleString("ru-RU")}</span>
+                          {entry.change}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="secondary" onClick={() => beginEdit(project)}>Редактировать</Button>
+                  {project.history && project.history.length > 0 && (
+                    <Button size="sm" variant="ghost" onClick={() => setHistoryOpenId(historyOpenId === project.id ? null : project.id)}>
+                      {historyOpenId === project.id ? "Скрыть историю" : "История"}
+                    </Button>
+                  )}
                   <Button size="sm" variant="secondary" onClick={() => updateProject(project.id, { status: "completed" })}>Завершить</Button>
                   <Button size="sm" variant="ghost" onClick={() => updateProject(project.id, { status: "on_hold" })}>Пауза</Button>
                   <Button size="sm" variant="ghost" onClick={() => updateProject(project.id, { archived: true })}>Архивировать</Button>
