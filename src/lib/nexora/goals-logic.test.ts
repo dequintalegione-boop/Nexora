@@ -114,3 +114,10 @@ test("appendGoalHistory coalesces rapid repeated progress updates", () => {
   const later = appendGoalHistory(second, "2026-11-29T10:00:03.500Z", "Изменено: прогресс")
   assert.equal(later.length, 2)
 })
+
+
+test("appendGoalHistory keeps separate edits outside progress slider coalescing", () => {
+  const first = appendGoalHistory([], "2026-11-29T10:00:00.000Z", "Изменено: заметки")
+  const second = appendGoalHistory(first, "2026-11-29T10:00:01.000Z", "Изменено: заметки")
+  assert.equal(second.length, 2)
+})
