@@ -2228,3 +2228,58 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+
+/* Mobile calendar: allow normal vertical scrolling; reserve dragging for the grip. */
+.nexora-calendar-drag-handle {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .nexora-calendar-page .nexora-calendar-event,
+  .nexora-calendar-page .nexora-calendar-event-chip,
+  .nexora-calendar-page .nexora-calendar-agenda-task,
+  .nexora-calendar-page .nexora-calendar-list-event {
+    touch-action: pan-y;
+  }
+
+  .nexora-calendar-page .nexora-calendar-drag-handle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    width: 1.65rem;
+    min-width: 1.65rem;
+    align-items: center;
+    justify-content: center;
+    border-left: 1px solid rgba(255, 255, 255, .09);
+    border-radius: 0 4px 4px 0;
+    background: rgba(8, 12, 11, .38);
+    color: currentColor;
+    opacity: .76;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .nexora-calendar-page .nexora-calendar-event-chip {
+    position: relative;
+    padding-right: 1.2rem;
+  }
+
+  .nexora-calendar-page .nexora-calendar-event-chip .nexora-calendar-drag-handle {
+    width: 1.1rem;
+    min-width: 1.1rem;
+  }
+
+  .nexora-calendar-page .nexora-calendar-event {
+    padding-right: 1.8rem;
+  }
+
+  .nexora-calendar-page .nexora-calendar-agenda-task,
+  .nexora-calendar-page .nexora-calendar-list-event {
+    position: relative;
+    padding-right: 2rem;
+  }
+}
