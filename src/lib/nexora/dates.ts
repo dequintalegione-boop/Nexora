@@ -12,7 +12,7 @@ export function isoDate(d = new Date()): string {
  */
 export function dateTimeLocalDateKey(value: string | null | undefined): string | undefined {
   if (!value) return undefined
-  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return value
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? undefined : isoDate(date)
 }
