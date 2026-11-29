@@ -362,15 +362,16 @@ export function HabitsPage() {
                   ) : (
                     <>
                       <Input
+                        key={`${habit.id}-${log?.updatedAt ?? "empty"}`}
                         type="number"
                         min={0}
                         step="any"
                         placeholder={habit.targetValue != null ? `Цель: ${habit.targetValue}` : "Значение"}
                         className="w-28"
-                        value={typeof log?.value === "number" && !log.skipped ? String(log.value) : ""}
-                        onChange={(e) => {
-                          const raw = e.target.value
-                          if (!raw.trim()) {
+                        defaultValue={typeof log?.value === "number" && !log.skipped ? String(log.value) : ""}
+                        onBlur={(e) => {
+                          const raw = e.target.value.trim()
+                          if (!raw) {
                             if (log) clearHabitLog(habit.id, today)
                             return
                           }
