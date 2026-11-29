@@ -1,5 +1,5 @@
 import type { RecurrenceRule, Task } from "./types"
-import { dateTimeLocalDateKey } from "./dates.ts"
+import { dateTimeLocalDateKey, shiftDateTimeByCalendarDays } from "./dates.ts"
 import { getNextRecurrenceOccurrence, getRecurrenceOccurrences } from "./recurrence.ts"
 
 export interface DependencyState {
@@ -66,11 +66,6 @@ function shiftCalendarDays(date: string, days: number): string {
   return value.toISOString().slice(0, 10)
 }
 
-function shiftCalendarDateTime(value: string | undefined, days: number): string | undefined {
-  if (!value || !/^\d{4}-\d{2}-\d{2}/.test(value)) return value
-  return shiftCalendarDays(value.slice(0, 10), days) + value.slice(10)
-}
-
 export function buildNextTaskOccurrence(task: Task, now: string): Omit<Task, "id"> | null {
   const rule: RecurrenceRule | undefined = task.recurrenceRule ?? (
     task.repeat ? { frequency: task.repeat, interval: 1 } : undefined
@@ -78,7 +73,7 @@ export function buildNextTaskOccurrence(task: Task, now: string): Omit<Task, "id
   if (!rule) return null
   if (rule.count != null && (task.occurrenceNumber ?? 1) >= rule.count) return null
 
-  const baseDate = task.recurrenceStartDate ?? task.occurrenceDate ?? task.scheduledDate ?? task.dueDate ?? dateTimeLocalDateKey(task.startAt) ?? now.slice(0, 10)
+  const baseDate = task.recurrenceStartDate ?? task.occurrenceDate ?? task.scheduledDate ?? task.dueDate ?? dateTimeLocalDateKey(task.startAt, task.timezone) ?? now.slice(0, 10)
   const currentOccurrenceDate = task.occurrenceDate ?? baseDate
   const nextOccurrence = getNextRecurrenceOccurrence(
     rule,
@@ -108,8 +103,8 @@ export function buildNextTaskOccurrence(task: Task, now: string): Omit<Task, "id
     status: "planned",
     scheduledDate: scheduledAnchor ? shiftCalendarDays(scheduledAnchor, dayOffset) : undefined,
     dueDate: dueAnchor ? shiftCalendarDays(dueAnchor, dayOffset) : undefined,
-    startAt: shiftCalendarDateTime(startAtAnchor, dayOffset),
-    endAt: shiftCalendarDateTime(endAtAnchor, dayOffset),
+    startAt: shiftDateTimeByCalendarDays(startAtAnchor, dayOffset, task.timezone),
+    endAt: shiftDateTimeByCalendarDays(endAtAnchor, dayOffset, task.timezone),
     recurrenceStartStartAt: startAtAnchor,
     recurrenceStartEndAt: endAtAnchor,
     occurrenceDate: nextOccurrence.date,
@@ -215,7 +210,7 @@ export function skipRecurrenceOccurrenceTask(
   const rule = root.recurrenceRule ?? (
     root.repeat ? { frequency: root.repeat, interval: 1 } : undefined
   )
-  const startDate = root.recurrenceStartDate ?? root.occurrenceDate ?? root.scheduledDate ?? root.dueDate ?? dateTimeLocalDateKey(root.startAt)
+  const startDate = root.recurrenceStartDate ?? root.occurrenceDate ?? root.scheduledDate ?? root.dueDate ?? dateTimeLocalDateKey(root.startAt, root.timezone)
   if (!rule || !startDate) return { tasks, updatedCount: 0 }
 
   const exists = getRecurrenceOccurrences(
