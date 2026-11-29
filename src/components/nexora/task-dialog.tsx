@@ -316,7 +316,7 @@ export function TaskDialog() {
                 ].join("-")
                 const recurrenceStartDate = hadRule
                   ? task.recurrenceStartDate ?? task.occurrenceDate ?? task.scheduledDate ?? task.dueDate ?? dateTimeLocalDateKey(task.startAt, task.timezone) ?? localToday
-                  : task.occurrenceDate ?? task.scheduledDate ?? task.dueDate ?? dateTimeLocalDateKey(task.startAt) ?? localToday
+                  : task.occurrenceDate ?? task.scheduledDate ?? task.dueDate ?? dateTimeLocalDateKey(task.startAt, task.timezone) ?? localToday
                 updateTask(task.id, {
                   repeat: frequency === "daily" || frequency === "weekly" ? frequency : undefined,
                   recurrenceParentId: frequency && !hadRule ? undefined : task.recurrenceParentId,
