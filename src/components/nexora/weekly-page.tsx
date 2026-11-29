@@ -6,6 +6,8 @@ import {
   buildWeeklyPlan,
   buildWeeklyReview,
   formatMinutes,
+  formatWeeklyOutcomes,
+  parseWeeklyOutcomes,
   weekBounds,
 } from "@/lib/nexora/weekly-plan"
 import { Button, Card, Input, Meter, Select, Textarea } from "./ui"
@@ -48,7 +50,7 @@ export function WeeklyPage() {
   useEffect(() => {
     setFocusDirectionIds(savedWeekPreferences?.focusDirectionIds ?? [])
     setPriorityProjectIds(savedWeekPreferences?.priorityProjectIds ?? [])
-    setMainOutcomesText((savedWeekPreferences?.mainOutcomes ?? []).join("\\n"))
+    setMainOutcomesText(formatWeeklyOutcomes(savedWeekPreferences?.mainOutcomes ?? []))
     setAvailableMinutesText(String(savedWeekPreferences?.availableMinutesPerWeek ?? 1200))
     setPlanSaveError("")
     setPlanSaveMessage("")
@@ -74,8 +76,8 @@ export function WeeklyPage() {
     const record = {
       weekStartDate: bounds.start,
       focusDirectionIds: [...new Set(focusDirectionIds)].filter((id) => directions.some((direction) => direction.id === id)),
-      priorityProjectIds: [...new Set(priorityProjectIds)].filter((id) => projects.some((project) => project.id === id && !project.archived)),
-      mainOutcomes: [...new Set(mainOutcomesText.split(/\\r?\\n/).map((value) => value.trim()).filter(Boolean))].slice(0, 12),
+      priorityProjectIds: [...new Set(priorityProjectIds)].filter((id) => projects.some((project) => project.id === id && !project.archived && project.status === "active")),
+      mainOutcomes: parseWeeklyOutcomes(mainOutcomesText),
       availableMinutesPerWeek: Math.round(availableMinutesValue),
       updatedAt: new Date().toISOString(),
     }
@@ -119,7 +121,7 @@ export function WeeklyPage() {
   )
 
   const priorityProjects = priorityProjectIds.length > 0
-    ? priorityProjectIds.map((id) => projects.find((project) => project.id === id && !project.archived)).filter((project): project is (typeof projects)[number] => Boolean(project))
+    ? priorityProjectIds.map((id) => projects.find((project) => project.id === id && !project.archived && project.status === "active")).filter((project): project is (typeof projects)[number] => Boolean(project))
     : plan.priorityProjects
   const focusDirections = focusDirectionIds.length > 0
     ? focusDirectionIds.map((id) => {
@@ -133,7 +135,7 @@ export function WeeklyPage() {
         }
       }).filter((item): item is NonNullable<typeof item> => Boolean(item))
     : plan.focusDirections
-  const mainOutcomes = mainOutcomesText.split(/\\r?\\n/).map((value) => value.trim()).filter(Boolean)
+  const mainOutcomes = parseWeeklyOutcomes(mainOutcomesText)
 
   const loadRatio =
     plan.availableMinutesHint > 0
