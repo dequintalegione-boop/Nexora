@@ -381,6 +381,26 @@ export function getCalendarFitPixelsPerHour(
   return pixelsPerHour
 }
 
+/** Convert pointer displacement plus scroll displacement into snapped resize steps. */
+export function getCalendarResizeDeltaSteps(
+  pointerY: number,
+  startY: number,
+  scrollTop: number,
+  startScrollTop: number,
+  slotHeight: number,
+): number {
+  if (
+    !Number.isFinite(pointerY) ||
+    !Number.isFinite(startY) ||
+    !Number.isFinite(scrollTop) ||
+    !Number.isFinite(startScrollTop) ||
+    !Number.isFinite(slotHeight) ||
+    slotHeight <= 0
+  ) return 0
+
+  return Math.round(((pointerY - startY) + (scrollTop - startScrollTop)) / slotHeight)
+}
+
 /** Return a signed scroll step when a pointer enters the top or bottom edge zone. */
 export function getCalendarAutoScrollDelta(
   pointerY: number,
