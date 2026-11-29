@@ -911,9 +911,12 @@ export function CalendarPage() {
     setShowComposer(true)
   }
 
-  const closeComposer = () => {
+  const closeComposer = (restoreFocus = true) => {
     setShowComposer(false)
     setDraft("")
+    if (restoreFocus) {
+      window.requestAnimationFrame(() => newTaskButtonRef.current?.focus())
+    }
   }
 
   const handleResizeStart = (
@@ -1219,7 +1222,7 @@ export function CalendarPage() {
       priority: "none",
       ...schedulePatch,
     })
-    closeComposer()
+    closeComposer(!openDetails)
     if (openDetails) setTaskId(id)
   }
 
@@ -2136,7 +2139,7 @@ export function CalendarPage() {
 
       {showComposer ? (
         <>
-          <div className="nexora-quick-backdrop" onPointerDown={closeComposer} />
+          <div className="nexora-quick-backdrop" onPointerDown={() => closeComposer()} />
           <form
             className="nexora-quick"
             style={{
