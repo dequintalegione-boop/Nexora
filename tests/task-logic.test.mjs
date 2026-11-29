@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { addDays, dateTimeLocalDateKey } from "../src/lib/nexora/dates.ts"
+import { addDays, dateTimeLocalDateKey, shiftDateTimeByCalendarDays } from "../src/lib/nexora/dates.ts"
 import {
   buildNextTaskOccurrence,
   buildMaterializedTaskOccurrence,
@@ -574,4 +574,55 @@ test("virtual recurrence expansion keeps offset-only timestamp tasks on their lo
   assert.equal(secondDay.length, 1)
   assert.equal(secondDay[0]?.occurrenceDate, nextDay)
   assert.equal(dateTimeLocalDateKey(secondDay[0]?.task.startAt), nextDay)
+})
+
+
+test("offset-based daily recurrence preserves task wall-clock time across spring DST", () => {
+  const root = task("spring-dst-series", {
+    timezone: "Europe/Amsterdam",
+    startAt: "2026-03-28T08:00:00.000Z",
+    endAt: "2026-03-28T09:00:00.000Z",
+    recurrenceRule: { frequency: "daily", interval: 1 },
+  })
+
+  assert.equal(dateTimeLocalDateKey(root.startAt, root.timezone), "2026-03-28")
+  assert.equal(
+    shiftDateTimeByCalendarDays(root.startAt, 1, root.timezone),
+    "2026-03-29T07:00:00.000Z",
+  )
+
+  const next = buildNextTaskOccurrence(root, "2026-03-28T12:00:00.000Z")
+  assert.equal(next?.occurrenceDate, "2026-03-29")
+  assert.equal(next?.startAt, "2026-03-29T07:00:00.000Z")
+  assert.equal(next?.endAt, "2026-03-29T08:00:00.000Z")
+
+  const expanded = expandTaskOccurrences([root], "2026-03-29", "2026-03-29")
+  assert.equal(expanded.length, 1)
+  assert.equal(expanded[0]?.task.startAt, "2026-03-29T07:00:00.000Z")
+  assert.equal(expanded[0]?.task.endAt, "2026-03-29T08:00:00.000Z")
+})
+
+test("offset-based daily recurrence preserves task wall-clock time across autumn DST", () => {
+  const root = task("autumn-dst-series", {
+    timezone: "Europe/Amsterdam",
+    startAt: "2026-10-24T07:00:00.000Z",
+    endAt: "2026-10-24T08:00:00.000Z",
+    recurrenceRule: { frequency: "daily", interval: 1 },
+  })
+
+  assert.equal(dateTimeLocalDateKey(root.startAt, root.timezone), "2026-10-24")
+  assert.equal(
+    shiftDateTimeByCalendarDays(root.startAt, 1, root.timezone),
+    "2026-10-25T08:00:00.000Z",
+  )
+
+  const next = buildNextTaskOccurrence(root, "2026-10-24T12:00:00.000Z")
+  assert.equal(next?.occurrenceDate, "2026-10-25")
+  assert.equal(next?.startAt, "2026-10-25T08:00:00.000Z")
+  assert.equal(next?.endAt, "2026-10-25T09:00:00.000Z")
+
+  const expanded = expandTaskOccurrences([root], "2026-10-25", "2026-10-25")
+  assert.equal(expanded.length, 1)
+  assert.equal(expanded[0]?.task.startAt, "2026-10-25T08:00:00.000Z")
+  assert.equal(expanded[0]?.task.endAt, "2026-10-25T09:00:00.000Z")
 })
