@@ -100,6 +100,7 @@ export function CalendarPage() {
   const [slotSelection, setSlotSelection] = useState<SlotSelectionDraft | null>(null)
   const slotSelectionRef = useRef<SlotSelectionDraft | null>(null)
   const [selectedDuration, setSelectedDuration] = useState(60)
+  const [lastTimedSelection, setLastTimedSelection] = useState<{ start: number; duration: number } | null>(null)
   const [showComposer, setShowComposer] = useState(false)
   const [quickDay, setQuickDay] = useState(today)
   const [quickAnchor, setQuickAnchor] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
@@ -906,6 +907,7 @@ export function CalendarPage() {
     setQuickDay(day)
     setSelectedSlot(minutes)
     setSelectedDuration(duration)
+    setLastTimedSelection(minutes === null ? null : { start: minutes, duration })
     setDraft("")
     setPanel(null)
     if (anchor) setQuickAnchor(anchor)
@@ -2210,7 +2212,9 @@ export function CalendarPage() {
                     onChange={(event) => {
                       const [h, m] = event.target.value.split(":").map(Number)
                       if (Number.isNaN(h) || Number.isNaN(m)) return
-                      setSelectedSlot(h * 60 + m)
+                      const start = h * 60 + m
+                      setSelectedSlot(start)
+                      setLastTimedSelection({ start, duration: selectedDuration })
                     }}
                   />
                   <span>—</span>
@@ -2221,7 +2225,11 @@ export function CalendarPage() {
                       aria-label="Конец в полночь, 24:00. Нажмите, чтобы сдвинуть конец раньше."
                       title="Задача заканчивается в полночь. Нажмите, чтобы изменить время."
                       disabled={quickCreateRange.start >= 24 * 60 - 15}
-                      onClick={() => setSelectedDuration(Math.max(15, selectedDuration - 15))}
+                      onClick={() => {
+                        const duration = Math.max(15, selectedDuration - 15)
+                        setSelectedDuration(duration)
+                        setLastTimedSelection({ start: selectedSlot, duration })
+                      }}
                     >
                       24:00
                     </button>
@@ -2235,7 +2243,9 @@ export function CalendarPage() {
                       onChange={(event) => {
                         const [h, m] = event.target.value.split(":").map(Number)
                         if (Number.isNaN(h) || Number.isNaN(m)) return
-                        setSelectedDuration(Math.max(15, h * 60 + m - selectedSlot))
+                        const duration = Math.max(15, h * 60 + m - selectedSlot)
+                        setSelectedDuration(duration)
+                        setLastTimedSelection({ start: selectedSlot, duration })
                       }}
                     />
                   )}
@@ -2244,7 +2254,24 @@ export function CalendarPage() {
               <button
                 type="button"
                 className="nexora-quick-toggle"
-                onClick={() => setSelectedSlot(selectedSlot === null ? 9 * 60 : null)}
+                onClick={() => {
+                  if (selectedSlot === null) {
+                    const restored = lastTimedSelection ?? getCalendarQuickCreateRange(
+                      now.getHours() * 60 + now.getMinutes(),
+                      quickDay === today,
+                      slotStartHour,
+                      slotEndHour,
+                      snapMinutes,
+                    )
+                    setSelectedSlot(restored.start)
+                    setSelectedDuration(restored.duration)
+                    setLastTimedSelection(restored)
+                  } else {
+                    const current = { start: selectedSlot, duration: selectedDuration }
+                    setLastTimedSelection(current)
+                    setSelectedSlot(null)
+                  }
+                }}
               >
                 {selectedSlot === null ? "Указать время" : "На весь день"}
               </button>
