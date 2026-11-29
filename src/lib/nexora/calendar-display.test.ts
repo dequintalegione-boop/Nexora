@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import {
   canDragCalendarTask,
   getCalendarDayScrollLeft,
+  getCalendarQuickCreateRange,
   getCalendarKeyboardSlotTarget,
   formatRange,
   isTaskOnDay,
@@ -96,6 +97,33 @@ test("generated recurrence tasks can only be dragged when their occurrence is ad
     recurrenceParentId: "series-1",
     occurrenceDate: "2026-11-27",
   }), true)
+})
+
+test("quick-create defaults stay inside the configured calendar hours", () => {
+  assert.deepEqual(getCalendarQuickCreateRange(8 * 60 + 25, true, 6, 22, 15), {
+    start: 9 * 60,
+    duration: 60,
+  })
+
+  assert.deepEqual(getCalendarQuickCreateRange(21 * 60 + 30, true, 6, 22, 15), {
+    start: 21 * 60 + 45,
+    duration: 15,
+  })
+
+  assert.deepEqual(getCalendarQuickCreateRange(17 * 60 + 40, true, 7, 18, 30), {
+    start: 17 * 60 + 30,
+    duration: 30,
+  })
+
+  assert.deepEqual(getCalendarQuickCreateRange(14 * 60, false, 10, 18, 60), {
+    start: 10 * 60,
+    duration: 60,
+  })
+
+  assert.deepEqual(getCalendarQuickCreateRange(14 * 60, false, 6, 22, 15), {
+    start: 9 * 60,
+    duration: 60,
+  })
 })
 
 test("keyboard navigation moves through time slots and adjacent days", () => {

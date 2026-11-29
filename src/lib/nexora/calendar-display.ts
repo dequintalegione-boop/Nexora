@@ -65,6 +65,26 @@ export function monthName(year: number, month: number): string {
   return format(new Date(year, month, 1), "LLLL", { locale: ru })
 }
 
+export type CalendarQuickCreateRange = { start: number; duration: number }
+
+/** Choose a default new-task slot that stays inside the configured visible hours. */
+export function getCalendarQuickCreateRange(
+  nowMinutes: number,
+  isToday: boolean,
+  startHour: number,
+  endHour: number,
+  snapMinutes: number,
+): CalendarQuickCreateRange {
+  const step = [15, 30, 60].includes(snapMinutes) ? snapMinutes : 15
+  const firstSlot = Math.max(0, Math.min(24 * 60 - step, Math.floor(startHour) * 60))
+  const endOfRange = Math.max(firstSlot + step, Math.min(24 * 60, Math.floor(endHour) * 60))
+  const preferredStart = isToday && Number.isFinite(nowMinutes)
+    ? (Math.floor(nowMinutes / 60) + 1) * 60
+    : 9 * 60
+  const start = Math.max(firstSlot, Math.min(endOfRange - step, preferredStart))
+  return { start, duration: Math.min(60, endOfRange - start) }
+}
+
 export type CalendarKeyboardSlot = { day: string; minutes: number }
 
 /** Move focus between timed calendar slots without adding every slot to the Tab order. */

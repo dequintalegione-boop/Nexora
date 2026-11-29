@@ -37,6 +37,7 @@ import type { CalendarDropTarget, ResizeDraft, SlotSelectionDraft, TouchTaskDrag
 import {
   canDragCalendarTask,
   getCalendarDayScrollLeft,
+  getCalendarQuickCreateRange,
   formatRange,
   isTaskOnDay,
   localTimeLabel,
@@ -69,6 +70,7 @@ export function CalendarPage() {
   const [now, setNow] = useState(() => new Date())
   const calendarScrollRef = useRef<HTMLDivElement | null>(null)
   const monthGridRef = useRef<HTMLDivElement | null>(null)
+  const newTaskButtonRef = useRef<HTMLButtonElement | null>(null)
   const today = isoDate(now)
   const initial = parseISODate(today)
   const [view, setView] = useState<CalendarViewMode>(() => normalizeCalendarView(settings.calendarView))
@@ -1226,11 +1228,17 @@ export function CalendarPage() {
     createQuickTask(false)
   }
 
-  const openNewFromButton = (event: ReactMouseEvent<HTMLButtonElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect()
-    const day = view === "day" || view === "year" || view === "month" || view === "list" || view === "agenda" ? selected : today
-    const start = Math.min(22 * 60, (now.getHours() + 1) * 60)
-    selectSlot(day, start, { x: rect.right - 300, y: rect.bottom + 8 })
+  const openNewFromButton = () => {
+    const rect = newTaskButtonRef.current?.getBoundingClientRect()
+    const { start, duration } = getCalendarQuickCreateRange(
+      now.getHours() * 60 + now.getMinutes(),
+      selected === today,
+      slotStartHour,
+      slotEndHour,
+      snapMinutes,
+    )
+    const anchor = rect ? { x: rect.right - 300, y: rect.bottom + 8 } : { x: 8, y: 64 }
+    selectSlot(selected, start, anchor, duration)
   }
 
   const openContextMenu = (event: ReactMouseEvent, task: CalendarTask) => {
@@ -1299,13 +1307,16 @@ export function CalendarPage() {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
       const target = event.target as HTMLElement | null
       if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return
-      if (showComposer || ctxMenu) return
+      if (showComposer || ctxMenu || panel) return
       if (event.key === "ArrowLeft") {
         event.preventDefault()
         shift(-1)
       } else if (event.key === "ArrowRight") {
         event.preventDefault()
         shift(1)
+      } else if (event.key === "n" || event.key === "N" || event.key === "т" || event.key === "Т") {
+        event.preventDefault()
+        openNewFromButton()
       } else if (event.key === "t" || event.key === "T" || event.key === "е" || event.key === "Е") {
         event.preventDefault()
         goToday()
@@ -1507,7 +1518,7 @@ export function CalendarPage() {
             </button>
           )}
 
-          <button type="button" className="nexora-calendar-tool nexora-calendar-new" onClick={openNewFromButton}>
+          <button ref={newTaskButtonRef} type="button" className="nexora-calendar-tool nexora-calendar-new" onClick={openNewFromButton} aria-keyshortcuts="N" title="Создать задачу (N)">
             <Plus size={14} />
             Новый
           </button>
