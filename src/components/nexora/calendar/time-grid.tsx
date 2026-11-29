@@ -1,0 +1,460 @@
+import type { DragEvent, MouseEvent, PointerEvent, ReactNode } from "react"
+import {
+  getCalendarKeyboardResizeRange,
+  getCalendarSessionRanges,
+  isCalendarTaskDueOnlyOnDay,
+  layoutCalendarEvents,
+} from "@/lib/nexora/calendar"
+import { isDoneStatus } from "@/lib/nexora/copy"
+import { cn } from "@/lib/cn"
+import {
+  canDragCalendarTask,
+  formatRange,
+  localTimeLabel,
+  taskMinutes,
+} from "@/lib/nexora/calendar-display"
+import type { CalendarTask, TaskMinutes } from "@/lib/nexora/calendar-display"
+import type { Settings, Task, TimeSession } from "@/lib/nexora/types"
+
+export type ResizeDraft = {
+  taskId: string
+  day: string
+  pointerId: number
+  startY: number
+  startScrollTop: number
+  start: number
+  end: number
+  edge: "start" | "end"
+  previewStart: number
+  previewEnd: number
+}
+
+export type SlotSelectionDraft = {
+  day: string
+  pointerId: number
+  startY: number
+  anchorMinutes: number
+  start: number
+  end: number
+  slotStart: number
+  slotEnd: number
+}
+
+export type CalendarDropTarget = {
+  day: string
+  minutes: number | null
+  allDay: boolean
+}
+
+export type TouchTaskDrag = {
+  task: CalendarTask
+  pointerId: number
+  startX: number
+  startY: number
+  active: boolean
+  target: CalendarDropTarget | null
+}
+
+type CalendarTimeGridProps = {
+  days: string[]
+  slotStartHour: number
+  slotEndHour: number
+  snapMinutes: number
+  gridSlotHeight: number
+  nowMinutes: number
+  today: string
+  settings: Settings
+  tasks: readonly Task[]
+  sessions: readonly TimeSession[]
+  showTimeEntries: boolean
+  touchTaskDrag: TouchTaskDrag | null
+  slotSelection: SlotSelectionDraft | null
+  resizeDraft: ResizeDraft | null
+  tasksForDay: (day: string) => CalendarTask[]
+  onAllDayDrop: (day: string) => (event: DragEvent<HTMLDivElement>) => void
+  onSelectSlot: (day: string, minutes: number | null, anchor?: { x: number; y: number }) => void
+  renderEventChip: (task: CalendarTask, day: string) => ReactNode
+  renderDailyMarkers: (day: string) => ReactNode
+  onBeginTimeSelection: (event: PointerEvent<HTMLElement>, day: string, minutes: number, slotStart: number, slotEnd: number) => void
+  onUpdateTimeSelection: (event: PointerEvent<HTMLElement>) => void
+  onFinishTimeSelection: (event: PointerEvent<HTMLElement>) => void
+  onCancelTimeSelection: (event?: PointerEvent<HTMLElement>) => void
+  onSlotDrop: (day: string, minutes: number) => (event: DragEvent<HTMLDivElement>) => void
+  onTaskPointerDownCapture: () => void
+  onTaskDragStart: (event: DragEvent<HTMLButtonElement>, task: CalendarTask, rawStart: number, rawEnd: number) => void
+  onTaskDragEnd: () => void
+  onOpenContextMenu: (event: MouseEvent<HTMLButtonElement>, task: CalendarTask) => void
+  onTaskClick: (event: MouseEvent<HTMLButtonElement>, task: CalendarTask) => void
+  onTaskKeyboardResize: (task: CalendarTask, day: string, start: number, end: number) => void
+  renderTouchDragHandle: (task: CalendarTask) => ReactNode
+  onResizeStart: (event: PointerEvent<HTMLSpanElement>, task: CalendarTask, day: string, range: TaskMinutes, edge: "start" | "end") => void
+  onResizeMove: (event: PointerEvent<HTMLSpanElement>, taskId: string) => void
+  onResizeEnd: (event: PointerEvent<HTMLSpanElement>, task: CalendarTask) => void
+  onResizeCancel: (event: PointerEvent<HTMLSpanElement>) => void
+  onSessionClick: (taskId: string) => void
+}
+
+const PRIORITY_COLOR: Record<string, string> = {
+  none: "nexora-calendar-priority-none",
+  low: "nexora-calendar-priority-low",
+  medium: "nexora-calendar-priority-medium",
+  high: "nexora-calendar-priority-high",
+  critical: "nexora-calendar-priority-critical",
+}
+
+export function CalendarTimeGrid(props: CalendarTimeGridProps) {
+  const {
+    days,
+    slotStartHour,
+    slotEndHour,
+    snapMinutes,
+    gridSlotHeight,
+    nowMinutes,
+    today,
+    settings,
+    tasks,
+    sessions,
+    showTimeEntries,
+    touchTaskDrag,
+    slotSelection,
+    resizeDraft,
+    tasksForDay,
+    onAllDayDrop,
+    onSelectSlot,
+    renderEventChip,
+    renderDailyMarkers,
+    onBeginTimeSelection,
+    onUpdateTimeSelection,
+    onFinishTimeSelection,
+    onCancelTimeSelection,
+    onSlotDrop,
+    onTaskPointerDownCapture,
+    onTaskDragStart,
+    onTaskDragEnd,
+    onOpenContextMenu,
+    onTaskClick,
+    onTaskKeyboardResize,
+    renderTouchDragHandle,
+    onResizeStart,
+    onResizeMove,
+    onResizeEnd,
+    onResizeCancel,
+    onSessionClick,
+  } = props
+  const slotStart = slotStartHour * 60
+  const slotEnd = slotEndHour * 60
+
+    const slotStart = slotStartHour * 60
+    const slotEnd = slotEndHour * 60
+    const timeSlots = Array.from({ length: (slotEnd - slotStart) / snapMinutes }, (_, i) => slotStart + i * snapMinutes)
+    const gridHeight = timeSlots.length * gridSlotHeight
+
+    return (
+      <>
+        <div
+          className="nexora-calendar-all-day-row grid min-w-full"
+          style={{ gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(9.5rem, 1fr))` }}
+        >
+          <div className="nexora-calendar-all-day-label nexora-calendar-time-gutter border-r border-white/10 px-2 py-3 text-[10px] font-medium uppercase tracking-wide text-white/45">
+            весь день
+          </div>
+          {days.map((day) => {
+            const allDay = tasksForDay(day).filter((task) => task.allDay || !taskMinutes(task, day))
+            const visible = allDay.slice(0, 4)
+            return (
+              <div
+                key={`allday-${day}`}
+                data-calendar-drop-day={day}
+                data-calendar-drop-all-day="true"
+                className={cn(
+                  "nexora-calendar-all-day min-h-[2.75rem] space-y-1 border-r border-white/10 p-1.5",
+                  day === today && "nexora-calendar-today-column",
+                  touchTaskDrag?.active && touchTaskDrag.target?.day === day && touchTaskDrag.target.allDay && "nexora-calendar-drop-target",
+                )}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={onAllDayDrop(day)}
+                onClick={(event) => onSelectSlot(day, null, { x: event.clientX, y: event.clientY })}
+              >
+                {visible.map((task) => renderEventChip(task, day))}
+                {allDay.length > visible.length && (
+                  <span className="block px-1 text-[10px] text-white/45">+{allDay.length - visible.length} ещё</span>
+                )}
+                {renderDailyMarkers(day)}
+              </div>
+            )
+          })}
+        </div>
+
+        <div
+          className="nexora-calendar-time-grid grid"
+          style={{ gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(9.5rem, 1fr))` }}
+        >
+          <div className="nexora-calendar-time-gutter relative border-r border-white/10" style={{ height: gridHeight }}>
+            {timeSlots.map((minutes) => minutes % 60 === 0 ? (
+              <div
+                key={minutes}
+                className="nexora-calendar-time-label absolute right-2 -translate-y-1/2 text-[10px] tabular-nums text-white/45"
+                style={{ top: ((minutes - slotStart) / snapMinutes) * gridSlotHeight }}
+              >
+                {localTimeLabel(minutes)}
+              </div>
+            ) : null)}
+          </div>
+
+          {days.map((day) => {
+            const tasksForColumn = tasksForDay(day).filter((task) => taskMinutes(task, day))
+            const timed = tasksForColumn.flatMap((task) => {
+              const range = taskMinutes(task, day)
+              if (!range) return []
+              const start = Math.max(slotStart, range.start)
+              const end = Math.min(slotEnd, range.end)
+              return end > start ? [{ task, start, end, rawStart: range.start, rawEnd: range.end }] : []
+            })
+            const timeEntries = showTimeEntries ? sessions.flatMap((session) =>
+              getCalendarSessionRanges(session, day).flatMap((range, segmentIndex) => {
+                const start = Math.max(slotStart, range.start)
+                const end = Math.min(slotEnd, range.end)
+                return end > start
+                  ? [{ session, segmentIndex, start, end, rawStart: range.start, rawEnd: range.end }]
+                  : []
+              }),
+            ) : []
+            const layout = layoutCalendarEvents([
+              ...timed.map(({ task, start, end }) => ({ id: `task:${task.id}`, start, end })),
+              ...timeEntries.map(({ session, segmentIndex, start, end }) => ({ id: `session:${session.id}:${segmentIndex}`, start, end })),
+            ])
+            const layoutById = new Map(layout.map((item) => [item.id, item] as const))
+            const showNow = day === today && nowMinutes >= slotStart && nowMinutes <= slotEnd
+            return (
+              <div
+                key={`grid-${day}`}
+                data-calendar-drop-day={day}
+                data-calendar-drop-grid="true"
+                data-calendar-drop-start={slotStart}
+                data-calendar-drop-end={slotEnd}
+                className={cn(
+                  "nexora-calendar-grid-column relative border-r border-white/10",
+                  day === today && "nexora-calendar-today-column",
+                )}
+                style={{ height: gridHeight }}
+              >
+                {timeSlots.map((minutes) => (
+                  <div
+                    key={minutes}
+                    data-calendar-drop-day={day}
+                    data-calendar-drop-minutes={minutes}
+                    className={cn(
+                      "absolute inset-x-0 border-t transition-colors nexora-calendar-slot",
+                      minutes % 60 === 0
+                        ? "nexora-calendar-slot-hour"
+                        : minutes % 30 === 0
+                          ? "nexora-calendar-slot-half"
+                          : "nexora-calendar-slot-quarter",
+                      "hover:bg-white/[0.025]",
+                      touchTaskDrag?.active && touchTaskDrag.target?.day === day && touchTaskDrag.target.minutes === minutes && "nexora-calendar-drop-target",
+                    )}
+                    style={{
+                      top: ((minutes - slotStart) / snapMinutes) * gridSlotHeight,
+                      height: gridSlotHeight,
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Создать задачу ${localTimeLabel(minutes)}`}
+                    onPointerDown={(event) => onBeginTimeSelection(event, day, minutes, slotStart, slotEnd)}
+                    onPointerMove={onUpdateTimeSelection}
+                    onPointerUp={onFinishTimeSelection}
+                    onPointerCancel={onCancelTimeSelection}
+                    onLostPointerCapture={onCancelTimeSelection}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault()
+                        const rect = event.currentTarget.getBoundingClientRect()
+                        onSelectSlot(day, minutes, { x: rect.left + 24, y: rect.top + 8 })
+                      }
+                    }}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={onSlotDrop(day, minutes)}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="nexora-calendar-slot-selection-handle"
+                      onPointerDown={(event) => {
+                        event.stopPropagation()
+                        onBeginTimeSelection(event, day, minutes, slotStart, slotEnd)
+                      }}
+                      onPointerMove={onUpdateTimeSelection}
+                      onPointerUp={onFinishTimeSelection}
+                      onPointerCancel={onCancelTimeSelection}
+                      onLostPointerCapture={onCancelTimeSelection}
+                    />
+                  </div>
+                ))}
+
+                {slotSelection?.day === day ? (
+                  <div
+                    className="nexora-calendar-selection absolute inset-x-1 z-[1] rounded-md"
+                    style={{
+                      top: ((slotSelection.start - slotStart) / snapMinutes) * gridSlotHeight,
+                      height: Math.max(gridSlotHeight / 2, ((slotSelection.end - slotSelection.start) / snapMinutes) * gridSlotHeight),
+                    }}
+                  >
+                    <span>{formatRange(slotSelection.start, slotSelection.end)}</span>
+                  </div>
+                ) : null}
+
+                {timed.map(({ task, rawStart, rawEnd }) => {
+                  const layoutItem = layoutById.get(`task:${task.id}`)
+                  if (!layoutItem) return null
+                  const previewStart = resizeDraft?.taskId === task.id ? resizeDraft.previewStart : rawStart
+                  const previewEnd = resizeDraft?.taskId === task.id ? resizeDraft.previewEnd : rawEnd
+                  const visibleStart = Math.max(slotStart, previewStart)
+                  const visibleEnd = Math.min(slotEnd, previewEnd)
+                  const top = ((visibleStart - slotStart) / snapMinutes) * gridSlotHeight
+                  const height = Math.max(Math.min(25, gridSlotHeight), ((visibleEnd - visibleStart) / snapMinutes) * gridSlotHeight)
+                  const isDueOnly = isCalendarTaskDueOnlyOnDay(task, day)
+                  const colorClass = PRIORITY_COLOR[task.priority] ?? PRIORITY_COLOR.none
+                  return (
+                    <button
+                      key={task.id}
+                      type="button"
+                      draggable={canDragCalendarTask(task)}
+                      onPointerDownCapture={onTaskPointerDownCapture}
+                      onDragStart={(event) => onTaskDragStart(event, task, rawStart, rawEnd)}
+                      onDragEnd={onTaskDragEnd}
+                      onContextMenu={(event) => onOpenContextMenu(event, task)}
+                      onClick={(event) => onTaskClick(event, task)}
+                      className={cn(
+                        "nexora-calendar-event absolute z-[2] overflow-hidden rounded-md border px-2 py-1.5 text-left transition-[filter,opacity] hover:brightness-110 focus-visible:z-20",
+                        height < 56 && "nexora-calendar-event-compact",
+                        colorClass,
+                        isDoneStatus(task.status, settings) && "opacity-55",
+                        (task.virtualOccurrence || isDueOnly) && "border-dashed",
+                        resizeDraft?.taskId === task.id && "ring-1 ring-white/70",
+                      )}
+                      style={{
+                        top,
+                        height,
+                        left: `calc(${layoutItem.leftPercent}% + 2px)`,
+                        width: `calc(${layoutItem.widthPercent}% - 4px)`,
+                        zIndex: 2 + layoutItem.column,
+                      }}
+                      title={`${task.title} · ${formatRange(previewStart, previewEnd)}${task.virtualOccurrence ? " · повторение" : ""} · Shift+↑/↓: конец, Alt+Shift+↑/↓: начало`}
+                      aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown Alt+Shift+ArrowUp Alt+Shift+ArrowDown"
+                      onKeyDown={(event) => {
+                        const range = getCalendarKeyboardResizeRange(
+                          rawStart,
+                          rawEnd,
+                          event.key,
+                          event.shiftKey,
+                          event.altKey,
+                          snapMinutes,
+                        )
+                        if (!range) return
+                        event.preventDefault()
+                        event.stopPropagation()
+                        if (range.start === rawStart && range.end === rawEnd) return
+                        onTaskKeyboardResize(task, day, range.start, range.end)
+                      }}
+                    >
+                      {renderTouchDragHandle(task)}
+                      <span className="nexora-calendar-event-time">
+                        {formatRange(previewStart, previewEnd)}
+                      </span>
+                      <span className="nexora-calendar-event-title">
+                        {task.title}
+                      </span>
+                      {task.dueDate === day ? (
+                        <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-rose-300" title="Дедлайн" />
+                      ) : null}
+                      {task.description ? (
+                        <span className="mt-1 block line-clamp-2 text-[10px] leading-tight opacity-70">
+                          {task.description}
+                        </span>
+                      ) : null}
+                      {!task.virtualOccurrence || Boolean(task.recurrenceParentId && task.occurrenceDate) ? (
+                        <>
+                          <span
+                            role="presentation"
+                            className="nexora-calendar-resize-handle nexora-calendar-resize-handle-start absolute inset-x-1 top-0 flex h-2 cursor-ns-resize items-center justify-center"
+                            title="Изменить начало"
+                            onPointerDown={(event) => onResizeStart(event, task, day, { start: rawStart, end: rawEnd }, "start")}
+                            onPointerMove={(event) => onResizeMove(event, task.id)}
+                            onPointerUp={(event) => onResizeEnd(event, task)}
+                            onPointerCancel={onResizeCancel}
+                            onLostPointerCapture={onResizeCancel}
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            <span className="h-0.5 w-7 rounded-full bg-current/65" />
+                          </span>
+                          <span
+                            role="presentation"
+                            className="nexora-calendar-resize-handle nexora-calendar-resize-handle-end absolute inset-x-1 bottom-0 flex h-2 cursor-ns-resize items-center justify-center"
+                            title="Изменить конец"
+                            onPointerDown={(event) => onResizeStart(event, task, day, { start: rawStart, end: rawEnd }, "end")}
+                            onPointerMove={(event) => onResizeMove(event, task.id)}
+                            onPointerUp={(event) => onResizeEnd(event, task)}
+                            onPointerCancel={onResizeCancel}
+                            onLostPointerCapture={onResizeCancel}
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            <span className="h-0.5 w-7 rounded-full bg-current/65" />
+                          </span>
+                        </>
+                      ) : null}
+                    </button>
+                  )
+                })}
+
+                {timeEntries.map(({ session, segmentIndex, rawStart, rawEnd }) => {
+                  const layoutItem = layoutById.get(`session:${session.id}:${segmentIndex}`)
+                  if (!layoutItem) return null
+                  const visibleStart = Math.max(slotStart, rawStart)
+                  const visibleEnd = Math.min(slotEnd, rawEnd)
+                  const top = ((visibleStart - slotStart) / snapMinutes) * gridSlotHeight
+                  const height = Math.max(Math.min(25, gridSlotHeight), ((visibleEnd - visibleStart) / snapMinutes) * gridSlotHeight)
+                  const linkedTask = session.taskId ? tasks.find((task) => task.id === session.taskId) : undefined
+                  return (
+                    <button
+                      key={`time-${session.id}-${segmentIndex}`}
+                      type="button"
+                      disabled={!session.taskId}
+                      onClick={() => session.taskId && onSessionClick(session.taskId)}
+                      className="nexora-calendar-time-entry absolute z-[2] overflow-hidden rounded-md border px-2 py-1.5 text-left"
+                      style={{
+                        top,
+                        height,
+                        left: `calc(${layoutItem.leftPercent}% + 2px)`,
+                        width: `calc(${layoutItem.widthPercent}% - 4px)`,
+                        zIndex: 2 + layoutItem.column,
+                      }}
+                      title={`${session.title ?? linkedTask?.title ?? "Фактическое время"} · ${formatRange(visibleStart, visibleEnd)}`}
+                    >
+                      <span className="block text-[10px] font-semibold tabular-nums leading-tight">
+                        {formatRange(visibleStart, visibleEnd)}
+                      </span>
+                      <span className="mt-0.5 block overflow-hidden text-ellipsis text-[11px] font-semibold leading-tight">
+                        {session.title ?? linkedTask?.title ?? "Фактическое время"}
+                      </span>
+                      <span className="absolute right-2 top-1.5 text-[9px] uppercase tracking-wide opacity-60">факт</span>
+                    </button>
+                  )
+                })}
+
+                {showNow ? (
+                  <div
+                    className="nexora-calendar-now-marker pointer-events-none absolute inset-x-0 z-[4] flex items-center"
+                    data-calendar-now-marker="true"
+                    style={{ top: ((nowMinutes - slotStart) / snapMinutes) * gridSlotHeight }}
+                    aria-label="Текущее время"
+                  >
+                    <span className="-ml-1.5 h-2.5 w-2.5 rounded-full bg-accent shadow-[0_0_10px_var(--color-accent-glow)]" />
+                    <span className="h-px flex-1 bg-accent shadow-[0_0_8px_var(--color-accent-glow)]" />
+                  </div>
+                ) : null}
+              </div>
+            )
+          })}
+        </div>
+      </>
+    )
+}
