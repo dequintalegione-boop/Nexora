@@ -2,7 +2,7 @@ import type { Persisted, Task } from "./types"
 import type { TaskAutomationRule, TaskAutomationRun } from "./automations"
 
 /** Current on-disk schema version for the Zustand persisted profile. */
-export const CURRENT_SCHEMA_VERSION = 3
+export const CURRENT_SCHEMA_VERSION = 4
 
 const SNAPSHOT_KEY = "nexora-migration-snapshot"
 
@@ -115,7 +115,6 @@ function migrateV2ToV3(data: Persisted): Persisted {
   const existing = Array.isArray(settings.dashboardLayouts) ? settings.dashboardLayouts : []
   const now = new Date().toISOString()
 
-  // Keep any already-present layouts; seed a "Стандарт" preset from the live arrangement if empty.
   const dashboardLayouts =
     existing.length > 0
       ? existing
@@ -142,6 +141,17 @@ function migrateV2ToV3(data: Persisted): Persisted {
   }
 }
 
+/** v3 → v4: literature library collection. */
+function migrateV3ToV4(data: Persisted): Persisted {
+  return {
+    ...data,
+    schemaVersion: 4,
+    literature: Array.isArray((data as { literature?: unknown }).literature)
+      ? (data as { literature: Persisted["literature"] }).literature
+      : [],
+  }
+}
+
 const MIGRATIONS: Array<{
   from: number
   to: number
@@ -150,6 +160,7 @@ const MIGRATIONS: Array<{
   { from: 0, to: 1, run: migrateV0ToV1 },
   { from: 1, to: 2, run: migrateV1ToV2 },
   { from: 2, to: 3, run: migrateV2ToV3 },
+  { from: 3, to: 4, run: migrateV3ToV4 },
 ]
 
 function takeSnapshot(raw: unknown): boolean {
@@ -208,6 +219,7 @@ export function migratePersistedData(
         schemaVersion: CURRENT_SCHEMA_VERSION,
         automationRules: asArray(data.automationRules),
         automationRuns: asArray(data.automationRuns),
+        literature: asArray((data as { literature?: unknown }).literature),
       },
       fromVersion,
       toVersion: CURRENT_SCHEMA_VERSION,
@@ -235,6 +247,14 @@ export function migratePersistedData(
     if (version < 2) {
       data = migrateV1ToV2(data)
       version = 2
+    }
+    if (version < 3) {
+      data = migrateV2ToV3(data)
+      version = 3
+    }
+    if (version < 4) {
+      data = migrateV3ToV4(data)
+      version = 4
     }
     version = CURRENT_SCHEMA_VERSION
   }
