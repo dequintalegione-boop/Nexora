@@ -2264,6 +2264,7 @@
   }
 
   .nexora-calendar-page .nexora-calendar-event-chip {
+    position: relative;
     padding-right: 1.2rem;
   }
 
