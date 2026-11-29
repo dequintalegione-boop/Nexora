@@ -74,3 +74,35 @@ test("isHabitDone", () => {
   assert.equal(isHabitDone({ id: "1", habitId: "h", date: "2026-11-25", value: true, createdAt: "", updatedAt: "" } satisfies HabitLog), true)
   assert.equal(isHabitDone({ id: "1", habitId: "h", date: "2026-11-25", value: false, skipped: true, createdAt: "", updatedAt: "" }), false)
 })
+
+
+test("habitsForDate respects active date bounds", () => {
+  const list = habitsForDate(
+    [
+      habit({ id: "before", title: "Not started", startDate: "2026-11-26" }),
+      habit({ id: "inside", title: "Active", startDate: "2026-11-25", endDate: "2026-11-25" }),
+      habit({ id: "ended", title: "Expired", endDate: "2026-11-24" }),
+    ],
+    "2026-11-25",
+  )
+  assert.deepEqual(list.map((item) => item.id), ["inside"])
+})
+
+test("numeric and duration habits require reaching the target to be done", () => {
+  const numeric = habit({
+    id: "pages",
+    title: "Read",
+    measurementType: "number",
+    targetValue: 20,
+  })
+  const log = (value: number): HabitLog => ({
+    id: "log",
+    habitId: numeric.id,
+    date: "2026-11-25",
+    value,
+    createdAt: "",
+    updatedAt: "",
+  })
+  assert.equal(isHabitDone(log(12), numeric), false)
+  assert.equal(isHabitDone(log(20), numeric), true)
+})
