@@ -1,4 +1,4 @@
-import { dateTimeLocalDateKey } from "./dates"
+import { dateTimeLocalDateKey } from "./dates.ts"
 import type { Task, TimeSession } from "./types"
 
 function localDateTime(day: string, minutes: number): string {
