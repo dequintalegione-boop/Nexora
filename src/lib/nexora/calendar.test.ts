@@ -61,6 +61,33 @@ test("offset timestamps are assigned to their local calendar day in counts and a
     assert.equal(activity.get(datePrefix)?.scheduled, 0)
     assert.equal(activity.get(datePrefix)?.deadlines, 1)
   }
+
+  const completionTasks: Task[] = [
+    {
+      ...offsetTask,
+      id: "completed-at-offset",
+      scheduledDate: undefined,
+      dueDate: undefined,
+      startAt: undefined,
+      endAt: undefined,
+      completedAt: startAt,
+    },
+    {
+      ...offsetTask,
+      id: "updated-at-offset",
+      scheduledDate: undefined,
+      dueDate: undefined,
+      startAt: undefined,
+      endAt: undefined,
+      completedAt: undefined,
+      updatedAt: startAt,
+    },
+  ]
+  const completionActivity = getCalendarDayActivity(completionTasks, [], days, () => true)
+  assert.equal(completionActivity.get(localDay)?.completed, 2)
+  if (localDay !== datePrefix) {
+    assert.equal(completionActivity.get(datePrefix)?.completed, 0)
+  }
 })
 
 test("calendar day counts include start-time dates and de-duplicate schedule/deadline dates", () => {
