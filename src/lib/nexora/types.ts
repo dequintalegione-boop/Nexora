@@ -177,6 +177,17 @@ export interface Direction {
   description?: string
 }
 
+/** Reusable milestone item for a project stage or goal checkpoint. */
+export interface Milestone {
+  id: ID
+  title: string
+  completed: boolean
+  dueDate?: string
+  completedAt?: string
+}
+
+export type GoalMeasurementType = "qualitative" | "quantitative"
+
 export interface Project {
   id: ID
   createdAt: string
@@ -191,6 +202,7 @@ export interface Project {
   progress?: number
   nextStep?: string
   notes?: string
+  stages?: Milestone[]
   archived?: boolean
   tags?: string[]
 }
@@ -283,6 +295,11 @@ export interface Goal {
   actualResult?: string
   /** Explicit outcome label chosen by the user. */
   outcome?: "achieved" | "partial" | "missed" | "abandoned"
+  measurementType?: GoalMeasurementType
+  targetValue?: number
+  currentValue?: number
+  unit?: string
+  milestones?: Milestone[]
 }
 
 /** Literature / reading list item (PRODUCT_SPECIFICATION §15.4). */

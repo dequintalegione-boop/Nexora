@@ -49,10 +49,32 @@ export function defaultOutcomeForClose(
   today: string,
 ): NonNullable<Goal["outcome"]> {
   if (nextStatus === "abandoned") return "abandoned"
-  if (goal.progress >= 100) return "achieved"
-  if (goal.progress > 0) return "partial"
+  const progress = getGoalProgress(goal)
+  if (progress >= 100) return "achieved"
+  if (progress > 0) return "partial"
   if (isGoalOverdue(goal, today)) return "missed"
-  return goal.progress >= 80 ? "achieved" : "partial"
+  return progress >= 80 ? "achieved" : "partial"
+}
+
+/**
+ * Quantitative goals derive progress from current/target values.
+ * Qualitative goals keep their manually adjusted percentage.
+ */
+export function getGoalProgress(
+  goal: Pick<Goal, "progress" | "measurementType" | "targetValue" | "currentValue">,
+): number {
+  if (
+    goal.measurementType === "quantitative" &&
+    typeof goal.targetValue === "number" &&
+    Number.isFinite(goal.targetValue) &&
+    goal.targetValue > 0
+  ) {
+    const current = typeof goal.currentValue === "number" && Number.isFinite(goal.currentValue)
+      ? Math.max(0, goal.currentValue)
+      : 0
+    return clampProgress((current / goal.targetValue) * 100)
+  }
+  return clampProgress(goal.progress)
 }
 
 export function clampProgress(value: number): number {
