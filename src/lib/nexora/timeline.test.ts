@@ -49,3 +49,36 @@ test("groupTimelineByDay and labels", () => {
   assert.equal(groups[0]?.day, "2026-11-28")
   assert.equal(timelineKindLabel("habit.checkin"), "Привычка")
 })
+
+test("timeline filters and groups offset timestamps by the browser-local calendar day", () => {
+  const previousTimezone = process.env.TZ
+  process.env.TZ = "Europe/Amsterdam"
+  try {
+    const task: Task = {
+      id: "offset-completion",
+      title: "Задача после полуночи",
+      status: "done",
+      priority: "none",
+      createdAt: "2026-11-29T12:00:00.000Z",
+      updatedAt: "2026-11-29T23:30:00.000-05:00",
+      completedAt: "2026-11-29T23:30:00.000-05:00",
+    }
+    const input = {
+      tasks: [task],
+      projects: [],
+      goals: [],
+      sessions: [],
+      entries: [],
+      habitLogs: [],
+    }
+
+    const localDayItems = buildTimeline({ ...input, from: "2026-11-30", to: "2026-11-30" })
+    assert.equal(localDayItems.length, 1)
+    assert.equal(localDayItems[0]?.at, "2026-11-29T23:30:00.000-05:00")
+    assert.equal(buildTimeline({ ...input, from: "2026-11-29", to: "2026-11-29" }).length, 0)
+    assert.deepEqual(groupTimelineByDay(localDayItems).map((group) => group.day), ["2026-11-30"])
+  } finally {
+    if (previousTimezone === undefined) delete process.env.TZ
+    else process.env.TZ = previousTimezone
+  }
+})
