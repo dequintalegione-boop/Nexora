@@ -1269,6 +1269,7 @@ export function CalendarPage() {
                       }}
                       className={cn(
                         "nexora-calendar-event absolute z-[2] overflow-hidden rounded-md border px-2 py-1.5 text-left transition-[filter,opacity] hover:brightness-110 focus-visible:z-20",
+                        height < 56 && "nexora-calendar-event-compact",
                         colorClass,
                         isDoneStatus(task.status, settings) && "opacity-55",
                         (task.virtualOccurrence || isDueOnly) && "border-dashed",

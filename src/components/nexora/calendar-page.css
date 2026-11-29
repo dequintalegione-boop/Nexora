@@ -2277,6 +2277,12 @@
     padding-right: 1.8rem;
   }
 
+  /* Timed-event drag grip stays in the upper corner, clear of the end-resize target. */
+  .nexora-calendar-page .nexora-calendar-event > .nexora-calendar-drag-handle {
+    bottom: auto;
+    height: 1.65rem;
+  }
+
   .nexora-calendar-page .nexora-calendar-agenda-task,
   .nexora-calendar-page .nexora-calendar-list-event {
     position: relative;
@@ -2315,5 +2321,28 @@
     height: .16rem;
     border-radius: 9999px;
     background: currentColor;
+  }
+
+  /* Short blocks cannot separate top/bottom grips vertically. Give each action
+     its own horizontal lane: start on the left, end in the middle, drag right. */
+  .nexora-calendar-page .nexora-calendar-event-compact .nexora-calendar-resize-handle {
+    width: min(32%, 2.75rem);
+    min-width: 1.25rem;
+  }
+
+  .nexora-calendar-page .nexora-calendar-event-compact .nexora-calendar-resize-handle-start {
+    right: auto;
+    left: 2px;
+  }
+
+  .nexora-calendar-page .nexora-calendar-event-compact .nexora-calendar-resize-handle-end {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .nexora-calendar-page .nexora-calendar-event-compact > .nexora-calendar-drag-handle {
+    width: 1.35rem;
+    min-width: 1.35rem;
   }
 }
