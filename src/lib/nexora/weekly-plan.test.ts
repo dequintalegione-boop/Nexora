@@ -106,3 +106,32 @@ test("project ranking attributes focus time through its linked task", () => {
 
   assert.equal(plan.priorityProjects[0]?.id, "p1")
 })
+
+test("buildWeeklyPlan uses the saved weekly capacity when supplied", () => {
+  const plan = buildWeeklyPlan({
+    anchorDate: "2026-11-25",
+    weekStartsOn: 1,
+    tasks: [],
+    projects: [],
+    goals: [],
+    directions: [],
+    sessions: [],
+    availableMinutesPerWeek: 900,
+  })
+  assert.equal(plan.availableMinutesHint, 900)
+})
+
+test("buildWeeklyPlan clamps invalid weekly capacity safely", () => {
+  const plan = buildWeeklyPlan({
+    anchorDate: "2026-11-25",
+    weekStartsOn: 1,
+    tasks: [],
+    projects: [],
+    goals: [],
+    directions: [],
+    sessions: [],
+    availableMinutesPerWeek: 20_000,
+  })
+  assert.equal(plan.availableMinutesHint, 10_080)
+})
+
