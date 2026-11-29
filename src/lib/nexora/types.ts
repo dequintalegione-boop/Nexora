@@ -229,7 +229,6 @@ export interface DailyEntry {
   date: string
   mood?: number
   energy?: number
-  /** Custom metric values keyed by WellbeingMetricDefinition.id */
   metrics?: Record<string, number>
   notes?: string
   wins?: string
@@ -345,8 +344,9 @@ export interface Settings {
   dashboardLayouts?: DashboardLayout[]
   activeLayoutId?: string
   enabledModules?: Partial<Record<NexoraModuleId, boolean>>
-  /** Catalog of wellbeing scales for the journal (§5.1). */
   wellbeingMetrics?: WellbeingMetricDefinition[]
+  /** Overrides for «Чем заняться?» scoring weights (§10 / §17). */
+  nextActionWeights?: Partial<Record<string, number>>
 }
 
 export interface Persisted {
