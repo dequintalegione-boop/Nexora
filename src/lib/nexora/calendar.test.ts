@@ -66,6 +66,21 @@ test("moving a task preserves its duration and updates its date", () => {
   })
 })
 
+test("late calendar drops keep the entire time block within the destination day", () => {
+  const twoHourTask = {
+    ...task,
+    startAt: "2026-11-27T09:00",
+    endAt: "2026-11-27T11:00",
+  }
+
+  assert.deepEqual(getCalendarDropPatch(twoHourTask, "2026-11-28", 23 * 60 + 30), {
+    scheduledDate: "2026-11-28",
+    startAt: "2026-11-28T22:00",
+    endAt: "2026-11-29T00:00",
+    allDay: false,
+  })
+})
+
 test("tasks without a previous time receive a one-hour slot", () => {
   assert.deepEqual(getCalendarDropPatch({ ...task, startAt: undefined, endAt: undefined }, "2026-11-28", 8 * 60 + 30), {
     scheduledDate: "2026-11-28",
