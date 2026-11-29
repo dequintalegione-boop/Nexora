@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { buildReminders } from "./reminders-logic.ts"
+import { appendReminderDeliveryKey, buildReminders, reminderDeliveryKey } from "./reminders-logic.ts"
 import type { Goal, Habit, Task } from "./types.ts"
 
 const today = "2026-11-29" // Sunday
@@ -85,4 +85,47 @@ test("overdue goal", () => {
     hasJournalToday: true,
   })
   assert.ok(items.some((i) => i.kind === "goal_review"))
+})
+
+
+test("reminder category preferences filter only disabled categories", () => {
+  const input = {
+    today,
+    tasks: [{
+      id: "due-task",
+      title: "Pay invoice",
+      status: "in_progress" as const,
+      priority: "high" as const,
+      dueDate: today,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    }],
+    habits: [],
+    goals: [],
+    projects: [],
+    hasJournalToday: false,
+    weekStartsOn: 1 as const,
+  }
+  const defaults = buildReminders(input)
+  assert.ok(defaults.some((item) => item.kind === "task_due"))
+  assert.ok(defaults.some((item) => item.kind === "journal_empty"))
+
+  const filtered = buildReminders({
+    ...input,
+    enabledKinds: { task_due: false, journal_empty: false },
+  })
+  assert.equal(filtered.some((item) => item.kind === "task_due"), false)
+  assert.equal(filtered.some((item) => item.kind === "journal_empty"), false)
+  assert.ok(filtered.some((item) => item.kind === "weekly_review"))
+})
+
+test("reminder delivery keys are date-scoped", () => {
+  assert.equal(reminderDeliveryKey("2026-11-29T12:00:00", "journal:today"), "2026-11-29:journal:today")
+  assert.notEqual(reminderDeliveryKey("2026-11-29", "journal:today"), reminderDeliveryKey("2026-11-30", "journal:today"))
+})
+
+test("delivery ledger is bounded, duplicate-free and keeps newest delivery", () => {
+  assert.deepEqual(appendReminderDeliveryKey(["a", "b"], "b"), ["a", "b"])
+  assert.deepEqual(appendReminderDeliveryKey(["a", "b"], "c", 2), ["b", "c"])
+  assert.deepEqual(appendReminderDeliveryKey(undefined, "a"), ["a"])
 })
