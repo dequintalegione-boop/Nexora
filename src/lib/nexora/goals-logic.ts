@@ -1,0 +1,61 @@
+/**
+ * Goal helpers (PRODUCT_SPECIFICATION §9).
+ * Overdue goals keep factual outcome — never auto-marked achieved.
+ */
+import type { Goal, Horizon } from "./types"
+
+export const HORIZON_LABEL: Record<Horizon, string> = {
+  daily: "День",
+  weekly: "Неделя",
+  monthly: "Месяц",
+  quarterly: "Квартал",
+  yearly: "Год",
+  long_term: "Долгосрок",
+}
+
+export const OUTCOME_LABEL: Record<NonNullable<Goal["outcome"]>, string> = {
+  achieved: "Достигнута",
+  partial: "Частично",
+  missed: "Не достигнута",
+  abandoned: "Отказались",
+}
+
+/** Active goal past targetDate is overdue — status stays active until user decides. */
+export function isGoalOverdue(goal: Goal, today: string): boolean {
+  if (goal.archived || goal.status !== "active") return false
+  if (!goal.targetDate) return false
+  return goal.targetDate.slice(0, 10) < today.slice(0, 10)
+}
+
+export function groupGoalsByHorizon(goals: Goal[]): Array<{ horizon: Horizon; goals: Goal[] }> {
+  const order: Horizon[] = ["daily", "weekly", "monthly", "quarterly", "yearly", "long_term"]
+  const map = new Map<Horizon, Goal[]>()
+  for (const h of order) map.set(h, [])
+  for (const g of goals) {
+    if (g.archived) continue
+    const list = map.get(g.horizon) ?? []
+    list.push(g)
+    map.set(g.horizon, list)
+  }
+  return order
+    .map((horizon) => ({ horizon, goals: map.get(horizon) ?? [] }))
+    .filter((g) => g.goals.length > 0)
+}
+
+/** Suggested outcome when user closes a goal without explicit choice. */
+export function defaultOutcomeForClose(
+  goal: Goal,
+  nextStatus: "completed" | "abandoned",
+  today: string,
+): NonNullable<Goal["outcome"]> {
+  if (nextStatus === "abandoned") return "abandoned"
+  if (goal.progress >= 100) return "achieved"
+  if (goal.progress > 0) return "partial"
+  if (isGoalOverdue(goal, today)) return "missed"
+  return goal.progress >= 80 ? "achieved" : "partial"
+}
+
+export function clampProgress(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  return Math.max(0, Math.min(100, Math.round(value)))
+}
