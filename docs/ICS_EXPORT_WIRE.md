@@ -1,14 +1,15 @@
 # ICS export
 
-On main:
-- `src/lib/nexora/ics-export.ts` — `serializeTasksIcs`, `taskToVEvent`
-- tests 6/6
+Статус: подключено в `main` через настройки Nexora.
 
-Wire in settings:
-```ts
-import { serializeTasksIcs } from "@/lib/nexora/ics-export"
-// download Blob type text/calendar, filename nexora-tasks-YYYY-MM-DD.ics
-downloadIcs(serializeTasksIcs(tasks, { calendarName: settings.displayName || "Nexora" }))
-```
+- Генератор: `src/lib/nexora/ics-export.ts` — `serializeTasksIcs`, `taskToVEvent`.
+- Тесты: `src/lib/nexora/ics-export.test.ts`.
+- Интерфейс: **Настройки → Данные → Экспорт календаря ICS**.
+- Имя файла: `nexora-calendar-YYYY-MM-DD.ics`.
+- Экспортируются датированные задачи с `startAt`, `scheduledDate` или `dueDate`; поддерживаются all-day и временные блоки.
+- Временные отметки сериализуются в UTC; для событий без `endAt` используется часовая длительность по умолчанию.
 
-Exports tasks with startAt / scheduledDate / dueDate. No RRULE expansion yet.
+## Ограничения
+
+- RRULE-серии пока не разворачиваются в отдельные события.
+- Это экспорт задач, а не двусторонняя синхронизация календарей.

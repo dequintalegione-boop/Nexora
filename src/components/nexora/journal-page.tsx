@@ -64,7 +64,7 @@ export function JournalPage() {
   const doneTasks = useMemo(() => doneTasksForDate(tasks, date), [tasks, date])
   const overdue = useMemo(() => overdueOpenTasks(tasks, date), [tasks, date])
 
-  const habitsDoneCount = dayHabits.filter((h) => isHabitDone(habitLogFor(habitLogs, h.id, date))).length
+  const habitsDoneCount = dayHabits.filter((h) => isHabitDone(habitLogFor(habitLogs, h.id, date), h)).length
 
   const save = () => {
     upsertEntry(date, {
@@ -85,8 +85,10 @@ export function JournalPage() {
   }
 
   const toggleHabit = (habitId: string) => {
+    const habit = habits.find((item) => item.id === habitId)
+    if (!habit) return
     const log = habitLogFor(habitLogs, habitId, date)
-    if (isHabitDone(log)) clearHabitLog(habitId, date)
+    if (isHabitDone(log, habit)) clearHabitLog(habitId, date)
     else setHabitValue(habitId, date, true)
   }
 
@@ -147,23 +149,55 @@ export function JournalPage() {
         ) : (
           <ul className="space-y-2">
             {dayHabits.map((h) => {
-              const done = isHabitDone(habitLogFor(habitLogs, h.id, date))
+              const log = habitLogFor(habitLogs, h.id, date)
+              const done = isHabitDone(log, h)
               return (
                 <li key={h.id}>
-                  <button
-                    type="button"
-                    onClick={() => toggleHabit(h.id)}
-                    className="flex w-full items-center gap-3 rounded-xl border border-white/10 px-3 py-2 text-left text-sm hover:bg-white/[0.04]"
-                  >
-                    <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${
-                        done ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-300" : "border-white/20 text-white/30"
-                      }`}
+                  {h.measurementType === "boolean" ? (
+                    <button
+                      type="button"
+                      aria-pressed={done}
+                      onClick={() => toggleHabit(h.id)}
+                      className="flex w-full items-center gap-3 rounded-xl border border-white/10 px-3 py-2 text-left text-sm hover:bg-white/[0.04]"
                     >
-                      {done ? "✓" : ""}
-                    </span>
-                    <span className={done ? "text-white/50 line-through" : ""}>{h.title}</span>
-                  </button>
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${
+                          done ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-300" : "border-white/20 text-white/30"
+                        }`}
+                      >
+                        {done ? "✓" : ""}
+                      </span>
+                      <span className={done ? "text-white/50 line-through" : ""}>{h.title}</span>
+                    </button>
+                  ) : (
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2">
+                      <div className="min-w-0">
+                        <p className="text-sm">{h.title}</p>
+                        <p className="text-xs text-muted">
+                          Цель: {h.targetValue ?? 1}{h.unit ? ` ${h.unit}` : ""}
+                          {typeof log?.value === "number" && !log.skipped ? ` · ${log.value} внесено` : ""}
+                          {done ? " · выполнено" : ""}
+                        </p>
+                      </div>
+                      <Input
+                        key={`${h.id}-${date}-${log?.updatedAt ?? "empty"}`}
+                        type="number"
+                        min={0}
+                        step="any"
+                        className="w-24 shrink-0"
+                        defaultValue={typeof log?.value === "number" && !log.skipped ? String(log.value) : ""}
+                        onBlur={(event) => {
+                          const raw = event.target.value.trim()
+                          if (!raw) {
+                            if (log) clearHabitLog(h.id, date)
+                            return
+                          }
+                          const value = Number(raw)
+                          if (Number.isFinite(value) && value >= 0) setHabitValue(h.id, date, value)
+                        }}
+                      />
+                    </div>
+                  )}
                 </li>
               )
             })}

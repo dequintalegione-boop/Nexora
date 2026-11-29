@@ -10,7 +10,14 @@ function weekdayUTC(isoDate: string): number {
 
 export function habitsForDate(habits: Habit[], date: string): Habit[] {
   const wd = weekdayUTC(date)
-  return habits.filter((h) => h.active && !h.archived && h.schedule.days.includes(wd))
+  return habits.filter(
+    (h) =>
+      h.active &&
+      !h.archived &&
+      (!h.startDate || date >= h.startDate) &&
+      (!h.endDate || date <= h.endDate) &&
+      h.schedule.days.includes(wd),
+  )
 }
 
 export function habitLogFor(
@@ -21,11 +28,18 @@ export function habitLogFor(
   return logs.find((l) => l.habitId === habitId && l.date === date)
 }
 
-export function isHabitDone(log: HabitLog | undefined): boolean {
+export function isHabitDone(
+  log: HabitLog | undefined,
+  habit?: Pick<Habit, "measurementType" | "targetValue">,
+): boolean {
   if (!log || log.skipped) return false
   if (log.value === true) return true
-  if (typeof log.value === "number" && log.value > 0) return true
-  return false
+  if (typeof log.value !== "number") return false
+  const target =
+    habit?.measurementType !== "boolean" && habit?.targetValue != null && habit.targetValue > 0
+      ? habit.targetValue
+      : 1
+  return log.value >= target
 }
 
 function taskDay(task: Task): string | undefined {

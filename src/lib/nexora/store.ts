@@ -30,7 +30,8 @@ import type {
   RecurrenceRule,
   TimeSession,
   PomodoroPhase,
-, ReadingItem } from "./types"
+  ReadingItem,
+} from "./types"
 
 function nid(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-3)}`
@@ -197,6 +198,7 @@ export const useNexora = create<Store>()(
           current.habitLogs,
           current.entries,
           current.goals,
+          current.literature,
           current.sessions,
           current.automationRules ?? [],
           current.automationRuns ?? [],
@@ -842,6 +844,10 @@ export const useNexora = create<Store>()(
               schedule: input.schedule ?? { days: [1, 2, 3, 4, 5, 6, 0] },
               active: input.active ?? true,
               icon: input.icon,
+              directionId: input.directionId,
+              startDate: input.startDate,
+              endDate: input.endDate,
+              archived: input.archived,
             },
             ...s.habits,
           ],
@@ -1482,6 +1488,7 @@ export const useNexora = create<Store>()(
         set((state) => ({
           automationRules: (state.automationRules ?? []).filter((rule) => rule.id !== id),
         })),
+      clearAutomationRuns: () => set({ automationRuns: [] }),
 
       runDueAutomations: () => {
         const state = get()

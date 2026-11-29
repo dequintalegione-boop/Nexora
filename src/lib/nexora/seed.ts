@@ -39,6 +39,7 @@ export function buildSeed(): Persisted {
       { id: id("goal"), createdAt: today, updatedAt: today, title: "Запустить Nexora v1", horizon: "monthly", status: "active", progress: 40 },
       { id: id("goal"), createdAt: today, updatedAt: today, title: "Бегать 5 км", horizon: "quarterly", status: "active", progress: 0 },
     ],
+    literature: [],
     sessions: [],
     activeTimer: null,
     automationRules: [],

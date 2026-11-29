@@ -378,6 +378,15 @@ export function AnalyticsPage() {
                         </span>
                         <span className="text-sm font-medium">{item.title}</span>
                         {item.detail && <span className="text-xs text-muted">{item.detail}</span>}
+                        {item.entityType === "timeline_note" && item.entityId && (
+                          <button
+                            type="button"
+                            onClick={() => removeTimelineNote(item.entityId!)}
+                            className="text-[11px] text-white/35 underline-offset-2 hover:text-white/70 hover:underline"
+                          >
+                            Удалить
+                          </button>
+                        )}
                       </div>
                     </li>
                   ))}
