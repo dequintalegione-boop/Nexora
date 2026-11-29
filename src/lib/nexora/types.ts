@@ -45,6 +45,7 @@ export type Horizon = "daily" | "weekly" | "monthly" | "quarterly" | "yearly" | 
 export type ProjectStatus = "active" | "on_hold" | "completed" | "cancelled"
 export type GoalStatus = "active" | "completed" | "abandoned"
 export type ThemeMode = "light" | "dark" | "system"
+export type CalendarViewMode = "year" | "month" | "week" | "days" | "day" | "list" | "agenda"
 export type Measurement = "boolean" | "number" | "duration"
 export type DirectionColor = "accent" | "ok" | "warn"
 export type SessionKind = "free" | "focus" | "break"
@@ -435,6 +436,10 @@ export interface Settings {
   calendarPixelsPerHour?: number
   /** Whether the calendar planner fits its visible time range to the viewport. */
   calendarFitToWindow?: boolean
+  /** Last selected calendar view; defaults to week for existing profiles. */
+  calendarView?: CalendarViewMode
+  /** Number of days shown by the custom multi-day calendar view (2–10). */
+  calendarDayCount?: number
   initialized: boolean
   theme: ThemeMode
   accent: string

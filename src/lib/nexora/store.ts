@@ -67,6 +67,8 @@ export function defaultSettings(): Settings {
     calendarSnapMinutes: 15,
     calendarPixelsPerHour: 88,
     calendarFitToWindow: false,
+    calendarView: "week",
+    calendarDayCount: 3,
     dashboardLayouts: [
       {
         id: "layout_default",

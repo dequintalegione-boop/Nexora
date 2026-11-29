@@ -144,6 +144,8 @@ const sampleData: Persisted = {
     accent: "#3ddc97",
     displayName: "Nexora user",
     weekStartsOn: 1,
+    calendarView: "days",
+    calendarDayCount: 5,
     widgetOrder: ["tasks", "habits"],
     hiddenWidgets: ["goals"],
     notificationsEnabled: true,
@@ -272,4 +274,19 @@ test("rejects a future backup envelope version", () => {
   const backup = createNexoraBackup(sampleData, sampleUI) as unknown as Record<string, unknown>
   backup.formatVersion = 2
   assert.throws(() => parseNexoraBackup(JSON.stringify(backup)), /более новой версией/i)
+})
+
+
+test("rejects malformed calendar preferences in a backup before restore", () => {
+  const invalidView = createNexoraBackup({
+    ...sampleData,
+    settings: { ...sampleData.settings, calendarView: "unknown" as never },
+  })
+  assert.throws(() => parseNexoraBackup(JSON.stringify(invalidView)), /представления календаря/i)
+
+  const invalidDayCount = createNexoraBackup({
+    ...sampleData,
+    settings: { ...sampleData.settings, calendarDayCount: 11 },
+  })
+  assert.throws(() => parseNexoraBackup(JSON.stringify(invalidDayCount)), /количество дней/i)
 })
