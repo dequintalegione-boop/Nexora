@@ -116,9 +116,6 @@ function shiftDateKey(value: string, days: number): string {
     year: shifted.getUTCFullYear(),
     month: shifted.getUTCMonth() + 1,
     day: shifted.getUTCDate(),
-    hour: 0,
-    minute: 0,
-    second: 0,
   })
 }
 
