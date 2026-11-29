@@ -2140,3 +2140,75 @@
   .nexora-calendar-ctx { animation: none; }
 }
 
+
+
+/* Mobile month: keep the seven-column calendar scannable without hiding counts. */
+.nexora-calendar-month-more-mobile {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .nexora-calendar-page .nexora-calendar-month-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-cell {
+    min-width: 0;
+    min-height: 5.5rem !important;
+    padding: .3rem !important;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-date {
+    width: 1.65rem;
+    height: 1.65rem;
+    font-size: .68rem;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-task-count {
+    font-size: .55rem;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-markers {
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: .2rem;
+    overflow: hidden;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-markers > button,
+  .nexora-calendar-page .nexora-calendar-month-markers > span {
+    width: 1.05rem;
+    min-width: 1.05rem;
+    height: 1rem;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0;
+    font-size: .6rem;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-event-list > :nth-child(n + 3) {
+    display: none;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-events .nexora-calendar-event-chip {
+    min-height: 1.1rem;
+    overflow: hidden;
+    padding: .1rem .2rem;
+    font-size: .56rem;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-more-desktop {
+    display: none;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-more-mobile {
+    display: block;
+    overflow: hidden;
+    font-size: .55rem;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
