@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as GoalsRouteImport } from './routes/goals'
 import { Route as LiteratureRouteImport } from './routes/literature'
+import { Route as WeeklyRouteImport } from './routes/weekly'
 import { Route as HabitsRouteImport } from './routes/habits'
 import { Route as JournalRouteImport } from './routes/journal'
 import { Route as ProjectsRouteImport } from './routes/projects'
@@ -34,6 +35,11 @@ const CalendarRoute = CalendarRouteImport.update({
 const LiteratureRoute = LiteratureRouteImport.update({
   id: '/literature',
   path: '/literature',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WeeklyRoute = WeeklyRouteImport.update({
+  id: '/weekly',
+  path: '/weekly',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GoalsRoute = GoalsRouteImport.update({
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/calendar': typeof CalendarRoute
   '/goals': typeof GoalsRoute
   '/literature': typeof LiteratureRoute
+  '/weekly': typeof WeeklyRoute
   '/habits': typeof HabitsRoute
   '/journal': typeof JournalRoute
   '/projects': typeof ProjectsRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByTo {
   '/calendar': typeof CalendarRoute
   '/goals': typeof GoalsRoute
   '/literature': typeof LiteratureRoute
+  '/weekly': typeof WeeklyRoute
   '/habits': typeof HabitsRoute
   '/journal': typeof JournalRoute
   '/projects': typeof ProjectsRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/calendar': typeof CalendarRoute
   '/goals': typeof GoalsRoute
   '/literature': typeof LiteratureRoute
+  '/weekly': typeof WeeklyRoute
   '/habits': typeof HabitsRoute
   '/journal': typeof JournalRoute
   '/projects': typeof ProjectsRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/goals'
     | '/literature'
+    | '/weekly'
     | '/habits'
     | '/journal'
     | '/projects'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/goals'
     | '/literature'
+    | '/weekly'
     | '/habits'
     | '/journal'
     | '/projects'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/goals'
     | '/literature'
+    | '/weekly'
     | '/habits'
     | '/journal'
     | '/projects'
@@ -163,6 +175,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CalendarRoute: typeof CalendarRoute
   GoalsRoute: typeof GoalsRoute
+  LiteratureRoute: typeof LiteratureRoute
+  WeeklyRoute: typeof WeeklyRoute
   HabitsRoute: typeof HabitsRoute
   JournalRoute: typeof JournalRoute
   ProjectsRoute: typeof ProjectsRoute
@@ -244,6 +258,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AnalyticsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/literature': {
+      id: '/literature'
+      path: '/literature'
+      fullPath: '/literature'
+      preLoaderRoute: typeof LiteratureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/weekly': {
+      id: '/weekly'
+      path: '/weekly'
+      fullPath: '/weekly'
+      preLoaderRoute: typeof WeeklyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -251,7 +279,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CalendarRoute: CalendarRoute,
   GoalsRoute: GoalsRoute,
-  LiteratureRoute,
+  LiteratureRoute: LiteratureRoute,
+  WeeklyRoute: WeeklyRoute,
   HabitsRoute: HabitsRoute,
   JournalRoute: JournalRoute,
   ProjectsRoute: ProjectsRoute,
@@ -263,4 +292,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
