@@ -2,6 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import {
   canDragCalendarTask,
+  getCalendarDayScrollLeft,
   formatRange,
   isTaskOnDay,
   localTimeLabel,
@@ -94,6 +95,48 @@ test("generated recurrence tasks can only be dragged when their occurrence is ad
     recurrenceParentId: "series-1",
     occurrenceDate: "2026-11-27",
   }), true)
+})
+
+test("selected calendar day is scrolled into view without hiding the sticky time column", () => {
+  assert.equal(getCalendarDayScrollLeft({
+    currentScrollLeft: 0,
+    targetLeft: 360,
+    targetRight: 512,
+    containerLeft: 100,
+    containerRight: 450,
+    stickyColumnWidth: 56,
+    maxScrollLeft: 770,
+  }), 162)
+
+  assert.equal(getCalendarDayScrollLeft({
+    currentScrollLeft: 300,
+    targetLeft: 80,
+    targetRight: 232,
+    containerLeft: 100,
+    containerRight: 450,
+    stickyColumnWidth: 56,
+    maxScrollLeft: 770,
+  }), 224)
+
+  assert.equal(getCalendarDayScrollLeft({
+    currentScrollLeft: 0,
+    targetLeft: 156,
+    targetRight: 308,
+    containerLeft: 100,
+    containerRight: 450,
+    stickyColumnWidth: 56,
+    maxScrollLeft: 770,
+  }), 0)
+
+  assert.equal(getCalendarDayScrollLeft({
+    currentScrollLeft: 760,
+    targetLeft: 460,
+    targetRight: 612,
+    containerLeft: 100,
+    containerRight: 450,
+    stickyColumnWidth: 56,
+    maxScrollLeft: 770,
+  }), 770)
 })
 
 test("calendar month labels use the Russian month name", () => {
