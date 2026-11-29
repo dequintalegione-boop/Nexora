@@ -2,7 +2,8 @@
  * Reminder suggestions (PRODUCT_SPECIFICATION §14).
  * Pure rules over local data — browser Notification is optional at the UI layer.
  */
-import type { Goal, Habit, Project, Task } from "./types"
+import type { Goal, Habit, Project, ReminderKind, Task } from "./types"
+export type { ReminderKind } from "./types"
 
 function isGoalOverdue(goal: Goal, today: string): boolean {
   if (goal.archived || goal.status !== "active") return false
@@ -44,6 +45,8 @@ export type ReminderInput = {
   hasJournalToday: boolean
   /** ISO weekday of week start (0=Sun, 1=Mon). */
   weekStartsOn?: 0 | 1
+  /** Missing category keys default to enabled for compatibility with existing profiles. */
+  enabledKinds?: Partial<Record<ReminderKind, boolean>>
 }
 
 export function buildReminders(input: ReminderInput): ReminderItem[] {
@@ -145,8 +148,9 @@ export function buildReminders(input: ReminderInput): ReminderItem[] {
     }
   }
 
-  items.sort((a, b) => b.urgency - a.urgency || a.title.localeCompare(b.title, "ru"))
-  return items
+  const enabledItems = items.filter((item) => input.enabledKinds?.[item.kind] !== false)
+  enabledItems.sort((a, b) => b.urgency - a.urgency || a.title.localeCompare(b.title, "ru"))
+  return enabledItems
 }
 
 export const REMINDER_KIND_LABEL: Record<ReminderKind, string> = {
@@ -157,4 +161,20 @@ export const REMINDER_KIND_LABEL: Record<ReminderKind, string> = {
   weekly_review: "Обзор",
   goal_review: "Цель",
   project_stale: "Проект",
+}
+
+
+/** Stable per-day key for a local suggestion notification. */
+export function reminderDeliveryKey(day: string, reminderId: string): string {
+  return `${day.slice(0, 10)}:${reminderId}`
+}
+
+/** Keep a bounded, duplicate-free notification delivery ledger. */
+export function appendReminderDeliveryKey(
+  keys: string[] | undefined,
+  key: string,
+  limit = 500,
+): string[] {
+  const max = Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : 500
+  return [...(keys ?? []).filter((item) => item !== key), key].slice(-max)
 }
