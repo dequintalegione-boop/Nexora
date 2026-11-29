@@ -826,7 +826,8 @@ export function CalendarPage() {
       const drag = touchTaskDragRef.current
       const resize = resizeDraftRef.current
       const pointer = touchDragPointerRef.current
-      const container = calendarScrollRef.current
+      // Agenda has its own scroll viewport; timeline views use the calendar grid.
+      const container = agendaScrollRef.current ?? calendarScrollRef.current
       if (!pointer || !container) return
 
       const dragActive = Boolean(drag?.active && drag.pointerId === pointer.pointerId)
