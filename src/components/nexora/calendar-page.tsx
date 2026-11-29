@@ -20,6 +20,7 @@ import {
   getCalendarKeyboardDayOffset,
   getCalendarDropPatch,
   getCalendarResizePatch,
+  getCalendarResizeRange,
   getCalendarTaskTime,
   getCalendarDayTaskCounts,
   isCalendarTaskDueOnlyOnDay,
@@ -914,6 +915,7 @@ export function CalendarPage() {
     range: TaskMinutes,
     edge: "start" | "end",
   ) => {
+    if (!event.isPrimary || (event.pointerType !== "touch" && event.button !== 0)) return
     if (task.virtualOccurrence && (!task.recurrenceParentId || !task.occurrenceDate)) return
     event.preventDefault()
     event.stopPropagation()
@@ -931,29 +933,29 @@ export function CalendarPage() {
     })
   }
 
+  const getResizePreviewAtPointer = (draft: ResizeDraft, clientY: number) => {
+    const steps = Math.round((clientY - draft.startY) / gridSlotHeight)
+    return getCalendarResizeRange(draft.start, draft.end, draft.edge, steps, snapMinutes)
+  }
+
   const handleResizeMove = (event: PointerEvent<HTMLSpanElement>, taskId: string) => {
     if (!resizeDraft || resizeDraft.taskId !== taskId || resizeDraft.pointerId !== event.pointerId) return
-    const steps = Math.round((event.clientY - resizeDraft.startY) / gridSlotHeight)
-    if (resizeDraft.edge === "start") {
-      const nextStart = Math.max(
-        0,
-        Math.min(resizeDraft.end - snapMinutes, Math.round((resizeDraft.start + steps * snapMinutes) / snapMinutes) * snapMinutes),
-      )
-      setResizeDraft({ ...resizeDraft, previewStart: nextStart })
-      return
-    }
-    const nextEnd = Math.max(
-      resizeDraft.start + snapMinutes,
-      Math.min(24 * 60, Math.round((resizeDraft.end + steps * snapMinutes) / snapMinutes) * snapMinutes),
-    )
-    setResizeDraft({ ...resizeDraft, previewEnd: nextEnd })
+    event.preventDefault()
+    const preview = getResizePreviewAtPointer(resizeDraft, event.clientY)
+    setResizeDraft({ ...resizeDraft, previewStart: preview.start, previewEnd: preview.end })
   }
 
   const handleResizeEnd = (event: PointerEvent<HTMLSpanElement>, task: CalendarTask) => {
     if (!resizeDraft || resizeDraft.taskId !== task.id || resizeDraft.pointerId !== event.pointerId) return
     const current = resizeDraft
+    const preview = getResizePreviewAtPointer(current, event.clientY)
     const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
-    if (taskId) updateTask(taskId, getCalendarResizePatch(task, current.day, current.previewStart, current.previewEnd))
+    if (taskId) updateTask(taskId, getCalendarResizePatch(task, current.day, preview.start, preview.end))
+    setResizeDraft(null)
+  }
+
+  const handleResizeCancel = (event: PointerEvent<HTMLSpanElement>) => {
+    if (!resizeDraft || resizeDraft.pointerId !== event.pointerId) return
     setResizeDraft(null)
   }
 
@@ -1299,24 +1301,26 @@ export function CalendarPage() {
                         <>
                           <span
                             role="presentation"
-                            className="nexora-calendar-resize-handle absolute inset-x-1 top-0 flex h-2 cursor-ns-resize items-center justify-center"
+                            className="nexora-calendar-resize-handle nexora-calendar-resize-handle-start absolute inset-x-1 top-0 flex h-2 cursor-ns-resize items-center justify-center"
                             title="Изменить начало"
                             onPointerDown={(event) => handleResizeStart(event, task, day, { start: rawStart, end: rawEnd }, "start")}
                             onPointerMove={(event) => handleResizeMove(event, task.id)}
                             onPointerUp={(event) => handleResizeEnd(event, task)}
-                            onPointerCancel={() => setResizeDraft(null)}
+                            onPointerCancel={handleResizeCancel}
+                            onLostPointerCapture={handleResizeCancel}
                             onClick={(event) => event.stopPropagation()}
                           >
                             <span className="h-0.5 w-7 rounded-full bg-current/65" />
                           </span>
                           <span
                             role="presentation"
-                            className="nexora-calendar-resize-handle absolute inset-x-1 bottom-0 flex h-2 cursor-ns-resize items-center justify-center"
+                            className="nexora-calendar-resize-handle nexora-calendar-resize-handle-end absolute inset-x-1 bottom-0 flex h-2 cursor-ns-resize items-center justify-center"
                             title="Изменить конец"
                             onPointerDown={(event) => handleResizeStart(event, task, day, { start: rawStart, end: rawEnd }, "end")}
                             onPointerMove={(event) => handleResizeMove(event, task.id)}
                             onPointerUp={(event) => handleResizeEnd(event, task)}
-                            onPointerCancel={() => setResizeDraft(null)}
+                            onPointerCancel={handleResizeCancel}
+                            onLostPointerCapture={handleResizeCancel}
                             onClick={(event) => event.stopPropagation()}
                           >
                             <span className="h-0.5 w-7 rounded-full bg-current/65" />

@@ -173,6 +173,32 @@ export function getCalendarCreatePatch(
   }
 }
 
+/** Calculate a snapped resize preview while keeping a task inside its local day. */
+export function getCalendarResizeRange(
+  startMinutes: number,
+  endMinutes: number,
+  edge: "start" | "end",
+  deltaSteps: number,
+  stepMinutes = 15,
+): { start: number; end: number } {
+  const step = Math.max(1, Math.min(24 * 60, Math.round(stepMinutes)))
+  const steps = Number.isFinite(deltaSteps) ? Math.round(deltaSteps) : 0
+  const start = Math.max(0, Math.min(24 * 60 - step, Math.round(startMinutes / step) * step))
+  const end = Math.max(start + step, Math.min(24 * 60, Math.round(endMinutes / step) * step))
+
+  if (edge === "start") {
+    return {
+      start: Math.max(0, Math.min(end - step, Math.round((start + steps * step) / step) * step)),
+      end,
+    }
+  }
+
+  return {
+    start,
+    end: Math.max(start + step, Math.min(24 * 60, Math.round((end + steps * step) / step) * step)),
+  }
+}
+
 /** Update both ends of a time block after resizing it on the calendar. */
 export function getCalendarResizePatch(
   _task: Task,
