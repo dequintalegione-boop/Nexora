@@ -1,0 +1,101 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import {
+  canDragCalendarTask,
+  formatRange,
+  isTaskOnDay,
+  localTimeLabel,
+  monthName,
+  taskMinutes,
+} from "./calendar-display.ts"
+import type { Task } from "./types.ts"
+
+const task: Task = {
+  id: "calendar-task",
+  title: "Задача календаря",
+  status: "planned",
+  priority: "none",
+  createdAt: "2026-11-27T00:00:00",
+  updatedAt: "2026-11-27T00:00:00",
+}
+
+test("calendar time labels clamp to the visible day boundaries", () => {
+  assert.equal(localTimeLabel(-15), "00:00")
+  assert.equal(localTimeLabel(90), "01:30")
+  assert.equal(localTimeLabel(24 * 60), "24:00")
+  assert.equal(localTimeLabel(24 * 60 + 30), "24:00")
+  assert.equal(formatRange(9 * 60, 10 * 60 + 30), "09:00 - 10:30")
+})
+
+test("calendar time blocks use their explicit duration or a one-hour default", () => {
+  assert.deepEqual(taskMinutes({
+    ...task,
+    startAt: "2026-11-27T09:00:00",
+    endAt: "2026-11-27T10:30:00",
+  }), { start: 540, end: 630 })
+
+  assert.deepEqual(taskMinutes({
+    ...task,
+    startAt: "2026-11-27T09:00:00",
+  }), { start: 540, end: 600 })
+
+  assert.deepEqual(taskMinutes({
+    ...task,
+    startAt: "2026-11-27T09:00:00",
+    endAt: "2026-11-27T08:00:00",
+  }), { start: 540, end: 555 })
+})
+
+test("late and overnight calendar time blocks never extend past midnight", () => {
+  assert.deepEqual(taskMinutes({
+    ...task,
+    startAt: "2026-11-27T23:30:00",
+    endAt: "2026-11-28T01:00:00",
+  }), { start: 1410, end: 1440 })
+
+  assert.deepEqual(taskMinutes({
+    ...task,
+    startAt: "2026-11-27T23:55:00",
+  }), { start: 1435, end: 1440 })
+
+  assert.deepEqual(taskMinutes({
+    ...task,
+    startAt: "2026-11-27T22:00:00",
+    endAt: "2026-11-28T02:00:00",
+  }), { start: 1320, end: 1440 })
+})
+
+test("calendar time blocks ignore missing, invalid and all-day starts", () => {
+  assert.equal(taskMinutes(task), null)
+  assert.equal(taskMinutes({ ...task, startAt: "not-a-date" }), null)
+  assert.equal(taskMinutes({ ...task, startAt: "2026-11-27T09:00:00", allDay: true }), null)
+  assert.equal(taskMinutes({
+    ...task,
+    startAt: "2026-11-27T09:00:00",
+    dueDate: "2026-11-28",
+  }, "2026-11-28"), null)
+})
+
+test("calendar task visibility respects scheduled dates, deadlines and archive state", () => {
+  assert.equal(isTaskOnDay({ ...task, scheduledDate: "2026-11-27" }, "2026-11-27"), true)
+  assert.equal(isTaskOnDay({ ...task, dueDate: "2026-11-27" }, "2026-11-27"), true)
+  assert.equal(isTaskOnDay({ ...task, startAt: "2026-11-27T09:00:00" }, "2026-11-27"), true)
+  assert.equal(isTaskOnDay({ ...task, scheduledDate: "2026-11-27", archived: true }, "2026-11-27"), false)
+  assert.equal(isTaskOnDay({ ...task, scheduledDate: "2026-11-27", deletedAt: "2026-11-28T00:00:00" }, "2026-11-27"), false)
+  assert.equal(isTaskOnDay(task, "2026-11-27"), false)
+})
+
+test("generated recurrence tasks can only be dragged when their occurrence is addressable", () => {
+  assert.equal(canDragCalendarTask(task), true)
+  assert.equal(canDragCalendarTask({ ...task, virtualOccurrence: true }), false)
+  assert.equal(canDragCalendarTask({
+    ...task,
+    virtualOccurrence: true,
+    recurrenceParentId: "series-1",
+    occurrenceDate: "2026-11-27",
+  }), true)
+})
+
+test("calendar month labels use the Russian month name", () => {
+  assert.equal(monthName(2026, 10), "ноябрь")
+})
