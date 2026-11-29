@@ -10,6 +10,7 @@ import {
   openTasksForDate,
   overdueOpenTasks,
 } from "@/lib/nexora/journal-day"
+import { buildMetricsPatch, getWellbeingMetrics, readMetricValue } from "@/lib/nexora/wellbeing"
 import { Button, Card, Input, Textarea } from "./ui"
 
 export function JournalPage() {
@@ -22,12 +23,13 @@ export function JournalPage() {
   const setHabitValue = useNexora((s) => s.setHabitValue)
   const clearHabitLog = useNexora((s) => s.clearHabitLog)
   const setTaskStatus = useNexora((s) => s.setTaskStatus)
+  const settings = useNexora((s) => s.settings)
+  const wellbeingMetrics = useMemo(() => getWellbeingMetrics(settings), [settings])
 
   const [date, setDate] = useState(isoDate())
   const entry = entries.find((e) => e.date === date)
 
-  const [mood, setMood] = useState("")
-  const [energy, setEnergy] = useState("")
+  const [metricValues, setMetricValues] = useState<Record<string, string>>({})
   const [focus, setFocus] = useState("")
   const [gratitude, setGratitude] = useState("")
   const [wins, setWins] = useState("")
@@ -40,8 +42,12 @@ export function JournalPage() {
 
   useEffect(() => {
     const e = entries.find((x) => x.date === date)
-    setMood(e?.mood != null ? String(e.mood) : "")
-    setEnergy(e?.energy != null ? String(e.energy) : "")
+    const next: Record<string, string> = {}
+    for (const m of getWellbeingMetrics(settings)) {
+      const v = readMetricValue(e, m)
+      if (v != null) next[m.id] = String(v)
+    }
+    setMetricValues(next)
     setFocus(e?.focus ?? "")
     setGratitude(e?.reflection?.gratitude ?? "")
     setWins(e?.reflection?.wins ?? e?.wins ?? "")
@@ -51,7 +57,7 @@ export function JournalPage() {
     setNotes(e?.notes ?? "")
     setTomorrowFocus(e?.tomorrowFocus ?? "")
     setTomorrowNotes(e?.tomorrowNotes ?? "")
-  }, [date, entries])
+  }, [date, entries, settings])
 
   const dayHabits = useMemo(() => habitsForDate(habits, date), [habits, date])
   const openTasks = useMemo(() => openTasksForDate(tasks, date), [tasks, date])
@@ -62,8 +68,7 @@ export function JournalPage() {
 
   const save = () => {
     upsertEntry(date, {
-      mood: mood ? Number(mood) : undefined,
-      energy: energy ? Number(energy) : undefined,
+      ...buildMetricsPatch(wellbeingMetrics, metricValues),
       focus: focus || undefined,
       notes: notes || undefined,
       wins: wins || undefined,
@@ -109,14 +114,20 @@ export function JournalPage() {
       <Card className="space-y-4 p-4">
         <h2 className="text-[15px] font-medium">Самочувствие</h2>
         <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="text-sm text-muted">Настроение (1–10)</label>
-            <Input type="number" min={1} max={10} value={mood} onChange={(e) => setMood(e.target.value)} />
-          </div>
-          <div>
-            <label className="text-sm text-muted">Энергия (1–10)</label>
-            <Input type="number" min={1} max={10} value={energy} onChange={(e) => setEnergy(e.target.value)} />
-          </div>
+          {wellbeingMetrics.map((m) => (
+            <div key={m.id}>
+              <label className="text-sm text-muted">
+                {m.label} ({m.min}–{m.max})
+              </label>
+              <Input
+                type="number"
+                min={m.min}
+                max={m.max}
+                value={metricValues[m.id] ?? ""}
+                onChange={(e) => setMetricValues((prev) => ({ ...prev, [m.id]: e.target.value }))}
+              />
+            </div>
+          ))}
         </div>
         <div>
           <label className="text-sm text-muted">Фокус дня</label>
@@ -239,20 +250,11 @@ export function JournalPage() {
         <h2 className="text-[15px] font-medium">Завтра</h2>
         <div>
           <label className="text-sm text-muted">Главный результат</label>
-          <Input
-            value={tomorrowFocus}
-            onChange={(e) => setTomorrowFocus(e.target.value)}
-            placeholder="Что должно быть сделано завтра…"
-          />
+          <Input value={tomorrowFocus} onChange={(e) => setTomorrowFocus(e.target.value)} placeholder="Что должно быть сделано завтра…" />
         </div>
         <div>
           <label className="text-sm text-muted">Подготовка</label>
-          <Textarea
-            value={tomorrowNotes}
-            onChange={(e) => setTomorrowNotes(e.target.value)}
-            rows={2}
-            placeholder="Что подготовить с вечера…"
-          />
+          <Textarea value={tomorrowNotes} onChange={(e) => setTomorrowNotes(e.target.value)} rows={2} placeholder="Что подготовить с вечера…" />
         </div>
       </Card>
 
