@@ -1911,12 +1911,22 @@ export function CalendarPage() {
                     onClick={(event) => selectSlot(day, null, { x: event.clientX, y: event.clientY })}
                   >
                     <div className="mb-1 flex items-center justify-between px-0.5">
-                      <span className={cn(
-                        "nexora-calendar-month-date inline-flex h-6 w-6 items-center justify-center rounded-full text-xs",
-                        isToday && "bg-accent font-semibold text-slate-950",
-                      )}>
+                      <button
+                        type="button"
+                        className={cn(
+                          "nexora-calendar-month-date inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-xs text-inherit transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                          isToday && "bg-accent font-semibold text-slate-950 hover:bg-accent",
+                        )}
+                        aria-label={`Создать задачу ${format(parseISODate(day), "EEEE, d MMMM", { locale: ru })}`}
+                        title="Создать задачу на эту дату"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          const rect = event.currentTarget.getBoundingClientRect()
+                          selectSlot(day, null, { x: rect.left + rect.width / 2, y: rect.bottom + 4 })
+                        }}
+                      >
                         {parseISODate(day).getDate()}
-                      </span>
+                      </button>
                       {dayList.length > 0 ? <span className="nexora-calendar-month-task-count text-[9px] tabular-nums text-white/35">{dayList.length}</span> : null}
                     </div>
                     <div onClick={(event) => event.stopPropagation()}>
