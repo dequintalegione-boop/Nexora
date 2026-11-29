@@ -49,6 +49,13 @@ export type SavedTaskView = {
   kanbanGroupBy?: KanbanGroupBy
 }
 
+export type TimelineNote = {
+  id: string
+  at: string
+  title: string
+  detail?: string
+}
+
 export type TaskOccurrenceContext = {
   seriesId: string
   occurrenceDate: string
@@ -62,6 +69,7 @@ type UIState = {
   taskTableColumns: TaskTableColumn[]
   kanbanGroupBy: KanbanGroupBy
   taskTemplates: TaskTemplate[]
+  timelineNotes: TimelineNote[]
   setTaskId: (id: string | null) => void
   setTaskOccurrence: (occurrence: TaskOccurrenceContext | null) => void
   saveTaskView: (view: Omit<SavedTaskView, "id">) => void
@@ -72,6 +80,8 @@ type UIState = {
   updateTaskTemplate: (id: string, patch: Partial<Omit<TaskTemplate, "id">>) => void
   removeTaskTemplate: (id: string) => void
   replaceTaskTemplates: (templates: TaskTemplate[]) => void
+  addTimelineNote: (note: Omit<TimelineNote, "id">) => void
+  removeTimelineNote: (id: string) => void
 }
 
 export const useUI = create<UIState>()(
@@ -83,6 +93,7 @@ export const useUI = create<UIState>()(
       taskTableColumns: DEFAULT_TASK_TABLE_COLUMNS,
       kanbanGroupBy: "status",
       taskTemplates: [],
+      timelineNotes: [],
       setTaskId: (taskId) => set({ taskId, ...(taskId === null ? { taskOccurrence: null } : {}) }),
       setTaskOccurrence: (taskOccurrence) => set({ taskOccurrence }),
       saveTaskView: (view) => set((state) => ({
@@ -129,6 +140,7 @@ export const useUI = create<UIState>()(
         taskTableColumns: state.taskTableColumns,
         kanbanGroupBy: state.kanbanGroupBy,
         taskTemplates: state.taskTemplates,
+        timelineNotes: state.timelineNotes,
       }),
       merge: (persisted, current) => ({
         ...current,

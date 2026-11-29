@@ -23,6 +23,7 @@ test("optional columns subset", () => {
   assert.match(csv, /title/)
   assert.match(csv, /status/)
   assert.match(csv, /Hello/)
+  // priority not requested
   const header = csv.split(/\r?\n/)[0] ?? ""
   assert.equal(header.includes("priority"), false)
 })

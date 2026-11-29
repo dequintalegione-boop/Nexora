@@ -8,6 +8,7 @@ export const NEXORA_MODULES: Array<{
   id: NexoraModuleId
   label: string
   description: string
+  /** Route path for this module. */
   path: string
 }> = [
   { id: "tasks", label: "Задачи", description: "Менеджер задач и шаблоны", path: "/tasks" },
@@ -28,6 +29,7 @@ const PATH_TO_MODULE: Record<string, NexoraModuleId> = Object.fromEntries(
   NEXORA_MODULES.map((m) => [m.path, m.id]),
 ) as Record<string, NexoraModuleId>
 
+/** Missing key or true → enabled. Explicit false → disabled. */
 export function isModuleEnabled(settings: Settings, id: NexoraModuleId): boolean {
   const flag = settings.enabledModules?.[id]
   return flag !== false

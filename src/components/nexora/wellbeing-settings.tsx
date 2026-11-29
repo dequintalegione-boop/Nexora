@@ -38,6 +38,7 @@ export function WellbeingSettingsCard() {
   const remove = (id: string) => {
     const target = metrics.find((m) => m.id === id)
     if (target?.legacyKey) {
+      // hide legacy defaults instead of hard-delete
       const full = settings.wellbeingMetrics?.length
         ? settings.wellbeingMetrics
         : DEFAULT_WELLBEING_METRICS.map((m) => ({ ...m }))

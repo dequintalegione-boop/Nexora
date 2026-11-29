@@ -23,6 +23,11 @@ import {
 import type { StatusDefinition, PriorityDefinition } from "@/lib/nexora/types"
 import { Button, Card, Input, Select } from "./ui"
 import { AutomationSettingsCard } from "./automation-settings"
+import { ModulesSettingsCard } from "./modules-settings"
+import { WellbeingSettingsCard } from "./wellbeing-settings"
+import { ProductivitySettingsCard } from "./productivity-settings"
+import { CsvExportSettingsCard } from "./csv-export-settings"
+import { KanbanWipSettingsCard } from "./kanban-wip-settings"
 
 function moveItem<T extends { order: number }>(items: T[], index: number, dir: -1 | 1): T[] {
   const next = index + dir
@@ -59,6 +64,7 @@ function downloadTasksCsv(csv: string): void {
   anchor.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
 
 function StatusCatalogEditor() {
   const settings = useNexora((s) => s.settings)
@@ -305,7 +311,7 @@ export function SettingsPage() {
   }
 
   const exportTasksCsv = () => {
-    downloadTasksCsv(serializeTasksCsv(useNexora.getState().tasks))
+    downloadTasksCsv(serializeTasksCsv(useNexora.getState().tasks, { columns: useNexora.getState().settings.taskCsvExportFields }))
     setCsvNotice("CSV-файл со всеми полями задач создан.")
     setCsvError("")
   }
@@ -632,6 +638,12 @@ export function SettingsPage() {
           </div>
         )}
       </Card>
+
+      <KanbanWipSettingsCard />
+      <CsvExportSettingsCard />
+      <ProductivitySettingsCard />
+      <WellbeingSettingsCard />
+      <ModulesSettingsCard />
     </div>
   )
 }

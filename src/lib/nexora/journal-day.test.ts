@@ -27,6 +27,7 @@ const task = (partial: Partial<Task> & { id: string; title: string }): Task => (
   ...partial,
 })
 
+// 2026-11-25 is Wednesday (UTC weekday 3)
 test("habitsForDate respects schedule weekday", () => {
   const list = habitsForDate(
     [

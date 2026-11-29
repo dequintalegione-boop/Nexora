@@ -81,6 +81,7 @@ export function ProductivitySettingsCard() {
   )
 }
 
+/** Resolve effective weights from settings. */
 export function weightsFromSettings(
   nextActionWeights?: Partial<Record<string, number>>,
 ): Partial<NextActionWeights> {

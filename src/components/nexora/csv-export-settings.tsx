@@ -15,6 +15,7 @@ export function CsvExportSettingsCard() {
     const next = new Set(selected)
     if (next.has(field)) next.delete(field)
     else next.add(field)
+    // empty → full (undefined)
     const arr = TASK_FIELDS.filter((f) => next.has(f))
     updateSettings({
       taskCsvExportFields: arr.length === TASK_FIELDS.length ? undefined : arr,

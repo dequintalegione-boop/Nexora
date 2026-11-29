@@ -99,6 +99,7 @@ const TRIGGER_LABEL: Record<AutomationTrigger, string> = {
 export function AutomationSettingsCard() {
   const automationRules = useNexora((s) => s.automationRules ?? [])
   const automationRuns = useNexora((s) => s.automationRuns ?? [])
+  const clearAutomationRuns = useNexora((s) => s.clearAutomationRuns)
   const projects = useNexora((s) => s.projects)
   const tasks = useNexora((s) => s.tasks)
   const settings = useNexora((s) => s.settings)
@@ -509,6 +510,10 @@ export function AutomationSettingsCard() {
         <div className="space-y-2 border-t border-border pt-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-medium">История запусков</h3>
+            <div className="flex items-center gap-2">
+            <Button size="sm" variant="ghost" onClick={() => clearAutomationRuns()}>
+              Очистить
+            </Button>
             <Select
               value={runFilter}
               onChange={(e) => setRunFilter(e.target.value as "all" | "success" | "skipped")}
@@ -518,6 +523,7 @@ export function AutomationSettingsCard() {
               <option value="success">Выполненные</option>
               <option value="skipped">Пропуски</option>
             </Select>
+            </div>
           </div>
           {filteredRuns.slice(0, 20).map((run) => (
             <div key={run.id} className="flex items-center justify-between gap-2 text-xs">

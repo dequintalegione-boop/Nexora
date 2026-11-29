@@ -30,7 +30,7 @@ export interface TaskCsvParseOptions {
   createId?: () => string
 }
 
-const TASK_FIELDS = [
+export const TASK_FIELDS = [
   "id",
   "title",
   "description",
@@ -144,14 +144,69 @@ function encodeTaskValue(value: unknown): string {
   return isSpreadsheetFormulaText(text) ? "'" + text : text
 }
 
-/** Export all task fields in a UTF-8 CSV that can be round-tripped by Nexora. */
-export function serializeTasksCsv(tasks: Task[]): string {
-  const header = EXPORTED_HEADERS.map(escapeCsvCell).join(",")
+/** Friendly labels for export column picker. */
+export const TASK_CSV_FIELD_LABELS: Partial<Record<(typeof TASK_FIELDS)[number], string>> = {
+  id: "ID",
+  title: "Название",
+  description: "Описание",
+  status: "Статус",
+  priority: "Приоритет",
+  createdAt: "Создано",
+  updatedAt: "Обновлено",
+  dueDate: "Срок",
+  scheduledDate: "План",
+  startAt: "Начало",
+  endAt: "Конец",
+  allDay: "Весь день",
+  timezone: "Часовой пояс",
+  projectId: "Проект",
+  projectIds: "Проекты",
+  directionId: "Направление",
+  estimatedMinutes: "Оценка (мин)",
+  notes: "Заметки",
+  tags: "Метки",
+  contexts: "Контексты",
+  archived: "В архиве",
+  completedAt: "Завершено",
+}
+
+/** Preset column sets for export UI. */
+export const TASK_CSV_COLUMN_PRESETS = {
+  full: [...TASK_FIELDS] as Array<(typeof TASK_FIELDS)[number]>,
+  essential: [
+    "id", "title", "status", "priority", "dueDate", "scheduledDate",
+    "projectId", "tags", "estimatedMinutes", "notes", "completedAt",
+  ] as Array<(typeof TASK_FIELDS)[number]>,
+  planning: [
+    "id", "title", "status", "priority", "dueDate", "scheduledDate",
+    "startAt", "endAt", "allDay", "estimatedMinutes", "projectId",
+  ] as Array<(typeof TASK_FIELDS)[number]>,
+} as const
+
+function resolveExportFields(
+  columns?: ReadonlyArray<(typeof TASK_FIELDS)[number] | string>,
+): Array<(typeof TASK_FIELDS)[number]> {
+  if (!columns || columns.length === 0) return [...TASK_FIELDS]
+  const allowed = new Set<string>(TASK_FIELDS)
+  const picked = columns.filter((c): c is (typeof TASK_FIELDS)[number] => allowed.has(c))
+  // Always keep title for a usable file; id if present in pick
+  if (!picked.includes("title") && allowed.has("title")) picked.unshift("title")
+  return picked.length ? picked : [...TASK_FIELDS]
+}
+
+/** Export task fields in a UTF-8 CSV. Default = full round-trip set. */
+export function serializeTasksCsv(
+  tasks: Task[],
+  options?: { columns?: ReadonlyArray<(typeof TASK_FIELDS)[number] | string> },
+): string {
+  const fields = resolveExportFields(options?.columns)
+  const headers = ["_nexora_format", "_nexora_version", ...fields]
+  const header = headers.map(escapeCsvCell).join(",")
   const rows = tasks.map((task) => {
     const values = [
       TASK_CSV_FORMAT,
       String(TASK_CSV_VERSION),
-      ...TASK_FIELDS.map((field) => encodeTaskValue(task[field])),
+      ...fields.map((field) => encodeTaskValue(task[field])),
     ]
     return values.map(escapeCsvCell).join(",")
   })

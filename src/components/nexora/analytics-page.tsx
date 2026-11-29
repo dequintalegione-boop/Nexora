@@ -14,9 +14,10 @@ import {
   streak,
 } from "@/lib/nexora/logic"
 import { useNexora } from "@/lib/nexora/store"
+import { useUI } from "@/lib/nexora/ui-store"
 import { achievementSummary, evaluateAchievements } from "@/lib/nexora/achievements"
 import { buildTimeline, groupTimelineByDay, timelineKindLabel } from "@/lib/nexora/timeline"
-import { Card, PageHeader, Meter } from "./ui"
+import { Card, PageHeader, Meter, Button, Input, Textarea } from "./ui"
 import { TimeDistributionCard } from "./time-distribution-card"
 
 export function AnalyticsPage() {
@@ -111,6 +112,12 @@ export function AnalyticsPage() {
   })
   const totalMinutes = weekSessions.reduce((s, x) => s + (x.durationMinutes || 0), 0)
 
+  const timelineNotes = useUI((s) => s.timelineNotes)
+  const addTimelineNote = useUI((s) => s.addTimelineNote)
+  const removeTimelineNote = useUI((s) => s.removeTimelineNote)
+  const [noteTitle, setNoteTitle] = useState("")
+  const [noteDetail, setNoteDetail] = useState("")
+
   const achievements = useMemo(
     () =>
       evaluateAchievements({
@@ -137,12 +144,13 @@ export function AnalyticsPage() {
       entries,
       habitLogs,
       habitTitles,
+      notes: timelineNotes,
       from: weekAnchor,
       to: weekEnd + "T23:59:59.999Z",
       limit: 80,
     })
     return groupTimelineByDay(items)
-  }, [tasks, projects, goals, sessions, entries, habitLogs, habits, weekAnchor, weekEnd])
+  }, [tasks, projects, goals, sessions, entries, timelineNotes, habitLogs, habits, weekAnchor, weekEnd])
 
   const shiftWeek = (dir: -1 | 1) => setWeekAnchor(addDays(weekAnchor, dir * 7))
 
@@ -333,7 +341,25 @@ export function AnalyticsPage() {
             </p>
           </div>
         </div>
-        {timelineGroups.length === 0 ? (
+        
+      <Card className="space-y-3 p-4">
+        <h2 className="text-[15px] font-medium">Заметка на шкале</h2>
+        <Input value={noteTitle} onChange={(e) => setNoteTitle(e.target.value)} placeholder="Событие или решение…" />
+        <Textarea value={noteDetail} onChange={(e) => setNoteDetail(e.target.value)} rows={2} placeholder="Подробности (необязательно)" />
+        <Button
+          size="sm"
+          onClick={() => {
+            const title = noteTitle.trim()
+            if (!title) return
+            addTimelineNote({ at: new Date().toISOString(), title, detail: noteDetail.trim() || undefined })
+            setNoteTitle("")
+            setNoteDetail("")
+          }}
+        >
+          Добавить на шкалу
+        </Button>
+      </Card>
+{timelineGroups.length === 0 ? (
           <p className="text-sm text-muted">За выбранную неделю событий пока нет</p>
         ) : (
           <div className="space-y-4">

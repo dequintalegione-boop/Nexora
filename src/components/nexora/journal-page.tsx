@@ -250,11 +250,20 @@ export function JournalPage() {
         <h2 className="text-[15px] font-medium">Завтра</h2>
         <div>
           <label className="text-sm text-muted">Главный результат</label>
-          <Input value={tomorrowFocus} onChange={(e) => setTomorrowFocus(e.target.value)} placeholder="Что должно быть сделано завтра…" />
+          <Input
+            value={tomorrowFocus}
+            onChange={(e) => setTomorrowFocus(e.target.value)}
+            placeholder="Что должно быть сделано завтра…"
+          />
         </div>
         <div>
           <label className="text-sm text-muted">Подготовка</label>
-          <Textarea value={tomorrowNotes} onChange={(e) => setTomorrowNotes(e.target.value)} rows={2} placeholder="Что подготовить с вечера…" />
+          <Textarea
+            value={tomorrowNotes}
+            onChange={(e) => setTomorrowNotes(e.target.value)}
+            rows={2}
+            placeholder="Что подготовить с вечера…"
+          />
         </div>
       </Card>
 

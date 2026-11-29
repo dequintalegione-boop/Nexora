@@ -8,6 +8,7 @@ import { greeting, isoDate, parseISODate } from "@/lib/nexora/dates"
 import { useDayProgress } from "@/lib/nexora/day-progress"
 import { isDoneLog, isScheduled, isTodayTask, logKey, logMap, projectProgress } from "@/lib/nexora/logic"
 import { pickNextAction } from "@/lib/nexora/next-action"
+import { weightsFromSettings } from "./productivity-settings"
 import { cn } from "@/lib/cn"
 import { IconCheck, IconPlus, IconSparkle } from "./icons"
 import { Button, Card, Input, Meter, Ring } from "./ui"
@@ -54,7 +55,9 @@ export function Dashboard() {
   const entry = entries.find((e) => e.date === today)
   const habitsToday = habits.filter((h) => isScheduled(h, today))
   const habitsDone = habitsToday.filter((h) => isDoneLog(h, logs.get(logKey(h.id, today)))).length
+  const nextActionWeights = useNexora((s) => s.settings.nextActionWeights)
   const suggestion = pickNextAction(tasks, today, {
+    weights: weightsFromSettings(nextActionWeights),
     minutes: minutes ? Number(minutes) : undefined,
     energy: entry?.energy,
     skip: skipIds,

@@ -17,7 +17,7 @@ import { getDependencyState, getTaskChildren } from "@/lib/nexora/task-logic"
 import { parseQuickTaskInput } from "@/lib/nexora/quick-task"
 import { createTaskFilterGroup, matchesTaskFilterGroup, type TaskFilterGroup } from "@/lib/nexora/task-filters"
 import { TaskFilterBuilder } from "./task-filter-builder"
-import { getKanbanColumns, getKanbanDropPatch, getKanbanTaskColumnIds } from "@/lib/nexora/kanban"
+import { getKanbanColumns, getKanbanDropPatch, getKanbanTaskColumnIds, isKanbanWipExceeded } from "@/lib/nexora/kanban"
 import {
   buildTaskInputFromTemplate,
   createTaskTemplateFromTask,
@@ -530,10 +530,12 @@ export function TasksPage() {
         <div className="flex gap-3 overflow-x-auto pb-4">
           {kanbanColumns.map((column) => {
             const columnTasks = filtered.filter((task) => getKanbanTaskColumnIds(task, kanbanGroupBy).includes(column.id))
+            const wipLimit = settings.kanbanWipLimits?.[column.id]
+            const wipOver = isKanbanWipExceeded(columnTasks.length, wipLimit)
             return (
               <div
                 key={column.id}
-                className="w-72 shrink-0 rounded-xl border border-white/10 bg-white/[0.02] p-3"
+                className={"w-72 shrink-0 rounded-xl border p-3 " + (wipOver ? "border-amber-500/50 bg-amber-500/5" : "border-white/10 bg-white/[0.02]")}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => {
                   if (!draggedTask) return
@@ -558,7 +560,10 @@ export function TasksPage() {
               >
                 <div className="mb-2 flex items-center justify-between">
                   <strong className="text-sm">{column.label}</strong>
-                  <span className="text-xs text-muted">{columnTasks.length}</span>
+                  <span className={"text-xs " + (wipOver ? "font-medium text-amber-300" : "text-muted")}>
+                    {wipLimit ? `${columnTasks.length}/${wipLimit}` : columnTasks.length}
+                    {wipOver ? " ⚠" : ""}
+                  </span>
                 </div>
                 <div className="space-y-2">
                   {columnTasks.map((task) => (

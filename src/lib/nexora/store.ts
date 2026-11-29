@@ -135,6 +135,7 @@ type Store = Persisted & {
   skipHabit: (habitId: string, date: string, reason?: string) => void
   clearHabitLog: (habitId: string, date: string) => void
   upsertEntry: (date: string, patch: Partial<DailyEntry>) => void
+  clearAutomationRuns: () => void
   addGoal: (input: Partial<Goal> & { title: string }) => string
   updateGoal: (id: string, patch: Partial<Goal>) => void
   addLiterature: (input: Partial<ReadingItem> & { title: string }) => string

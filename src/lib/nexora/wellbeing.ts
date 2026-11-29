@@ -45,6 +45,10 @@ export function clampMetric(value: number, metric: WellbeingMetricDefinition): n
   return Math.min(metric.max, Math.max(metric.min, value))
 }
 
+/**
+ * Build a patch for upsertEntry from metric id → string/number inputs.
+ * Keeps legacy mood/energy fields in sync when legacyKey is set.
+ */
 export function buildMetricsPatch(
   metrics: WellbeingMetricDefinition[],
   values: Record<string, string>,

@@ -11,6 +11,7 @@ import {
   type SVGProps,
 } from "react"
 import { useNexora } from "@/lib/nexora/store"
+import { isPathEnabled } from "@/lib/nexora/modules"
 import { useUI } from "@/lib/nexora/ui-store"
 import { useDayProgress } from "@/lib/nexora/day-progress"
 import { isOpenTask } from "@/lib/nexora/logic"
@@ -78,6 +79,19 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
 ]
 
 const ALL_ITEMS = GROUPS.flatMap((g) => g.items)
+
+function useNavItems() {
+  const settings = useNexora((s) => s.settings)
+  return ALL_ITEMS.filter((item) => isPathEnabled(settings, item.to))
+}
+
+function useNavGroups() {
+  const settings = useNexora((s) => s.settings)
+  return GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((item) => isPathEnabled(settings, item.to)),
+  })).filter((g) => g.items.length > 0)
+}
 const MOBILE_MAIN: NavItem["to"][] = ["/", "/tasks", "/calendar", "/habits"]
 const STORAGE_KEY = "nexora-sidebar-collapsed"
 
@@ -160,7 +174,8 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
         },
       })
     }
-    for (const item of ALL_ITEMS) {
+    const settings = useNexora.getState().settings
+    for (const item of ALL_ITEMS.filter((it) => isPathEnabled(settings, it.to))) {
       list.push({
         id: item.to,
         label: item.label,
@@ -322,7 +337,9 @@ export function Shell({ children }: { children: ReactNode }) {
     setProfileOpen(false)
   }, [pathname])
 
-  const activeTo = ALL_ITEMS.find((i) => isActivePath(pathname, i.to))?.to
+  const navItems = useNavItems()
+  const navGroups = useNavGroups()
+  const activeTo = navItems.find((i) => isActivePath(pathname, i.to))?.to
 
   // Скользящий индикатор активного пункта
   const measure = useCallback(() => {
@@ -577,7 +594,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 />
               </>
             )}
-            {GROUPS.map((group) => (
+            {navGroups.map((group) => (
               <div key={group.label} className="mb-2">
                 <p
                   className={cn(
@@ -699,7 +716,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <div ref={moreRef} className="fixed inset-x-3 bottom-3 z-40 md:hidden">
         {moreOpen && (
           <div className="glass-panel animate-pop mb-2 grid grid-cols-3 gap-1 rounded-3xl p-2" role="menu">
-            {ALL_ITEMS.filter((i) => !MOBILE_MAIN.includes(i.to)).map((item) => {
+            {navItems.filter((i) => !MOBILE_MAIN.includes(i.to)).map((item) => {
               const Icon = item.icon
               const active = isActivePath(pathname, item.to)
               return (
@@ -720,7 +737,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         )}
         <nav className="glass-panel flex items-stretch justify-around rounded-[1.6rem] p-1.5" aria-label="Навигация">
-          {ALL_ITEMS.filter((i) => MOBILE_MAIN.includes(i.to)).map((item) => {
+          {navItems.filter((i) => MOBILE_MAIN.includes(i.to)).map((item) => {
             const Icon = item.icon
             const active = isActivePath(pathname, item.to)
             const badge = badgeFor(item.to)
