@@ -64,6 +64,52 @@ test.describe("calendar browser smoke tests", () => {
     await expect(page.locator(".nexora-calendar-toolbar-title")).toContainText("Календарь")
   })
 
+  test("filters calendar tasks by direction inherited from their projects", async ({ page }) => {
+    await page.evaluate(() => {
+      const storageKey = "nexora-v1"
+      const persisted = JSON.parse(localStorage.getItem(storageKey) ?? "{}")
+      const state = persisted.state ?? {}
+      const now = new Date().toISOString()
+      const date = new Date()
+      const today = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+      state.directions = [
+        { id: "e2e-direction-work", createdAt: now, updatedAt: now, title: "Работа E2E", color: "accent", order: 0 },
+        { id: "e2e-direction-health", createdAt: now, updatedAt: now, title: "Здоровье E2E", color: "ok", order: 1 },
+      ]
+      state.projects = [
+        { id: "e2e-project-work", createdAt: now, updatedAt: now, title: "Проект работы E2E", status: "active", priority: "high", directionId: "e2e-direction-work" },
+        { id: "e2e-project-health", createdAt: now, updatedAt: now, title: "Проект здоровья E2E", status: "active", priority: "medium", directionId: "e2e-direction-health" },
+      ]
+      state.tasks = [
+        { id: "e2e-task-work", createdAt: now, updatedAt: now, title: "E2E задача работы", status: "planned", priority: "medium", projectId: "e2e-project-work", scheduledDate: today, allDay: true },
+        { id: "e2e-task-health", createdAt: now, updatedAt: now, title: "E2E задача здоровья", status: "planned", priority: "medium", projectId: "e2e-project-health", scheduledDate: today, allDay: true },
+      ]
+      state.settings = {
+        ...state.settings,
+        initialized: true,
+        calendarShowScheduled: true,
+      }
+      localStorage.setItem(storageKey, JSON.stringify({ ...persisted, state }))
+    })
+    await page.reload()
+    await expect(page.locator(".nexora-calendar-page")).toBeVisible()
+    await page.getByRole("button", { name: "Месяц", exact: true }).click()
+    const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Фильтр", exact: true })
+    await trigger.click()
+
+    const panel = page.getByRole("dialog", { name: "Фильтр" })
+    await expect(panel).toBeVisible()
+    const direction = panel.getByLabel("Направление")
+    await direction.selectOption({ label: "Работа E2E" })
+
+    const monthTasks = page.locator(".nexora-calendar-month-grid [data-calendar-task-id]")
+    await expect(monthTasks.filter({ hasText: "E2E задача работы" })).toBeVisible()
+    await expect(monthTasks.filter({ hasText: "E2E задача здоровья" })).toHaveCount(0)
+
+    await panel.getByRole("button", { name: "Сбросить фильтры" }).click()
+    await expect(monthTasks.filter({ hasText: "E2E задача здоровья" })).toBeVisible()
+  })
+
   test("opens the filter panel and closes it with Escape, restoring focus", async ({ page }) => {
     const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Фильтр", exact: true })
     await trigger.click()

@@ -13,6 +13,7 @@ import {
   normalizeCalendarEventColorMode,
   formatRange,
   isTaskOnDay,
+  calendarTaskMatchesDirection,
   localTimeLabel,
   monthName,
   taskMinutes,
@@ -92,6 +93,22 @@ test("calendar task visibility respects scheduled dates, deadlines and archive s
   assert.equal(isTaskOnDay({ ...task, scheduledDate: "2026-11-27", archived: true }, "2026-11-27"), false)
   assert.equal(isTaskOnDay({ ...task, scheduledDate: "2026-11-27", deletedAt: "2026-11-28T00:00:00" }, "2026-11-27"), false)
   assert.equal(isTaskOnDay(task, "2026-11-27"), false)
+})
+
+test("calendar direction filter prefers explicit task direction and inherits project direction", () => {
+  const projects = [
+    { id: "work-project", directionId: "work" },
+    { id: "health-project", directionId: "health" },
+    { id: "shared-project", directionId: "work" },
+  ]
+
+  assert.equal(calendarTaskMatchesDirection(task, "", projects), true)
+  assert.equal(calendarTaskMatchesDirection({ ...task, directionId: "health" }, "health", projects), true)
+  assert.equal(calendarTaskMatchesDirection({ ...task, directionId: "health", projectId: "work-project" }, "work", projects), false)
+  assert.equal(calendarTaskMatchesDirection({ ...task, projectId: "work-project" }, "work", projects), true)
+  assert.equal(calendarTaskMatchesDirection({ ...task, projectIds: ["health-project", "shared-project"] }, "work", projects), true)
+  assert.equal(calendarTaskMatchesDirection({ ...task, projectId: "health-project" }, "work", projects), false)
+  assert.equal(calendarTaskMatchesDirection(task, "work", projects), false)
 })
 
 test("generated recurrence tasks can only be dragged when their occurrence is addressable", () => {
