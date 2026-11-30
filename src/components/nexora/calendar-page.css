@@ -2587,3 +2587,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Mobile week/day timelines settle on a day column after a horizontal swipe. */
+@media (max-width: 640px) {
+  .nexora-calendar-page .nexora-calendar-scroll-timeline {
+    scroll-snap-type: x proximity;
+    scroll-padding-inline-start: 3.5rem;
+  }
+
+  .nexora-calendar-page .nexora-calendar-scroll-timeline .nexora-calendar-day-link,
+  .nexora-calendar-page .nexora-calendar-scroll-timeline .nexora-calendar-all-day,
+  .nexora-calendar-page .nexora-calendar-scroll-timeline .nexora-calendar-grid-column {
+    scroll-snap-align: start;
+  }
+}
