@@ -66,13 +66,14 @@ test("analytics report CSV protects formula-like text in names and details", () 
       title: " =HYPERLINK(\"https://example.com\")",
       status: "planned",
       priority: "none",
-      details: "\t+SUM(1,1)",
+      details: "Обычные детали",
     }],
     journalEntries: [{
       date: "2026-11-04",
       title: "@cmd",
-      details: "-2+3",
+      details: "\t+SUM(1,1)",
     }],
+    goals: [{ title: "-2+3", status: "active", progress: 10, horizon: "long_term" }],
   })
 
   assert.ok(csv.includes("\"' =HYPERLINK(\"\"https://example.com\"\")\""))
@@ -94,4 +95,4 @@ test("analytics report CSV remains valid when optional record collections are em
 
   assert.match(csv, /"Период"/)
   assert.equal((csv.match(/"Сводка"/g) ?? []).length, 5)
-});
+})
