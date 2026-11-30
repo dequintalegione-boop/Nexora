@@ -116,6 +116,7 @@ export function CalendarPage() {
   const [selectedDuration, setSelectedDuration] = useState(60)
   const [lastTimedSelection, setLastTimedSelection] = useState<{ start: number; duration: number } | null>(null)
   const [showComposer, setShowComposer] = useState(false)
+  const [calendarAddMode, setCalendarAddMode] = useState(false)
   const [quickDay, setQuickDay] = useState(today)
   const [quickAnchor, setQuickAnchor] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
   const [panel, setPanel] = useState<"filter" | "properties" | null>(null)
@@ -1494,7 +1495,23 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
       <span className="sr-only" aria-live="polite" aria-atomic="true">{calendarKeyboardAnnouncement}</span>
       <div className="nexora-calendar-toolbar">
         <h1 className="nexora-calendar-page-title nexora-calendar-toolbar-title">Календарь</h1>
+        <button type="button" className={cn("nexora-calendar-tool", calendarAddMode && "is-active")} aria-pressed={calendarAddMode} onClick={() => setCalendarAddMode((value) => !value)}>
+          {calendarAddMode ? "Завершить добавление" : "Добавить задачи"}
+        </button>
       </div>
+      {calendarAddMode ? (
+        <aside className="nexora-calendar-add-panel" aria-label="Невыполненные задачи для календаря">
+          <div className="nexora-calendar-add-panel-title">Невыполненные задачи <span>{tasks.filter((task) => !task.archived && !task.deletedAt && !isDoneStatus(task.status, settings)).length}</span></div>
+          <p className="nexora-calendar-add-hint">Перетащите задачу на нужный день или время</p>
+          <div className="nexora-calendar-add-list">
+            {tasks.filter((task) => !task.archived && !task.deletedAt && !isDoneStatus(task.status, settings)).map((task) => (
+              <div key={task.id} className="nexora-calendar-add-task" draggable onDragStart={(event) => { draggedTaskRef.current = task as CalendarTask; event.dataTransfer.setData("text/task-id", task.id); event.dataTransfer.effectAllowed = "move" }}>
+                <GripVertical size={13} /><span>{task.title}</span>
+              </div>
+            ))}
+          </div>
+        </aside>
+      ) : null}
 
       <div className="nexora-calendar-period-bar">
         <div className="nexora-calendar-toolbar-actions">
@@ -2400,10 +2417,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
           <div className="nexora-quick-backdrop" onPointerDown={() => closeComposer()} />
           <form
             className="nexora-quick"
-            style={{
-              left: Math.max(8, Math.min(quickAnchor.x, (typeof window === "undefined" ? 1200 : window.innerWidth) - 324)),
-              top: Math.max(8, Math.min(quickAnchor.y, (typeof window === "undefined" ? 800 : window.innerHeight) - 250)),
-            }}
+            style={{ left: "50%", top: "50%", transform: "translate(-50%, -50%)" }}
             onSubmit={handleCreateTask}
             onKeyDown={(event) => {
               if (event.key === "Escape") {
