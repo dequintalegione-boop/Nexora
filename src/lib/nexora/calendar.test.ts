@@ -306,6 +306,8 @@ test("calendar resize keyboard shortcuts change only the requested edge", () => 
     end: 10 * 60 + 30,
   })
   assert.equal(getCalendarKeyboardResizeRange(9 * 60, 10 * 60 + 30, "ArrowUp", false, false), null)
+  assert.equal(getCalendarKeyboardResizeRange(9 * 60, 10 * 60 + 30, "ArrowUp", true, false, 15, true, false), null)
+  assert.equal(getCalendarKeyboardResizeRange(9 * 60, 10 * 60 + 30, "ArrowUp", true, false, 15, false, true), null)
   assert.equal(getCalendarKeyboardResizeRange(9 * 60, 10 * 60 + 30, "ArrowLeft", true, false), null)
   assert.deepEqual(getCalendarKeyboardResizeRange(23 * 60 + 45, 24 * 60, "ArrowDown", true, false), {
     start: 23 * 60 + 45,
