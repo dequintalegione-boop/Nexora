@@ -788,7 +788,7 @@ test.describe("calendar browser smoke tests", () => {
     expectedDay.setDate(expectedDay.getDate() + 1)
     const targetDay = expectedDay.toISOString().slice(0, 10)
     expect(persistedTask).toMatchObject({ scheduledDate: targetDay, allDay: true })
-    await expect(page.locator(".nexora-calendar-toolbar-title")).toContainText("Декабрь")
+    await expect(page.locator(".nexora-calendar-period-title")).toContainText(/декабрь/i)
     const movedEvent = page.locator(`[data-calendar-drop-day="${targetDay}"] [data-calendar-task-id]`).filter({ hasText: title })
     await expect(movedEvent).toBeVisible()
     await expect(movedEvent).toBeFocused()
