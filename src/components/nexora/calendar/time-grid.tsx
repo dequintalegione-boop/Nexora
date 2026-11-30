@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Plus } from "lucide-react"
 import type { DragEvent, MouseEvent, PointerEvent, ReactNode } from "react"
 import {
@@ -92,7 +92,7 @@ type CalendarTimeGridProps = {
   onOpenContextMenu: (event: MouseEvent<HTMLButtonElement>, task: CalendarTask) => void
   onTaskClick: (event: MouseEvent<HTMLButtonElement>, task: CalendarTask) => void
   onTaskKeyboardResize: (task: CalendarTask, day: string, start: number, end: number) => void
-  onTaskKeyboardMove: (task: CalendarTask, day: string, start: number) => void
+  onTaskKeyboardMove: (task: CalendarTask, day: string, start: number) => string | undefined
   renderTouchDragHandle: (task: CalendarTask) => ReactNode
   onResizeStart: (event: PointerEvent<HTMLSpanElement>, task: CalendarTask, day: string, range: TaskMinutes, edge: "start" | "end") => void
   onResizeMove: (event: PointerEvent<HTMLSpanElement>, taskId: string) => void
@@ -145,6 +145,16 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
   const slotStart = slotStartHour * 60
   const slotEnd = slotEndHour * 60
   const [focusedSlot, setFocusedSlot] = useState<{ day: string; minutes: number } | null>(null)
+  const pendingTaskFocusId = useRef<string | null>(null)
+
+  useEffect(() => {
+    const taskId = pendingTaskFocusId.current
+    if (!taskId) return
+    pendingTaskFocusId.current = null
+    const movedTask = Array.from(document.querySelectorAll<HTMLElement>("[data-calendar-task-id]"))
+      .find((element) => element.dataset.calendarTaskId === taskId)
+    movedTask?.focus()
+  }, [tasks])
   const isFocusedSlotValid = focusedSlot !== null &&
     days.includes(focusedSlot.day) &&
     focusedSlot.minutes >= slotStart &&
@@ -368,6 +378,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                     <button
                       key={task.id}
                       type="button"
+                      data-calendar-task-id={task.id}
                       draggable={canDragCalendarTask(task)}
                       onPointerDownCapture={onTaskPointerDownCapture}
                       onDragStart={(event) => onTaskDragStart(event, task, rawStart, rawEnd)}
@@ -399,7 +410,9 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                           if (target) {
                             event.preventDefault()
                             event.stopPropagation()
-                            if (target.day !== day || target.minutes !== rawStart) onTaskKeyboardMove(task, target.day, target.minutes)
+                            if (target.day !== day || target.minutes !== rawStart) {
+                              pendingTaskFocusId.current = onTaskKeyboardMove(task, target.day, target.minutes) ?? null
+                            }
                             return
                           }
                         }
