@@ -50,4 +50,17 @@ test.describe("Analytics period ranges", () => {
 
     await expect(page.getByRole("heading", { name: "Обзор периода" })).toBeVisible()
   })
+
+  test("downloads a CSV report for the selected custom period", async ({ page }) => {
+    await page.getByLabel("Период аналитики").selectOption("custom")
+    await page.getByLabel("Начало периода").fill("2026-11-02")
+    await page.getByLabel("Конец периода").fill("2026-11-08")
+
+    const downloadPromise = page.waitForEvent("download")
+    await page.getByRole("button", { name: "Экспорт CSV" }).click()
+    const download = await downloadPromise
+
+    expect(download.suggestedFilename()).toBe("nexora-analytics-2026-11-02-2026-11-08.csv")
+    expect(await download.path()).toBeTruthy()
+  })
 })
