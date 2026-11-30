@@ -2692,3 +2692,36 @@
     min-width: 2.75rem;
   }
 }
+
+
+/* TaskNotes-inspired event treatment: neutral cards with a narrow color rail. */
+.nexora-calendar-page .nexora-calendar-event,
+.nexora-calendar-page .nexora-calendar-event-chip {
+  border: 1px solid var(--color-border-strong);
+  border-left-width: 3px;
+  border-left-style: solid;
+  background: color-mix(in srgb, var(--color-surface-solid) 92%, transparent);
+  color: var(--color-text);
+  box-shadow: none;
+}
+
+.nexora-calendar-page .nexora-calendar-event:hover,
+.nexora-calendar-page .nexora-calendar-event-chip:hover {
+  background: var(--color-surface-hover);
+  box-shadow: none;
+  filter: none;
+}
+
+.nexora-calendar-page .nexora-calendar-event-completed {
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+/* Today is indicated by its date/header accent, not by tinting an entire column. */
+.nexora-calendar-page .nexora-calendar-today-column,
+.nexora-calendar-page .nexora-calendar-all-day.nexora-calendar-today-column,
+.nexora-calendar-page .nexora-calendar-day-header .nexora-calendar-today-header {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
