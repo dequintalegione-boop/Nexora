@@ -78,6 +78,7 @@ export function CalendarPage() {
   const pendingCalendarChipFocusRef = useRef<string | null>(null)
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null)
   const quickCreateTriggerRef = useRef<HTMLElement | null>(null)
+  const panelTriggerRef = useRef<HTMLButtonElement | null>(null)
   const today = isoDate(now)
   const initial = parseISODate(today)
   const [view, setView] = useState<CalendarViewMode>(() => normalizeCalendarView(settings.calendarView))
@@ -1416,7 +1417,20 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
   // Keyboard: ← / → change period, T = today, N = new task. Ignored while typing or with modifiers.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.defaultPrevented) return
+
+      if (event.key === "Escape" && panel) {
+        event.preventDefault()
+        const trigger = panelTriggerRef.current
+        panelTriggerRef.current = null
+        setPanel(null)
+        window.requestAnimationFrame(() => {
+          if (trigger?.isConnected && !trigger.disabled) trigger.focus()
+        })
+        return
+      }
+
+      if (event.ctrlKey || event.metaKey || event.altKey) return
       const target = event.target as HTMLElement | null
       if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return
       if (showComposer || ctxMenu || panel) return
@@ -1461,14 +1475,24 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
               type="button"
               className="nexora-calendar-tool"
               aria-expanded={panel === "filter"}
-              onClick={() => setPanel(panel === "filter" ? null : "filter")}
+              aria-haspopup="dialog"
+              aria-controls={panel === "filter" ? "nexora-calendar-filter-panel" : undefined}
+              onClick={(event) => {
+                if (panel === "filter") {
+                  setPanel(null)
+                  panelTriggerRef.current = null
+                  return
+                }
+                panelTriggerRef.current = event.currentTarget
+                setPanel("filter")
+              }}
             >
               <Filter size={14} />
               Фильтр
               {filterProjectId || filterStatus || filterTag || filterPriority ? <span className="nexora-calendar-tool-dot" /> : null}
             </button>
             {panel === "filter" ? (
-              <div className="nexora-calendar-menu" role="dialog" aria-label="Фильтр">
+              <div id="nexora-calendar-filter-panel" className="nexora-calendar-menu" role="dialog" aria-label="Фильтр">
                 <label className="nexora-calendar-menu-row">
                   <span>Проект</span>
                   <select className="nexora-calendar-control" value={filterProjectId} onChange={(event) => setFilterProjectId(event.target.value)}>
@@ -1526,13 +1550,23 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
               type="button"
               className="nexora-calendar-tool"
               aria-expanded={panel === "properties"}
-              onClick={() => setPanel(panel === "properties" ? null : "properties")}
+              aria-haspopup="dialog"
+              aria-controls={panel === "properties" ? "nexora-calendar-properties-panel" : undefined}
+              onClick={(event) => {
+                if (panel === "properties") {
+                  setPanel(null)
+                  panelTriggerRef.current = null
+                  return
+                }
+                panelTriggerRef.current = event.currentTarget
+                setPanel("properties")
+              }}
             >
               <SlidersHorizontal size={14} />
               Свойства
             </button>
             {panel === "properties" ? (
-              <div className="nexora-calendar-menu nexora-calendar-menu-wide" role="dialog" aria-label="Свойства календаря">
+              <div id="nexora-calendar-properties-panel" className="nexora-calendar-menu nexora-calendar-menu-wide" role="dialog" aria-label="Свойства календаря">
                 <label className="nexora-calendar-menu-check">
                   <input type="checkbox" checked={showScheduled} onChange={(event) => setShowScheduled(event.target.checked)} />
                   Запланировано
