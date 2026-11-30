@@ -3,6 +3,8 @@
  * Recurrence is exported as an RFC 5545 RRULE master with EXDATEs and
  * RECURRENCE-ID overrides for materialized occurrences.
  */
+import { dateTimeLocalDateKey, shiftDateTimeByCalendarDays } from "./dates.ts"
+import { buildIcsVTimezone, formatIcsDateTimeInZone, normalizeIanaTimeZone } from "./ics-timezone.ts"
 import { formatICalendarRecurrence } from "./recurrence.ts"
 import type { RecurrenceRule, Task } from "./types"
 
@@ -75,7 +77,10 @@ type VEventOptions = {
 }
 
 function taskEventDay(task: Task): string | undefined {
-  if (task.startAt) return task.startAt.slice(0, 10)
+  if (task.allDay) {
+    return task.scheduledDate || task.dueDate || dateTimeLocalDateKey(task.startAt, task.timezone)
+  }
+  if (task.startAt) return dateTimeLocalDateKey(task.startAt, task.timezone)
   return task.scheduledDate || task.dueDate
 }
 
@@ -93,13 +98,35 @@ function recurrenceAnchorTask(task: Task): Task {
   }
 }
 
-function occurrenceUtcDateTime(day: string, anchorStartAt: string): string {
+function dateOrdinal(day: string): number {
+  const [year, month, date] = day.split("-").map(Number)
+  return Math.floor(Date.UTC(year, month - 1, date) / 86_400_000)
+}
+
+function occurrenceInstant(day: string, anchorStartAt: string, timeZone?: string): Date {
+  const normalizedTimeZone = normalizeIanaTimeZone(timeZone)
+  if (normalizedTimeZone) {
+    const anchorDay = dateTimeLocalDateKey(anchorStartAt, normalizedTimeZone)
+    if (!anchorDay) throw new Error("Не удалось определить дату начала повторяющейся задачи.")
+    const offsetDays = dateOrdinal(day) - dateOrdinal(anchorDay)
+    const shifted = shiftDateTimeByCalendarDays(anchorStartAt, offsetDays, normalizedTimeZone)
+    const date = shifted ? new Date(shifted) : new Date(Number.NaN)
+    if (Number.isNaN(date.getTime())) {
+      throw new Error("Не удалось преобразовать дату экземпляра повторяющейся задачи: " + day)
+    }
+    return date
+  }
+
   const timePart = anchorStartAt.slice(10)
   const date = new Date(day + (timePart || "T00:00:00"))
   if (Number.isNaN(date.getTime())) {
     throw new Error("Не удалось преобразовать дату экземпляра повторяющейся задачи: " + day)
   }
-  return toIcsUtc(date)
+  return date
+}
+
+function occurrenceUtcDateTime(day: string, anchorStartAt: string, timeZone?: string): string {
+  return toIcsUtc(occurrenceInstant(day, anchorStartAt, timeZone))
 }
 
 function recurrenceLines(
@@ -109,6 +136,7 @@ function recurrenceLines(
   anchorStartAt?: string,
 ): string[] {
   const timed = Boolean(anchorStartAt && !task.allDay)
+  const timeZone = timed ? normalizeIanaTimeZone(task.timezone) : undefined
   const excludedDates = [...new Set([
     ...(rule.excludeDates ?? []),
     ...(task.skippedOccurrences ?? []),
@@ -127,16 +155,20 @@ function recurrenceLines(
       if (line.startsWith("RRULE:")) {
         return line.replace(/UNTIL=(\d{8})/, (_match, compactDate: string) => {
           const day = compactDate.slice(0, 4) + "-" + compactDate.slice(4, 6) + "-" + compactDate.slice(6, 8)
-          return "UNTIL=" + occurrenceUtcDateTime(day, anchorStartAt)
+          return "UNTIL=" + occurrenceUtcDateTime(day, anchorStartAt, timeZone)
         })
       }
 
       if (line.startsWith("EXDATE;VALUE=DATE:")) {
         const dates = line.slice("EXDATE;VALUE=DATE:".length).split(",")
-        return "EXDATE:" + dates.map((compactDate) => {
+        const values = dates.map((compactDate) => {
           const day = compactDate.slice(0, 4) + "-" + compactDate.slice(4, 6) + "-" + compactDate.slice(6, 8)
-          return occurrenceUtcDateTime(day, anchorStartAt)
-        }).join(",")
+          const instant = occurrenceInstant(day, anchorStartAt, timeZone)
+          return timeZone
+            ? formatIcsDateTimeInZone(instant, timeZone)
+            : toIcsUtc(instant)
+        })
+        return (timeZone ? "EXDATE;TZID=" + timeZone + ":" : "EXDATE:") + values.join(",")
       }
       return line
     })
@@ -158,15 +190,30 @@ function createVEvent(
   if (task.startAt && !task.allDay) {
     const start = new Date(task.startAt)
     if (Number.isNaN(start.getTime())) return null
-    lines.push("DTSTART:" + toIcsUtc(start))
+    const timeZone = normalizeIanaTimeZone(task.timezone)
+    lines.push(
+      timeZone
+        ? "DTSTART;TZID=" + timeZone + ":" + formatIcsDateTimeInZone(start, timeZone)
+        : "DTSTART:" + toIcsUtc(start),
+    )
     if (task.endAt) {
       const end = new Date(task.endAt)
-      if (!Number.isNaN(end.getTime())) lines.push("DTEND:" + toIcsUtc(end))
+      if (!Number.isNaN(end.getTime())) {
+        lines.push(
+          timeZone
+            ? "DTEND;TZID=" + timeZone + ":" + formatIcsDateTimeInZone(end, timeZone)
+            : "DTEND:" + toIcsUtc(end),
+        )
+      }
     } else {
       const end = new Date(start.getTime() + 60 * 60 * 1000)
-      lines.push("DTEND:" + toIcsUtc(end))
+      lines.push(
+        timeZone
+          ? "DTEND;TZID=" + timeZone + ":" + formatIcsDateTimeInZone(end, timeZone)
+          : "DTEND:" + toIcsUtc(end),
+      )
     }
-  } else {
+ else {
     const startDate = toIcsDate(day)
     lines.push("DTSTART;VALUE=DATE:" + startDate)
     const [y, m, d] = day.split("-").map(Number)
@@ -197,7 +244,11 @@ function addPropertiesBeforeSummary(event: string, properties: string[]): string
 function recurrenceIdProperty(root: Task, occurrenceDate: string): string {
   const anchor = recurrenceAnchorTask(root)
   if (anchor.startAt && !anchor.allDay) {
-    return "RECURRENCE-ID:" + occurrenceUtcDateTime(occurrenceDate, anchor.startAt)
+    const timeZone = normalizeIanaTimeZone(root.timezone)
+    const instant = occurrenceInstant(occurrenceDate, anchor.startAt, timeZone)
+    return timeZone
+      ? "RECURRENCE-ID;TZID=" + timeZone + ":" + formatIcsDateTimeInZone(instant, timeZone)
+      : "RECURRENCE-ID:" + toIcsUtc(instant)
   }
   return "RECURRENCE-ID;VALUE=DATE:" + toIcsDate(occurrenceDate)
 }
@@ -255,6 +306,18 @@ export function serializeTasksIcs(tasks: Task[], options: IcsExportOptions = {})
     if (event) events.push(event)
   }
 
+  const timeZones = new Set<string>()
+  for (const task of tasks) {
+    if (task.deletedAt || task.archived || task.allDay) continue
+    const timeZone = normalizeIanaTimeZone(task.timezone)
+    if (!timeZone) continue
+    if (task.startAt || task.recurrenceStartStartAt) timeZones.add(timeZone)
+  }
+  const timeZoneComponents = [...timeZones]
+    .sort()
+    .map((timeZone) => buildIcsVTimezone(timeZone))
+    .filter((component): component is string => Boolean(component))
+
   const body = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -262,6 +325,7 @@ export function serializeTasksIcs(tasks: Task[], options: IcsExportOptions = {})
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "X-WR-CALNAME:" + escapeIcsText(name),
+    ...timeZoneComponents,
     ...events,
     "END:VCALENDAR",
   ]
