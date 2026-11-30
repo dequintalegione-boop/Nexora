@@ -53,7 +53,7 @@ import {
   taskMinutes,
 } from "@/lib/nexora/calendar-display"
 import type { CalendarTask, TaskMinutes } from "@/lib/nexora/calendar-display"
-import { normalizeCalendarDayCount, normalizeCalendarTimeRange, normalizeCalendarView, normalizeCalendarVisibilityPreferences, normalizeCalendarFilterPreferences } from "@/lib/nexora/calendar-preferences"
+import { normalizeCalendarDayCount, normalizeCalendarView, normalizeCalendarVisibilityPreferences, normalizeCalendarFilterPreferences } from "@/lib/nexora/calendar-preferences"
 import { expandTaskOccurrences } from "@/lib/nexora/recurrence"
 import { getTaskStatusDefinitions, getTaskPriorityDefinitions, isDoneStatus, getTaskPriorityLabels } from "@/lib/nexora/copy"
 import { useNexora } from "@/lib/nexora/store"
@@ -70,10 +70,9 @@ export function CalendarPage() {
   const snapMinutes = settings.calendarSnapMinutes ?? 15
   const pixelsPerHour = settings.calendarPixelsPerHour ?? 88
   const fitToWindow = settings.calendarFitToWindow ?? false
-  const { startHour: slotStartHour, endHour: slotEndHour } = normalizeCalendarTimeRange(
-    settings.calendarStartHour,
-    settings.calendarEndHour,
-  )
+  // The day view always spans the complete local day.
+  const slotStartHour = 0
+  const slotEndHour = 24
   const [now, setNow] = useState(() => new Date())
   const calendarScrollRef = useRef<HTMLDivElement | null>(null)
   const monthGridRef = useRef<HTMLDivElement | null>(null)
@@ -143,7 +142,7 @@ export function CalendarPage() {
   const suppressTouchClickRef = useRef(false)
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 60_000)
+    const timer = window.setInterval(() => setNow(new Date()), 1_000)
     return () => window.clearInterval(timer)
   }, [])
 
@@ -1298,7 +1297,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
       slotEndHour={slotEndHour}
       snapMinutes={snapMinutes}
       gridSlotHeight={gridSlotHeight}
-      nowMinutes={now.getHours() * 60 + now.getMinutes()}
+      nowMinutes={now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60}
       today={today}
       settings={settings}
       tasks={tasks}
@@ -1493,14 +1492,9 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
   return (
     <div className="nexora-calendar-page mx-auto w-full max-w-none space-y-3 pb-6">
       <span className="sr-only" aria-live="polite" aria-atomic="true">{calendarKeyboardAnnouncement}</span>
-      <div className="nexora-calendar-toolbar">
-        <div className="nexora-calendar-toolbar-title">
-          <CheckCheck size={15} />
-          <span>Календарь</span>
-          <span className="nexora-calendar-count">{filteredCalendarTasks.length} результатов</span>
-        </div>
+      <h1 className="nexora-calendar-page-title">Календарь</h1>
 
-        <div className="nexora-calendar-toolbar-actions">
+      <div className="nexora-calendar-period-bar">\n        <div className="nexora-calendar-toolbar-actions">
           <div className="nexora-calendar-menu-wrap">
             <button
               type="button"
@@ -1688,30 +1682,10 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                   <input type="checkbox" checked={fitToWindow} onChange={(event) => updateSettings({ calendarFitToWindow: event.target.checked })} />
                   Вписать диапазон в окно
                 </label>
-                <label className="nexora-calendar-menu-row">
-                  <span>Время с</span>
-                  <select
-                    className="nexora-calendar-control"
-                    value={slotStartHour}
-                    onChange={(event) => updateSettings({ calendarStartHour: Math.min(Number(event.target.value), slotEndHour - 1) })}
-                  >
-                    {Array.from({ length: 24 }, (_, hour) => hour).filter((hour) => hour < slotEndHour).map((hour) => (
-                      <option key={hour} value={hour}>{localTimeLabel(hour * 60)}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="nexora-calendar-menu-row">
-                  <span>Время до</span>
-                  <select
-                    className="nexora-calendar-control"
-                    value={slotEndHour}
-                    onChange={(event) => updateSettings({ calendarEndHour: Math.max(Number(event.target.value), slotStartHour + 1) })}
-                  >
-                    {Array.from({ length: 24 }, (_, hour) => hour + 1).filter((hour) => hour > slotStartHour).map((hour) => (
-                      <option key={hour} value={hour}>{localTimeLabel(hour * 60)}</option>
-                    ))}
-                  </select>
-                </label>
+                <div className="nexora-calendar-menu-row">
+                  <span>Диапазон дня</span>
+                  <strong className="tabular-nums">00:00 — 24:00</strong>
+                </div>
                 <label className="nexora-calendar-menu-row">
                   <span>Дней в режиме «{dayCount}Д»</span>
                   <select className="nexora-calendar-control" value={dayCount} onChange={(event) => changeDayCount(Number(event.target.value))}>
@@ -1746,10 +1720,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
             <Plus size={14} />
             Новый
           </button>
-        </div>
-      </div>
-
-      <div className="nexora-calendar-period-bar">
+        </div
         <div className="nexora-calendar-navigation">
           <button type="button" className="nexora-calendar-icon-button" aria-label="Предыдущий период" onClick={() => shift(-1)}>
             <ChevronLeft size={17} />
