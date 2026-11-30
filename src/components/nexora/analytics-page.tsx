@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { format } from "date-fns"
 import { ru } from "date-fns/locale"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, Download } from "lucide-react"
 import { addDays, dateTimeLocalDateKey, isoDate, parseISODate, startOfWeek } from "@/lib/nexora/dates"
 import {
   isDoneLog,
@@ -20,6 +20,7 @@ import { buildTimeline, groupTimelineByDay, timelineKindLabel } from "@/lib/nexo
 import { Card, PageHeader, Meter, Button, Input, Select, Textarea } from "./ui"
 import { TimeDistributionCard } from "./time-distribution-card"
 import { getAnalyticsPeriodRange, shiftAnalyticsPeriod, type AnalyticsPeriod } from "@/lib/nexora/analytics-period"
+import { serializeAnalyticsReportCsv } from "@/lib/nexora/analytics-report"
 
 export function AnalyticsPage() {
   const today = isoDate()
@@ -224,6 +225,81 @@ export function AnalyticsPage() {
     }
   }
 
+  const exportReport = () => {
+    const csv = serializeAnalyticsReportCsv({
+      periodLabel: label,
+      startDate: weekAnchor,
+      endDate: weekEnd,
+      taskCount: periodTasks.length,
+      doneTaskCount: doneTasks.length,
+      taskRate,
+      previousTaskRate: prevRate,
+      activeHabitCount: activeHabits.length,
+      averageHabitRate: avgHabitRate,
+      averageMood: avgMood,
+      averageEnergy: avgEnergy,
+      journalEntryCount: periodEntries.length,
+      focusSessionCount: periodSessions.length,
+      totalFocusMinutes: totalMinutes,
+      tasks: periodTasks.map((task) => ({
+        date: task.dueDate || task.scheduledDate || dateTimeLocalDateKey(task.updatedAt) || "",
+        title: task.title,
+        status: task.status,
+        priority: task.priority,
+        details: [task.projectId ? "ID проекта: " + task.projectId : "", task.tags?.length ? "Метки: " + task.tags.join(", ") : ""]
+          .filter(Boolean)
+          .join(" · "),
+      })),
+      habits: habitStats.map(({ habit, done, scheduled, rate, streak: currentStreak }) => ({
+        title: habit.title,
+        completed: done,
+        scheduled,
+        rate,
+        streak: currentStreak,
+      })),
+      journalEntries: periodEntries.map((entry) => ({
+        date: entry.date,
+        title: "Запись в дневнике",
+        mood: entry.mood,
+        energy: entry.energy,
+        details: [
+          entry.notes,
+          entry.wins ? "Победы: " + entry.wins : "",
+          entry.lessons ? "Выводы: " + entry.lessons : "",
+          entry.freeThoughts,
+          entry.reflection?.wentWell,
+          entry.reflection?.improve,
+          entry.reflection?.gratitude,
+        ].filter(Boolean).join(" · "),
+      })),
+      focusSessions: periodSessions.map((session) => ({
+        date: dateTimeLocalDateKey(session.startedAt) || session.startedAt,
+        title: session.title?.trim() || "Фокус-сессия",
+        kind: session.kind,
+        durationMinutes: session.durationMinutes,
+        details: session.taskId ? "ID задачи: " + session.taskId : "",
+      })),
+      projects: projectStats.map(({ project, progress }) => ({
+        title: project.title,
+        status: project.status,
+        progress,
+      })),
+      goals: activeGoals.map((goal) => ({
+        title: goal.title,
+        status: goal.status,
+        progress: goal.progress,
+        horizon: goal.horizon,
+      })),
+    })
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = "nexora-analytics-" + weekAnchor + "-" + weekEnd + ".csv"
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
@@ -264,6 +340,10 @@ export function AnalyticsPage() {
           </button>
           <button type="button" className="btn btn-ghost text-sm" onClick={resetPeriod}>
             Текущий
+          </button>
+          <button type="button" className="btn btn-ghost text-sm" onClick={exportReport}>
+            <Download size={15} aria-hidden="true" />
+            Экспорт CSV
           </button>
         </div>
       </PageHeader>
