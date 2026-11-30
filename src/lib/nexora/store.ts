@@ -1297,6 +1297,7 @@ export const useNexora = create<Store>()(
           startedAt: now,
           sessionStartedAt: now,
           taskId: current.taskId,
+          projectId: current.projectId,
           label: nextLabel,
           accumulatedMs: 0,
           pomodoro: {
