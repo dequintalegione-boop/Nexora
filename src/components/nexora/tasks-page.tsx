@@ -58,6 +58,7 @@ export function TasksPage() {
   const removeTaskTemplate = useUI((s) => s.removeTaskTemplate)
 
   const [view, setView] = useState<"active" | "archive" | "trash">("active")
+  const [newTaskTitle, setNewTaskTitle] = useState("")
   const [layout, setLayout] = useState<"list" | "table" | "kanban">("list")
   const [quickFilter, setQuickFilter] = useState<"all" | "today" | "inbox" | "overdue" | "week" | "unblocked">("all")
   const [draggedTask, setDraggedTask] = useState<TaskViewItem | null>(null)
@@ -124,6 +125,15 @@ export function TasksPage() {
         return (prio[a.priority] ?? 5) - (prio[b.priority] ?? 5)
       })
   }, [tasks, taskViewItems, filter, priorityFilter, projectFilter, search, view, quickFilter, today, weekLimit, sortBy, advancedFilter, settings.showAdvancedTaskTools])
+
+  const createTaskFromView = () => {
+    const title = newTaskTitle.trim()
+    if (!title) return
+    const id = addTask({ title, status: "inbox", priority: "none" })
+    setNewTaskTitle("")
+    setTaskOccurrence(null)
+    setTaskId(id)
+  }
 
   const isRecurrenceInstance = (task: TaskViewItem) => Boolean(task.recurrenceParentId && task.recurrenceParentId !== task.id && task.occurrenceDate)
   const isRecurrenceSeries = (task: TaskViewItem) => Boolean((task.recurrenceRule || task.repeat) && (!task.recurrenceParentId || task.recurrenceParentId === task.id))
@@ -436,6 +446,13 @@ export function TasksPage() {
             </>
           )}
           <Button size="sm" variant="ghost" onClick={clearSelection}>Снять выделение</Button>
+        </div>
+      )}
+
+      {view === "active" && (layout === "table" || layout === "kanban") && (
+        <div className="flex gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-2">
+          <Input value={newTaskTitle} onChange={(event) => setNewTaskTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") createTaskFromView() }} placeholder="Название новой задачи…" className="min-w-0 flex-1" />
+          <Button size="sm" onClick={createTaskFromView} disabled={!newTaskTitle.trim()}>Добавить задачу</Button>
         </div>
       )}
 
