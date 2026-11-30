@@ -784,11 +784,11 @@ test.describe("calendar browser smoke tests", () => {
         allDay: task.allDay ?? false,
       } : null
     }, title)
-    console.log("month keyboard move persisted task:", JSON.stringify(persistedTask))
-
     const expectedDay = new Date(`${previousDay}T12:00:00`)
     expectedDay.setDate(expectedDay.getDate() + 1)
     const targetDay = expectedDay.toISOString().slice(0, 10)
+    expect(persistedTask).toMatchObject({ scheduledDate: targetDay, allDay: true })
+    await expect(page.locator(".nexora-calendar-toolbar-title")).toContainText("Декабрь")
     const movedEvent = page.locator(`[data-calendar-drop-day="${targetDay}"] [data-calendar-task-id]`).filter({ hasText: title })
     await expect(movedEvent).toBeVisible()
     await expect(movedEvent).toBeFocused()
