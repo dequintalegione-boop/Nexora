@@ -8,7 +8,7 @@ test.describe("calendar browser smoke tests", () => {
   })
 
   test("opens the filter panel and closes it with Escape, restoring focus", async ({ page }) => {
-    const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Фильтр" })
+    const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Фильтр", exact: true })
     await trigger.click()
 
     const panel = page.getByRole("dialog", { name: "Фильтр" })
