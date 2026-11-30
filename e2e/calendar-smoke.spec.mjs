@@ -12,7 +12,7 @@ function shiftCalendarDate(day, months) {
 }
 
 async function dispatchTouchPointerSequence(locator, destination, pointerId, terminalEvent = "pointerup") {
-  await locator.evaluate((element, options) => {
+  return locator.evaluate((element, options) => {
     const rect = element.getBoundingClientRect()
     const start = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
     const hit = document.elementFromPoint(options.destination.x, options.destination.y)
