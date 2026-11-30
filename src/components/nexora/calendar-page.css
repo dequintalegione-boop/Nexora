@@ -651,8 +651,11 @@
   }
 
   .nexora-calendar-agenda-actions button {
-    width: 1.85rem;
-    height: 1.85rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    flex: 0 0 2.75rem;
   }
 
   .nexora-calendar-agenda-session {
