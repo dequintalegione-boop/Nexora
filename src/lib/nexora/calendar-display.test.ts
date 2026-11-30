@@ -148,7 +148,7 @@ test("keyboard task movement preserves duration and stays within the day", () =>
   assert.equal(getCalendarKeyboardMoveTarget("2026-11-27", 9 * 60, 90, "ArrowRight", true, false, false, 15, true), null)
 })
 
-test("date-based calendar chips move to adjacent days with Ctrl+Arrow keys", () => {
+test("date-based calendar chips move to adjacent days with Ctrl/Cmd+Arrow keys", () => {
   assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowLeft", true), "2026-11-26")
   assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowRight", true), "2026-11-28")
   assert.equal(getCalendarKeyboardDayMoveTarget("2026-03-01", "ArrowLeft", true), "2026-02-28")
