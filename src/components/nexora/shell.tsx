@@ -11,6 +11,7 @@ import {
   type SVGProps,
 } from "react"
 import { useNexora } from "@/lib/nexora/store"
+import { APP_VERSION } from "@/lib/nexora/version"
 import { isPathEnabled } from "@/lib/nexora/modules"
 import { useUI } from "@/lib/nexora/ui-store"
 import { useDayProgress } from "@/lib/nexora/day-progress"
@@ -407,11 +408,12 @@ export function Shell({ children }: { children: ReactNode }) {
             </button>
             <span
               className={cn(
-                "ml-2.5 flex-1 truncate text-[15px] font-medium tracking-tight transition-[opacity,transform] duration-300 ease-[var(--ease-drawer)]",
+                "ml-2.5 flex min-w-0 flex-1 flex-col justify-center transition-[opacity,transform] duration-300 ease-[var(--ease-drawer)]",
                 collapsed ? "pointer-events-none -translate-x-2 opacity-0" : "translate-x-0 opacity-100",
               )}
             >
-              Nexora
+              <span className="truncate text-[15px] font-medium leading-4 tracking-tight">Nexora</span>
+              <span className="mt-0.5 text-[9px] leading-3 text-white/35">v{APP_VERSION}</span>
             </span>
             <button
               type="button"
