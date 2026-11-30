@@ -397,6 +397,110 @@ test.describe("calendar browser smoke tests", () => {
     }
   })
 
+  test("autoscrolls the Agenda viewport while a touch task drag is held at its edge", async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 740 },
+      isMobile: true,
+      hasTouch: true,
+    })
+
+    try {
+      const touchPage = await context.newPage()
+      await touchPage.goto("http://127.0.0.1:8080/calendar")
+      await expect(touchPage.locator(".nexora-calendar-page")).toBeVisible()
+
+      const title = `Agenda edge drag task ${Date.now()}`
+      await touchPage.locator(".nexora-calendar-toolbar")
+        .getByRole("button", { name: "Новый", exact: true }).click()
+      const composer = touchPage.locator(".nexora-quick")
+      await composer.getByPlaceholder("Название задачи").fill(title)
+      await composer.getByLabel("Начало").fill("10:00")
+      await composer.getByLabel("Конец").fill("11:00")
+      await composer.getByRole("button", { name: "Создать" }).click()
+      await expect(composer).toHaveCount(0)
+
+      await touchPage.getByRole("button", { name: "Повестка дня", exact: true }).click()
+      const task = touchPage.locator(".nexora-calendar-agenda-task").filter({ hasText: title })
+      await expect(task).toBeVisible()
+
+      const taskId = await task.getAttribute("data-calendar-task-id")
+      const sourceDay = await task.evaluate((element) =>
+        element.closest("[data-calendar-drop-day]")?.getAttribute("data-calendar-drop-day"),
+      )
+      expect(taskId).toBeTruthy()
+      expect(sourceDay).toBeTruthy()
+
+      const targetSection = touchPage.locator(".nexora-calendar-agenda-day").last()
+      const targetDay = await targetSection.getAttribute("data-calendar-drop-day")
+      expect(targetDay).toBeTruthy()
+      expect(targetDay).not.toBe(sourceDay)
+
+      const dragHandle = task.locator(".nexora-calendar-drag-handle")
+      await expect(dragHandle).toBeVisible()
+      const scrolledDuringDrag = await dragHandle.evaluate(async (element, options) => {
+        const container = document.querySelector(".nexora-calendar-agenda-scroll")
+        const dropTarget = document.querySelector(options.targetSelector)
+        if (!container || !dropTarget) throw new Error("Agenda scroll region or drop day was not found")
+
+        const containerBounds = container.getBoundingClientRect()
+        const handleBounds = element.getBoundingClientRect()
+        const start = {
+          x: handleBounds.left + handleBounds.width / 2,
+          y: handleBounds.top + handleBounds.height / 2,
+        }
+        const edgePoint = {
+          x: containerBounds.left + Math.min(24, containerBounds.width / 4),
+          y: containerBounds.bottom - 4,
+        }
+        const originalElementFromPoint = Object.getOwnPropertyDescriptor(document, "elementFromPoint")
+        Object.defineProperty(document, "elementFromPoint", {
+          configurable: true,
+          writable: true,
+          value: () => dropTarget,
+        })
+        Object.defineProperty(element, "setPointerCapture", {
+          configurable: true,
+          value: () => {},
+        })
+
+        const dispatch = (type, point) => element.dispatchEvent(new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: options.pointerId,
+          pointerType: "touch",
+          isPrimary: true,
+          clientX: point.x,
+          clientY: point.y,
+          button: 0,
+          buttons: type === "pointerup" ? 0 : 1,
+        }))
+
+        try {
+          dispatch("pointerdown", start)
+          dispatch("pointermove", edgePoint)
+          await new Promise((resolve) => window.setTimeout(resolve, 220))
+          const scrollTop = container.scrollTop
+          dispatch("pointerup", edgePoint)
+          return scrollTop
+        } finally {
+          if (originalElementFromPoint) Object.defineProperty(document, "elementFromPoint", originalElementFromPoint)
+          else delete document.elementFromPoint
+        }
+      }, {
+        targetSelector: `.nexora-calendar-agenda-day[data-calendar-drop-day="${targetDay}"]`,
+        pointerId: 91,
+      })
+
+      expect(scrolledDuringDrag).toBeGreaterThan(0)
+      const movedTask = touchPage.locator(`.nexora-calendar-agenda-day[data-calendar-drop-day="${targetDay}"] .nexora-calendar-agenda-task`)
+        .filter({ hasText: title })
+      await expect(movedTask).toBeVisible()
+      await expect(touchPage.locator(`[data-calendar-task-id="${taskId}"]`)).toHaveCount(1)
+    } finally {
+      await context.close()
+    }
+  })
+
   test("keeps Agenda quick actions at touch-friendly size on narrow phones", async ({ browser }) => {
     const context = await browser.newContext({
       viewport: { width: 320, height: 740 },
