@@ -314,7 +314,6 @@ export function Dashboard() {
               onKeyDown={(e) => e.key === "Enter" && createCapture()}
             />
             <Button onClick={createCapture} aria-label="Добавить задачу" className="shrink-0 !px-3.5">
-              <IconPlus width={16} height={16} />
               <span>Добавить</span>
             </Button>
           </div>
