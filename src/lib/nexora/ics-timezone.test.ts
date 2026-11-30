@@ -19,6 +19,7 @@ test("builds VTIMEZONE with standard and daylight transitions for an IANA zone",
   assert.match(definition!, /TZID:Europe\/Amsterdam/)
   assert.match(definition!, /BEGIN:DAYLIGHT/)
   assert.match(definition!, /BEGIN:STANDARD/)
+  assert.match(definition!, /DTSTART:19700101T010000/)
   assert.match(definition!, /TZOFFSETFROM:\+0100/)
   assert.match(definition!, /TZOFFSETTO:\+0200/)
   assert.match(definition!, /TZOFFSETFROM:\+0200/)
