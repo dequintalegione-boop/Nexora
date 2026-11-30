@@ -1113,7 +1113,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
       current.day,
       range.start,
       { x: event.clientX, y: event.clientY },
-      event.currentTarget,
+      event.currentTarget.closest<HTMLElement>("[data-calendar-drop-minutes]") ?? event.currentTarget,
       deltaSteps === 0 ? 60 : range.end - range.start,
     )
   }
