@@ -118,7 +118,7 @@ export function CalendarPage() {
   const [showComposer, setShowComposer] = useState(false)
   const [calendarAddMode, setCalendarAddMode] = useState(false)
   const [quickDay, setQuickDay] = useState(today)
-  const [quickAnchor, setQuickAnchor] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
+  const [, setQuickAnchor] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
   const [panel, setPanel] = useState<"filter" | "properties" | null>(null)
   const closeToolbarPanel = (restoreFocus = false) => {
     const trigger = panelTriggerRef.current
