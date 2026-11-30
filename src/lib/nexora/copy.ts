@@ -12,11 +12,12 @@ import type {
 export const WIDGETS = [
   { id: "week", label: "Активность" },
   { id: "progress", label: "Прогресс дня" },
+  { id: "capture", label: "Быстрая задача" },
   { id: "next", label: "Чем заняться?" },
   { id: "tasks", label: "Задачи на сегодня" },
+  { id: "weekTasks", label: "Задачи на неделю" },
   { id: "habits", label: "Привычки" },
   { id: "projects", label: "Проекты" },
-  { id: "capture", label: "Быстрая запись" },
 ] as const
 
 export const STATUS_LABEL: Record<string, string> = {
