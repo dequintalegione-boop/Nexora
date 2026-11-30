@@ -188,13 +188,14 @@ export function buildIcsVTimezone(timeZone: string): string | null {
   // Seed the zone with its offset at the start of the generated range.
   // This keeps events before the first recorded transition interpretable.
   const initialOffset = offsetAt(RANGE_START, normalized)
+  const initialLocalDateTime = localDateTimeValue(partsAt(RANGE_START, normalized))
   const firstTransition = transitions[0]
   const initialKind = firstTransition?.from === initialOffset && firstTransition.to < firstTransition.from
     ? "DAYLIGHT"
     : "STANDARD"
   lines.push(
     "BEGIN:" + initialKind,
-    "DTSTART:19700101T000000",
+    "DTSTART:" + initialLocalDateTime,
     "TZOFFSETFROM:" + offsetValue(initialOffset),
     "TZOFFSETTO:" + offsetValue(initialOffset),
     "END:" + initialKind,
