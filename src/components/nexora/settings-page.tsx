@@ -486,6 +486,23 @@ export function SettingsPage() {
             <option value="0">Воскресенья</option>
           </Select>
         </div>
+
+        <div className="rounded-xl border border-border p-3">
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={settings.showAdvancedTaskTools === true}
+              onChange={(event) => updateSettings({ showAdvancedTaskTools: event.target.checked })}
+              className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
+            />
+            <span>
+              <span className="block text-sm font-medium">Расширенные инструменты задач</span>
+              <span className="mt-1 block text-xs text-muted">
+                Показывать расширенный фильтр, сохранённые представления и управление шаблонами на странице задач.
+              </span>
+            </span>
+          </label>
+        </div>
       </Card>
 
       <Card className="p-4 space-y-4">
