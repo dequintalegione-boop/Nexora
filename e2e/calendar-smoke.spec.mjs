@@ -64,6 +64,33 @@ test.describe("calendar browser smoke tests", () => {
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(390)
   })
 
+  test("keeps quick create inside a short mobile viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 320 })
+    await page.reload()
+
+    const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true })
+    await trigger.click()
+
+    const composer = page.locator(".nexora-quick")
+    await expect(composer).toBeVisible()
+
+    const bounds = await composer.boundingBox()
+    expect(bounds).not.toBeNull()
+    expect(bounds.x).toBeGreaterThanOrEqual(0)
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(390)
+    expect(bounds.y).toBeGreaterThanOrEqual(0)
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(320)
+
+    const positioning = await composer.evaluate((element) => ({
+      top: getComputedStyle(element).top,
+      bottom: getComputedStyle(element).bottom,
+      overflowY: getComputedStyle(element).overflowY,
+    }))
+    expect(positioning.top).toBe("auto")
+    expect(Number.parseFloat(positioning.bottom)).toBeGreaterThanOrEqual(0)
+    expect(positioning.overflowY).toBe("auto")
+  })
+
   test("opens quick create with the N shortcut and restores focus after Escape", async ({ page }) => {
     const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true })
     await trigger.focus()
