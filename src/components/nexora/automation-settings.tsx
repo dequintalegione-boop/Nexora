@@ -497,7 +497,7 @@ export function AutomationSettingsCard() {
                 >
                   {rule.enabled ? "Вкл." : "Выкл."}
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => removeAutomationRule(rule.id)}>
+                <Button size="sm" variant="ghost" onClick={() => { if (window.confirm("Удалить это правило автоматизации?")) removeAutomationRule(rule.id) }}>
                   Удалить
                 </Button>
               </div>
@@ -511,7 +511,7 @@ export function AutomationSettingsCard() {
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-medium">История запусков</h3>
             <div className="flex items-center gap-2">
-            <Button size="sm" variant="ghost" onClick={() => clearAutomationRuns()}>
+            <Button size="sm" variant="ghost" onClick={() => { if (window.confirm("Очистить историю запусков автоматизаций?")) clearAutomationRuns() }}>
               Очистить
             </Button>
             <Select
