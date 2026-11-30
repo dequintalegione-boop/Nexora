@@ -269,6 +269,12 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                 {localTimeLabel(minutes)}
               </div>
             ) : null)}
+            <div
+              className="nexora-calendar-time-label absolute bottom-0 right-2 -translate-y-1/2 text-[10px] font-semibold tabular-nums text-white/55"
+              data-calendar-end-time="true"
+            >
+              {localTimeLabel(slotEnd)}
+            </div>
           </div>
 
           {days.map((day) => {
@@ -315,6 +321,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                     data-calendar-drop-minutes={minutes}
                     className={cn(
                       "absolute inset-x-0 border-t transition-colors nexora-calendar-slot",
+                      snapMinutes === 30 && "nexora-calendar-slot-quarter-guides",
                       minutes % 60 === 0
                         ? "nexora-calendar-slot-hour"
                         : minutes % 30 === 0
