@@ -57,6 +57,28 @@ export function isTaskOnDay(task: Task, day: string): boolean {
     dateTimeLocalDateKey(task.startAt) === day
 }
 
+export type CalendarDirectionProject = { id: string; directionId?: string }
+
+/**
+ * Match a task to a direction. An explicit task direction takes precedence;
+ * otherwise a task inherits the direction of any linked project.
+ */
+export function calendarTaskMatchesDirection(
+  task: Pick<Task, "directionId" | "projectId" | "projectIds">,
+  directionId: string,
+  projects: readonly CalendarDirectionProject[],
+): boolean {
+  if (!directionId) return true
+  if (task.directionId) return task.directionId === directionId
+
+  const linkedProjectIds = new Set([task.projectId, ...(task.projectIds ?? [])].filter(
+    (id): id is string => Boolean(id),
+  ))
+  return projects.some((project) =>
+    linkedProjectIds.has(project.id) && project.directionId === directionId,
+  )
+}
+
 export function formatRange(start: number, end: number): string {
   return `${localTimeLabel(start)} - ${localTimeLabel(end)}`
 }
