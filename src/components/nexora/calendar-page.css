@@ -1716,7 +1716,12 @@
   display: flex;
   width: 20rem;
   max-width: calc(100vw - 1rem);
+  max-height: calc(100vh - 1rem);
+  max-height: calc(100dvh - 1rem);
   flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   gap: .6rem;
   border: 1px solid rgba(255, 255, 255, .16);
   border-radius: 10px;
