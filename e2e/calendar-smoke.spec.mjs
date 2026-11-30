@@ -11,6 +11,32 @@ function shiftCalendarDate(day, months) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+async function dispatchTouchPointerSequence(locator, destination, pointerId, terminalEvent = "pointerup") {
+  await locator.evaluate((element, options) => {
+    const rect = element.getBoundingClientRect()
+    const start = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+    Object.defineProperty(element, "setPointerCapture", {
+      configurable: true,
+      value: () => {},
+    })
+    const dispatch = (type, point) => element.dispatchEvent(new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      pointerId: options.pointerId,
+      pointerType: "touch",
+      isPrimary: true,
+      clientX: point.x,
+      clientY: point.y,
+      button: 0,
+      buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1,
+    }))
+    dispatch("pointerdown", start)
+    dispatch("pointermove", options.destination)
+    dispatch(options.terminalEvent, options.destination)
+  }, { destination, pointerId, terminalEvent })
+}
+
+
 test.describe("calendar browser smoke tests", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/calendar")
@@ -88,6 +114,77 @@ test.describe("calendar browser smoke tests", () => {
     }))
     expect(Number.parseFloat(positioning.bottom)).toBeGreaterThanOrEqual(8)
     expect(positioning.overflowY).toBe("auto")
+  })
+
+  test("moves and resizes timed events with touch pointers and discards canceled resize", async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    })
+
+    try {
+      const touchPage = await context.newPage()
+      await touchPage.goto("http://127.0.0.1:8080/calendar")
+      await expect(touchPage.locator(".nexora-calendar-page")).toBeVisible()
+
+      const title = `E2E touch calendar task ${Date.now()}`
+      await touchPage.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true }).click()
+      const composer = touchPage.locator(".nexora-quick")
+      await composer.getByPlaceholder("Название задачи").fill(title)
+      await composer.getByLabel("Начало").fill("10:00")
+      await composer.getByLabel("Конец").fill("11:00")
+      await composer.getByRole("button", { name: "Создать" }).click()
+      await expect(composer).toHaveCount(0)
+
+      await touchPage.getByRole("button", { name: "Неделя", exact: true }).click()
+      const task = touchPage.locator(".nexora-calendar-time-grid .nexora-calendar-event").filter({ hasText: title })
+      await expect(task).toBeVisible()
+      await expect(task.locator(".nexora-calendar-event-time")).toHaveText("10:00 - 11:00")
+
+      const day = await task.evaluate((element) =>
+        element.closest("[data-calendar-drop-grid='true']")?.getAttribute("data-calendar-drop-day"),
+      )
+      expect(day).toBeTruthy()
+      const targetSlot = touchPage.locator(
+        `.nexora-calendar-time-grid [data-calendar-drop-day="${day}"][data-calendar-drop-minutes="720"]`,
+      )
+      await targetSlot.scrollIntoViewIfNeeded()
+      const targetBounds = await targetSlot.boundingBox()
+      expect(targetBounds).not.toBeNull()
+
+      const dragHandle = task.locator(".nexora-calendar-drag-handle")
+      await expect(dragHandle).toBeVisible()
+      await dispatchTouchPointerSequence(
+        dragHandle,
+        { x: targetBounds.x + targetBounds.width / 2, y: targetBounds.y + targetBounds.height / 2 },
+        71,
+      )
+      await expect(task.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:00")
+
+      const resizeHandle = task.locator(".nexora-calendar-resize-handle-end")
+      const resizeBounds = await resizeHandle.boundingBox()
+      expect(resizeBounds).not.toBeNull()
+      const slotHeight = targetBounds.height
+      await dispatchTouchPointerSequence(
+        resizeHandle,
+        { x: resizeBounds.x + resizeBounds.width / 2, y: resizeBounds.y + resizeBounds.height / 2 + slotHeight },
+        72,
+      )
+      await expect(task.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:15")
+
+      const cancelBounds = await resizeHandle.boundingBox()
+      expect(cancelBounds).not.toBeNull()
+      await dispatchTouchPointerSequence(
+        resizeHandle,
+        { x: cancelBounds.x + cancelBounds.width / 2, y: cancelBounds.y + cancelBounds.height / 2 + slotHeight * 2 },
+        73,
+        "pointercancel",
+      )
+      await expect(task.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:15")
+    } finally {
+      await context.close()
+    }
   })
 
   test("opens quick create with the N shortcut and restores focus after Escape", async ({ page }) => {
