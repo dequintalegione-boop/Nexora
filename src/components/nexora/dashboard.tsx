@@ -4,6 +4,7 @@ import { ru } from "date-fns/locale"
 import { useNexora } from "@/lib/nexora/store"
 import { useUI } from "@/lib/nexora/ui-store"
 import { WIDGETS } from "@/lib/nexora/copy"
+import { moveDashboardWidget, normalizeDashboardWidgetOrder } from "@/lib/nexora/dashboard-layout"
 import { greeting, isoDate, parseISODate } from "@/lib/nexora/dates"
 import { useDayProgress } from "@/lib/nexora/day-progress"
 import { isDoneLog, isScheduled, isTodayTask, logKey, logMap, projectProgress } from "@/lib/nexora/logic"
@@ -38,6 +39,8 @@ export function Dashboard() {
   const clearHabitLog = useNexora((s) => s.clearHabitLog)
   const addTask = useNexora((s) => s.addTask)
   const toggleWidget = useNexora((s) => s.toggleWidget)
+  const updateSettings = useNexora((s) => s.updateSettings)
+  const setWidgetSpan = useNexora((s) => s.setWidgetSpan)
   const applyDashboardLayout = useNexora((s) => s.applyDashboardLayout)
   const saveDashboardLayout = useNexora((s) => s.saveDashboardLayout)
   const resetDashboardLayout = useNexora((s) => s.resetDashboardLayout)
@@ -50,6 +53,7 @@ export function Dashboard() {
   const [capture, setCapture] = useState("")
   const [editing, setEditing] = useState(false)
   const [layoutName, setLayoutName] = useState("")
+  const [draggedWidgetId, setDraggedWidgetId] = useState<string | null>(null)
 
   const logs = useMemo(() => logMap(habitLogs), [habitLogs])
   const entry = entries.find((e) => e.date === today)
@@ -66,7 +70,7 @@ export function Dashboard() {
   const todayTasks = tasks.filter((t) => isTodayTask(t, today) && t.status !== "done")
   const activeProjects = projects.filter((p) => p.status === "active" && !p.archived).slice(0, 4)
   const dateLabel = format(parseISODate(today), "EEEE, d MMMM", { locale: ru })
-  const order = settings.widgetOrder.length ? settings.widgetOrder : WIDGETS.map((w) => w.id)
+  const order = normalizeDashboardWidgetOrder(settings.widgetOrder, WIDGETS.map((w) => w.id))
   const hidden = new Set(settings.hiddenWidgets)
   const layouts = settings.dashboardLayouts ?? []
   const activeLayoutId = settings.activeLayoutId
@@ -282,24 +286,104 @@ export function Dashboard() {
       </section>
 
       {editing && (
-        <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-          <p className="text-xs text-white/40">
-            Порядок и скрытие виджетов. Полный конструктор раскладок вернётся с следующим пушем (нужен PAT для крупного файла).
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {WIDGETS.filter((w) => blocks[w.id]).map((w) => (
-              <button
-                key={w.id}
-                type="button"
-                onClick={() => toggleWidget(w.id)}
-                className={cn(
-                  "rounded-full border px-3 py-1 text-xs",
-                  hidden.has(w.id) ? "border-white/10 text-white/30" : "border-white/25 text-white/80",
-                )}
-              >
-                {w.label}
-              </button>
-            ))}
+        <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4" aria-label="Настройка Dashboard">
+          <div>
+            <p className="text-sm font-medium">Настройка виджетов</p>
+            <p className="mt-1 text-xs text-white/40">
+              Перетаскивайте строки или используйте стрелки, чтобы изменить порядок. Настройки сохраняются в профиле.
+            </p>
+          </div>
+          <div className="space-y-2">
+            {WIDGETS.filter((w) => blocks[w.id]).map((w) => {
+              const position = order.indexOf(w.id)
+              const span = settings.widgetSpans?.[w.id] ?? ""
+              return (
+                <div
+                  key={w.id}
+                  data-testid={`dashboard-widget-config-${w.id}`}
+                  draggable
+                  onDragStart={(event) => {
+                    setDraggedWidgetId(w.id)
+                    event.dataTransfer.effectAllowed = "move"
+                    event.dataTransfer.setData("text/plain", w.id)
+                  }}
+                  onDragOver={(event) => {
+                    if (draggedWidgetId && draggedWidgetId !== w.id) {
+                      event.preventDefault()
+                      event.dataTransfer.dropEffect = "move"
+                    }
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault()
+                    const sourceId = draggedWidgetId ?? event.dataTransfer.getData("text/plain")
+                    if (sourceId) {
+                      updateSettings({
+                        widgetOrder: moveDashboardWidget(order, sourceId, w.id),
+                        activeLayoutId: undefined,
+                      })
+                    }
+                    setDraggedWidgetId(null)
+                  }}
+                  onDragEnd={() => setDraggedWidgetId(null)}
+                  className={cn(
+                    "flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2",
+                    draggedWidgetId === w.id ? "border-[var(--color-accent)] opacity-50" : "border-white/10",
+                  )}
+                >
+                  <span className="min-w-0 flex-1 text-sm">{w.label}</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={`Переместить ${w.label} выше`}
+                      title="Переместить выше"
+                      disabled={position <= 0}
+                      onClick={() => {
+                        const targetId = order[position - 1]
+                        if (targetId) updateSettings({ widgetOrder: moveDashboardWidget(order, w.id, targetId), activeLayoutId: undefined })
+                      }}
+                      className="rounded-lg border border-white/10 px-2 py-1 text-xs text-white/70 hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-25"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Переместить ${w.label} ниже`}
+                      title="Переместить ниже"
+                      disabled={position < 0 || position >= order.length - 1}
+                      onClick={() => {
+                        const targetId = order[position + 1]
+                        if (targetId) updateSettings({ widgetOrder: moveDashboardWidget(order, targetId, w.id), activeLayoutId: undefined })
+                      }}
+                      className="rounded-lg border border-white/10 px-2 py-1 text-xs text-white/70 hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-25"
+                    >
+                      ↓
+                    </button>
+                  </div>
+                  <select
+                    aria-label={`Ширина ${w.label}`}
+                    value={span}
+                    onChange={(event) => setWidgetSpan(w.id, event.target.value || undefined)}
+                    className="rounded-lg border border-white/10 bg-[#0b100e] px-2 py-1.5 text-xs text-white/70"
+                  >
+                    <option value="">Автоматически</option>
+                    <option value="xl:col-span-1">Обычная</option>
+                    <option value="xl:col-span-2">Широкая</option>
+                    <option value="md:col-span-2 xl:col-span-3">На всю ширину</option>
+                  </select>
+                  <button
+                    type="button"
+                    aria-pressed={!hidden.has(w.id)}
+                    onClick={() => toggleWidget(w.id)}
+                    className={cn(
+                      "rounded-lg border px-3 py-1.5 text-xs",
+                      hidden.has(w.id) ? "border-white/10 text-white/35" : "border-white/25 text-white/80",
+                    )}
+                  >
+                    {hidden.has(w.id) ? "Показать" : "Скрыть"}
+                  </button>
+                </div>
+              )
+            })}
           </div>
           <div className="flex flex-wrap gap-2">
             <Input
@@ -338,7 +422,15 @@ export function Dashboard() {
       <RemindersCard limit={6} />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {visible.map((id) => blocks[id]?.node)}
+        {visible.map((id) => (
+          <div
+            key={id}
+            data-dashboard-widget={id}
+            className={cn("min-w-0", settings.widgetSpans?.[id])}
+          >
+            {blocks[id]?.node}
+          </div>
+        ))}
       </section>
     </div>
   )
