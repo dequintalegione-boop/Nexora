@@ -1,5 +1,13 @@
 import type { Habit, Task, TaskReminder } from "./types"
-import { isScheduled } from "./logic.ts"
+function isHabitScheduled(habit: Habit, date: string): boolean {
+  if (!habit.active || habit.archived) return false
+  if (habit.startDate && date < habit.startDate) return false
+  if (habit.endDate && date > habit.endDate) return false
+  const [year, month, day] = date.slice(0, 10).split("-").map(Number)
+  if (![year, month, day].every(Number.isFinite)) return false
+  const dayOfWeek = new Date(Date.UTC(year!, month! - 1, day!)).getUTCDay()
+  return Array.isArray(habit.schedule?.days) && habit.schedule.days.includes(dayOfWeek)
+}
 
 const MAX_REMINDER_LATENESS_MS = 15 * 60 * 1000
 
@@ -62,7 +70,7 @@ export interface DueHabitReminder {
 
 /** Resolve a habit's local reminder time on a date where it is scheduled. */
 export function getHabitReminderTimestamp(habit: Habit, date: string): number | null {
-  if (!habit.reminderTime || !isScheduled(habit, date)) return null
+  if (!habit.reminderTime || !isHabitScheduled(habit, date)) return null
   const match = /^(?:[01]\d|2[0-3]):[0-5]\d$/.exec(habit.reminderTime)
   if (!match) return null
 
