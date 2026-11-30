@@ -37,6 +37,7 @@ export function isModuleEnabled(settings: Settings, id: NexoraModuleId): boolean
 
 export function isPathEnabled(settings: Settings, path: string): boolean {
   if (ALWAYS_ON_PATHS.has(path)) return true
+  if (path === "/finance") return isModuleEnabled(settings, "analytics")
   const mod = PATH_TO_MODULE[path]
   if (!mod) return true
   return isModuleEnabled(settings, mod)
