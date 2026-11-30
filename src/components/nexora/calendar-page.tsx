@@ -2007,7 +2007,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
         {view === "day" ? (
           <div ref={calendarScrollRef} className="nexora-calendar-scroll" role="region" aria-label="Календарь на выбранный день." tabIndex={0}>
             <div style={{ width: "max(100%, 13rem)" }}>
-              <div className="nexora-calendar-day-title flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/25 px-4 py-3 text-sm font-medium capitalize text-white/70">
+              <div className={cn("nexora-calendar-day-title flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/25 px-4 py-3 text-sm font-medium capitalize text-white/70", selected === today && "nexora-calendar-today-header")}>
                 <span>{format(parseISODate(selected), "EEEE, d MMMM", { locale: ru })}</span>
                 {renderDailyMarkers(selected)}
               </div>
