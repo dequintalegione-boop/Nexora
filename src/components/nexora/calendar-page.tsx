@@ -1169,7 +1169,9 @@ export function CalendarPage() {
     end: number,
   ) => {
     const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
-    if (taskId) updateTask(taskId, getCalendarResizePatch(task, day, start, end))
+    if (!taskId) return false
+    updateTask(taskId, getCalendarResizePatch(task, day, start, end))
+    return true
   }
   const handleGridTaskKeyboardMove = (task: CalendarTask, day: string, start: number) => {
     const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
