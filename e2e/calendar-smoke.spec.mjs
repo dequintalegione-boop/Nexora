@@ -420,7 +420,6 @@ test.describe("calendar browser smoke tests", () => {
       await expect(composer).toHaveCount(0)
 
       await touchPage.getByRole("button", { name: "Повестка дня", exact: true }).click()
-      const scrollRegion = touchPage.locator(".nexora-calendar-agenda-scroll")
       const task = touchPage.locator(".nexora-calendar-agenda-task").filter({ hasText: title })
       await expect(task).toBeVisible()
 
