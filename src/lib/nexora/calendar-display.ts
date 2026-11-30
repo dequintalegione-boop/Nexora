@@ -97,8 +97,9 @@ export function getCalendarKeyboardMoveTarget(
   shiftKey = false,
   altKey = false,
   stepMinutes = 15,
+  metaKey = false,
 ): CalendarKeyboardMoveTarget | null {
-  if (!ctrlKey || shiftKey || altKey || stepMinutes <= 0) return null
+  if ((!ctrlKey && !metaKey) || (ctrlKey && metaKey) || shiftKey || altKey || stepMinutes <= 0) return null
   if (!Number.isFinite(startMinutes) || !Number.isFinite(durationMinutes) || durationMinutes <= 0 || durationMinutes > MINUTES_PER_DAY) return null
   const date = new Date(`${day}T12:00:00`)
   if (!Number.isFinite(date.getTime()) || format(date, "yyyy-MM-dd") !== day) return null
@@ -124,7 +125,7 @@ export function getCalendarKeyboardDayMoveTarget(
   altKey = false,
   metaKey = false,
 ): string | null {
-  if (!ctrlKey || shiftKey || altKey || metaKey) return null
+  if ((!ctrlKey && !metaKey) || (ctrlKey && metaKey) || shiftKey || altKey) return null
   if (key !== "ArrowLeft" && key !== "ArrowRight") return null
   const date = new Date(`${day}T12:00:00`)
   if (!Number.isFinite(date.getTime()) || format(date, "yyyy-MM-dd") !== day) return null
