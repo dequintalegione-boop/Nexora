@@ -41,6 +41,8 @@ type SessionEditor = {
 export function TimerPage() {
   const activeTimer = useNexora((state) => state.activeTimer)
   const sessions = useNexora((state) => state.sessions)
+  const projects = useNexora((state) => state.projects)
+  const tasks = useNexora((state) => state.tasks)
   const settings = useNexora((state) => state.settings)
   const updateSettings = useNexora((state) => state.updateSettings)
   const startTimer = useNexora((state) => state.startTimer)
@@ -51,6 +53,8 @@ export function TimerPage() {
   const resumeTimer = useNexora((state) => state.resumeTimer)
   const stopTimer = useNexora((state) => state.stopTimer)
   const [kind, setKind] = useState<SessionKind>("focus")
+  const [selectedProjectId, setSelectedProjectId] = useState("")
+  const [selectedTaskId, setSelectedTaskId] = useState("")
   const [mode, setMode] = useState<"stopwatch" | "pomodoro">("stopwatch")
   const [now, setNow] = useState(() => Date.now())
   const [editor, setEditor] = useState<SessionEditor | null>(null)
@@ -109,9 +113,15 @@ export function TimerPage() {
     pomodoroSettings.notifyOnPhaseEnd,
   ])
 
+  const availableTasks = tasks.filter((task) => !task.archived && !task.deletedAt && (!selectedProjectId || task.projectId === selectedProjectId || task.projectIds?.includes(selectedProjectId)))
+  const selectedProject = projects.find((project) => project.id === selectedProjectId)
+  const selectedTask = tasks.find((task) => task.id === selectedTaskId)
+
   const handleStart = () => {
-    if (mode === "pomodoro") startPomodoro()
-    else startTimer({ kind, title: KIND_LABEL[kind] })
+    const taskId = selectedTask && availableTasks.some((task) => task.id === selectedTask.id) ? selectedTask.id : undefined
+    const input = { projectId: selectedProjectId || undefined, taskId, title: taskId ? selectedTask?.title : selectedProject?.title }
+    if (mode === "pomodoro") startPomodoro(input)
+    else startTimer({ ...input, kind, title: input.title ?? KIND_LABEL[kind] })
     setNow(Date.now())
   }
 
@@ -163,6 +173,22 @@ export function TimerPage() {
           </Button>
         </div>
       )}
+
+      {!activeTimer && <Card className="space-y-4 p-4 text-left">
+        <div><h2 className="font-medium">Над чем работаешь?</h2><p className="mt-1 text-xs text-muted">Проект обязателен только если хочешь учитывать время по проектам. Задачу можно не выбирать.</p></div>
+        <label className="block space-y-1 text-sm text-muted">Проект
+          <select value={selectedProjectId} onChange={(event) => { setSelectedProjectId(event.target.value); setSelectedTaskId("") }} className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground">
+            <option value="">Без проекта</option>{projects.filter((project) => !project.archived).map((project) => <option key={project.id} value={project.id}>{project.title}</option>)}
+          </select>
+        </label>
+        <label className="block space-y-1 text-sm text-muted">Задача <span className="text-xs">(необязательно)</span>
+          <select value={selectedTaskId} onChange={(event) => setSelectedTaskId(event.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground">
+            <option value="">Без задачи</option>{availableTasks.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
+          </select>
+        </label>
+      </Card>}
+
+      {activeTimer && <Card className="space-y-2 p-4 text-left"><p className="text-xs text-muted">Текущая сессия</p><p className="font-medium">{projects.find((project) => project.id === activeTimer.projectId)?.title ?? "Без проекта"}</p><p className="text-sm text-muted">{tasks.find((task) => task.id === activeTimer.taskId)?.title ?? "Без выбранной задачи"}</p></Card>}
 
       <Card className="space-y-6 p-6 text-center sm:p-8">
         <div className="text-6xl font-mono font-semibold tabular-nums tracking-tight sm:text-7xl">
@@ -315,6 +341,8 @@ export function TimerPage() {
                       <p className="text-xs text-muted">
                         {new Date(session.startedAt).toLocaleString("ru-RU")} · {KIND_LABEL[session.kind]}
                       </p>
+                      {session.projectId && <p className="text-xs text-muted">{projects.find((project) => project.id === session.projectId)?.title ?? "Проект удалён"}</p>}
+                      {session.taskId && <p className="text-xs text-muted">{tasks.find((task) => task.id === session.taskId)?.title ?? "Задача удалена"}</p>}
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <span className="text-sm tabular-nums text-teal-400">{session.durationMinutes ?? 0} мин</span>
