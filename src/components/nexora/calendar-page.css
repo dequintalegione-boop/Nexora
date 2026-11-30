@@ -2613,6 +2613,7 @@
   .nexora-calendar-page .nexora-calendar-list-event {
     gap: .45rem;
     padding: .45rem .5rem;
+    padding-right: 2rem;
   }
 
   .nexora-calendar-page .nexora-calendar-list-time {
