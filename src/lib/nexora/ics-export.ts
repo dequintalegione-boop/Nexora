@@ -213,7 +213,7 @@ function createVEvent(
           : "DTEND:" + toIcsUtc(end),
       )
     }
- else {
+  } else {
     const startDate = toIcsDate(day)
     lines.push("DTSTART;VALUE=DATE:" + startDate)
     const [y, m, d] = day.split("-").map(Number)
