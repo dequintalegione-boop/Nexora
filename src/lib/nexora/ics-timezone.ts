@@ -197,17 +197,6 @@ export function buildIcsVTimezone(timeZone: string): string | null {
     "END:" + initialKind,
   )
 
-  if (groups.size === 0) {
-    const fixedOffset = offsetAt(RANGE_START, normalized)
-    lines.push(
-      "BEGIN:STANDARD",
-      "DTSTART:19700101T000000",
-      "TZOFFSETFROM:" + offsetValue(fixedOffset),
-      "TZOFFSETTO:" + offsetValue(fixedOffset),
-      "END:STANDARD",
-    )
-  }
-
   for (const group of groups.values()) {
     const kind = group.to > group.from ? "DAYLIGHT" : "STANDARD"
     lines.push("BEGIN:" + kind)
