@@ -38,6 +38,7 @@ import type { CalendarDropTarget, ResizeDraft, SlotSelectionDraft, TouchTaskDrag
 import {
   canDragCalendarTask,
   getCalendarDayScrollLeft,
+  getCalendarKeyboardDayMoveTarget,
   getCalendarQuickCreateRange,
   formatRange,
   isTaskOnDay,
@@ -71,6 +72,7 @@ export function CalendarPage() {
   const [now, setNow] = useState(() => new Date())
   const calendarScrollRef = useRef<HTMLDivElement | null>(null)
   const monthGridRef = useRef<HTMLDivElement | null>(null)
+  const pendingCalendarChipFocusRef = useRef<string | null>(null)
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null)
   const today = isoDate(now)
   const initial = parseISODate(today)
@@ -79,6 +81,7 @@ export function CalendarPage() {
   const [selected, setSelected] = useState(today)
   const [monthFocusDay, setMonthFocusDay] = useState(today)
   const [draft, setDraft] = useState("")
+  const [calendarKeyboardAnnouncement, setCalendarKeyboardAnnouncement] = useState("")
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null)
   const [showDue, setShowDue] = useState(true)
   const [showScheduled, setShowScheduled] = useState(true)
@@ -474,6 +477,18 @@ export function CalendarPage() {
     return true
   }), [visibleTasks, normalizedSearch, filterProjectId, filterPriority, filterStatus, filterTag])
 
+  useEffect(() => {
+    const taskId = pendingCalendarChipFocusRef.current
+    if (!taskId) return
+    const frame = window.requestAnimationFrame(() => {
+      const target = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-calendar-task-id]"))
+        .find((button) => button.dataset.calendarTaskId === taskId)
+      pendingCalendarChipFocusRef.current = null
+      target?.focus()
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [tasks])
+
   const tasksForDay = (day: string) =>
     filteredCalendarTasks.filter((task) => {
       if (!isTaskOnDay(task, day)) return false
@@ -642,7 +657,30 @@ export function CalendarPage() {
       <button
         key={task.id}
         type="button"
+        data-calendar-task-id={task.id}
         draggable={canDragCalendarTask(task)}
+        onKeyDown={(event) => {
+          const targetDay = getCalendarKeyboardDayMoveTarget(
+            day,
+            event.key,
+            event.ctrlKey,
+            event.shiftKey,
+            event.altKey,
+            event.metaKey,
+          )
+          if (!targetDay) return
+          event.preventDefault()
+          event.stopPropagation()
+          const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
+          if (!taskId) return
+          pendingCalendarChipFocusRef.current = taskId
+          updateTask(taskId, isDue ? { dueDate: targetDay } : getCalendarDayDropPatch(task, targetDay))
+          const targetLabel = format(parseISODate(targetDay), "d MMMM", { locale: ru })
+          setCalendarKeyboardAnnouncement(
+            `${task.title}: ${isDue ? "срок перенесён" : "перемещена"} на ${targetLabel}.`,
+          )
+        }}
+        aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight"
         onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
         onContextMenu={(event) => openContextMenu(event, task)}
         onClick={(event) => {
@@ -657,7 +695,7 @@ export function CalendarPage() {
         }}
         onDragEnd={() => { draggedTaskRef.current = null }}
         className={eventChipClass(task, isDue ? "due" : "scheduled")}
-        title={`${task.title}${time ? ` · ${time}` : ""}${isDue ? " · срок" : ""}${task.virtualOccurrence ? " · повторение" : ""}`}
+        title={`${task.title}${time ? ` · ${time}` : ""}${isDue ? " · срок" : ""}${task.virtualOccurrence ? " · повторение" : ""} · Ctrl+←/→: переместить на день`}
       >
         {renderTouchDragHandle(task)}
         {time ? <span className="mr-1 tabular-nums opacity-80">{time}</span> : null}
@@ -1357,6 +1395,7 @@ export function CalendarPage() {
 
   return (
     <div className="nexora-calendar-page mx-auto w-full max-w-none space-y-3 pb-6">
+      <span className="sr-only" aria-live="polite" aria-atomic="true">{calendarKeyboardAnnouncement}</span>
       <div className="nexora-calendar-toolbar">
         <div className="nexora-calendar-toolbar-title">
           <CheckCheck size={15} />
