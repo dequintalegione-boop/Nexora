@@ -199,7 +199,7 @@ export function TasksPage() {
   const bulkSetStatus = (status: TaskStatus) => { selectedTasks.forEach((task) => setTaskStatus(task.id, status)); clearSelection() }
   const bulkSetPriority = (priority: Priority) => { selectedTasks.forEach((task) => updateTask(task.id, { priority })); clearSelection() }
   const bulkArchive = () => { selectedTasks.forEach((task) => archiveTask(task.id)); clearSelection() }
-  const bulkTrash = () => { selectedTasks.forEach((task) => removeTask(task.id)); clearSelection() }
+  const bulkTrash = () => { if (!window.confirm(`Переместить в корзину ${selectedTasks.length} задач?`)) return; selectedTasks.forEach((task) => removeTask(task.id)); clearSelection() }
   const bulkSetScheduledDate = (date: string) => { selectedTasks.forEach((task) => updateTask(task.id, { scheduledDate: date || undefined })) }
   const bulkSetDueDate = (date: string) => { selectedTasks.forEach((task) => updateTask(task.id, { dueDate: date || undefined })) }
   const bulkSetProject = (projectId: string) => {
@@ -326,7 +326,7 @@ export function TasksPage() {
                   size="sm"
                   variant="ghost"
                   title={`Удалить шаблон ${template.name}`}
-                  onClick={() => removeTaskTemplate(template.id)}
+                  onClick={() => { if (window.confirm("Удалить этот шаблон задачи?")) removeTaskTemplate(template.id) }}
                 >
                   × {template.name}
                 </Button>
@@ -395,7 +395,7 @@ export function TasksPage() {
           <Input value={viewName} onChange={(event) => setViewName(event.target.value)} placeholder="Название представления" className="max-w-52" />
           <Button size="sm" variant="secondary" onClick={handleSaveView} disabled={!viewName.trim()}>Сохранить текущие фильтры</Button>
           {savedTaskViews.map((saved) => (
-            <Button key={saved.id} size="sm" variant="ghost" title={`Удалить представление «${saved.name}»`} onClick={() => removeTaskView(saved.id)}>× {saved.name}</Button>
+            <Button key={saved.id} size="sm" variant="ghost" title={`Удалить представление «${saved.name}»`} onClick={() => { if (window.confirm(`Удалить сохранённое представление «${saved.name}»?`)) removeTaskView(saved.id) }}>× {saved.name}</Button>
           ))}
         </div>
       )}
@@ -632,7 +632,7 @@ export function TasksPage() {
               </div>
               {view === "active" && !task.virtualOccurrence && <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); archiveTask(task.id) }}>Архив</Button>}
               {view !== "active" && <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); restoreTask(task.id) }}>Восстановить</Button>}
-              {view === "active" && !task.virtualOccurrence && <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); removeTask(task.id) }}>В корзину</Button>}
+              {view === "active" && !task.virtualOccurrence && <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); if (window.confirm(`Переместить задачу «${task.title}» в корзину?`)) removeTask(task.id) }}>В корзину</Button>}
               {view === "trash" && <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); if (window.confirm("Удалить задачу навсегда? Это действие нельзя отменить.")) permanentlyDeleteTask(task.id) }}>Удалить навсегда</Button>}
             </Card>
           ))}
