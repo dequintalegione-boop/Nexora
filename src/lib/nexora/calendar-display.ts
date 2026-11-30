@@ -87,7 +87,7 @@ export function getCalendarQuickCreateRange(
 
 export type CalendarKeyboardMoveTarget = { day: string; minutes: number }
 
-/** Resolve Ctrl+Arrow task movement while preserving its duration and day bounds. */
+/** Resolve Ctrl/Cmd+Arrow task movement while preserving its duration and day bounds. */
 export function getCalendarKeyboardMoveTarget(
   day: string,
   startMinutes: number,
@@ -116,7 +116,7 @@ export function getCalendarKeyboardMoveTarget(
   return null
 }
 
-/** Resolve Ctrl+ArrowLeft/Right movement for date-based calendar task chips. */
+/** Resolve Ctrl/Cmd+ArrowLeft/Right movement for date-based calendar task chips. */
 export function getCalendarKeyboardDayMoveTarget(
   day: string,
   key: string,
