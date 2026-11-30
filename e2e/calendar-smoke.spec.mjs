@@ -250,6 +250,90 @@ test.describe("calendar browser smoke tests", () => {
     }
   })
 
+  test("keeps compact touch-event controls distinct and resizable", async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    })
+
+    try {
+      const touchPage = await context.newPage()
+      await touchPage.goto("http://127.0.0.1:8080/calendar")
+      await expect(touchPage.locator(".nexora-calendar-page")).toBeVisible()
+
+      const title = `E2E compact touch task ${Date.now()}`
+      await touchPage.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true }).click()
+      const composer = touchPage.locator(".nexora-quick")
+      await composer.getByPlaceholder("Название задачи").fill(title)
+      await composer.getByLabel("Начало").fill("10:00")
+      await composer.getByLabel("Конец").fill("10:15")
+      await composer.getByRole("button", { name: "Создать" }).click()
+      await expect(composer).toHaveCount(0)
+
+      await touchPage.getByRole("button", { name: "Неделя", exact: true }).click()
+      const task = touchPage.locator(".nexora-calendar-time-grid .nexora-calendar-event").filter({ hasText: title })
+      await expect(task).toBeVisible()
+      await expect(task).toHaveClass(/nexora-calendar-event-compact/)
+
+      const startHandle = task.locator(".nexora-calendar-resize-handle-start")
+      const endHandle = task.locator(".nexora-calendar-resize-handle-end")
+      const dragHandle = task.locator(".nexora-calendar-drag-handle")
+      await expect(startHandle).toBeVisible()
+      await expect(endHandle).toBeVisible()
+      await expect(dragHandle).toBeVisible()
+
+      const geometry = await task.evaluate((element) => {
+        const bounds = (selector) => {
+          const rect = element.querySelector(selector).getBoundingClientRect()
+          return { left: rect.left, right: rect.right, width: rect.width, height: rect.height }
+        }
+        const titleElement = element.querySelector(".nexora-calendar-event-title")
+        return {
+          start: bounds(".nexora-calendar-resize-handle-start"),
+          end: bounds(".nexora-calendar-resize-handle-end"),
+          drag: bounds(".nexora-calendar-drag-handle"),
+          titleDisplay: getComputedStyle(titleElement).display,
+          titleShadow: getComputedStyle(titleElement).textShadow,
+          startTouchAction: getComputedStyle(element.querySelector(".nexora-calendar-resize-handle-start")).touchAction,
+          endTouchAction: getComputedStyle(element.querySelector(".nexora-calendar-resize-handle-end")).touchAction,
+        }
+      })
+      expect(geometry.start.width).toBeGreaterThanOrEqual(24)
+      expect(geometry.end.width).toBeGreaterThanOrEqual(24)
+      expect(geometry.start.height).toBeGreaterThanOrEqual(27)
+      expect(geometry.end.height).toBeGreaterThanOrEqual(27)
+      expect(geometry.start.right).toBeLessThan(geometry.end.left)
+      expect(geometry.end.right).toBeLessThan(geometry.drag.left)
+      expect(geometry.titleDisplay).not.toBe("none")
+      expect(geometry.titleShadow).not.toBe("none")
+      expect(geometry.startTouchAction).toBe("none")
+      expect(geometry.endTouchAction).toBe("none")
+
+      const day = await task.evaluate((element) =>
+        element.closest("[data-calendar-drop-grid='true']")?.getAttribute("data-calendar-drop-day"),
+      )
+      expect(day).toBeTruthy()
+      const nextSlot = touchPage.locator(
+        `.nexora-calendar-time-grid [data-calendar-drop-day="${day}"][data-calendar-drop-minutes="615"]`,
+      )
+      await nextSlot.scrollIntoViewIfNeeded()
+      const slotBounds = await nextSlot.boundingBox()
+      expect(slotBounds).not.toBeNull()
+
+      const resizeBounds = await endHandle.boundingBox()
+      expect(resizeBounds).not.toBeNull()
+      await dispatchTouchPointerSequence(
+        endHandle,
+        { x: resizeBounds.x + resizeBounds.width / 2, y: resizeBounds.y + resizeBounds.height / 2 + slotBounds.height },
+        74,
+      )
+      await expect(task.locator(".nexora-calendar-event-time")).toHaveText("10:00 - 10:30")
+    } finally {
+      await context.close()
+    }
+  })
+
   test("opens quick create with the N shortcut and restores focus after Escape", async ({ page }) => {
     const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true })
     await trigger.focus()
