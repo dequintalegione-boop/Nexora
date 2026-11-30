@@ -1,5 +1,5 @@
 import type { Habit, Task, TaskReminder } from "./types"
-import { isScheduled } from "./logic"
+import { isScheduled } from "./logic.ts"
 
 const MAX_REMINDER_LATENESS_MS = 15 * 60 * 1000
 
