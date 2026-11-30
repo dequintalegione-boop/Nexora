@@ -72,6 +72,12 @@ test("BYSETPOS participates in COUNT, UNTIL and next-occurrence calculations", (
     date: "2026-02-27",
     number: 2,
   })
+
+  const untilRule = { ...rule, count: undefined, until: "2026-02-28" }
+  assert.deepEqual(
+    getRecurrenceOccurrences(untilRule, "2026-01-01", "2026-01-01", "2026-12-31").map(({ date }) => date),
+    ["2026-01-30", "2026-02-27"],
+  )
 })
 
 test("iCalendar RRULE parser and serializer preserve positive and negative BYSETPOS values", () => {
