@@ -67,7 +67,8 @@ export function CalendarPage() {
   const navigate = useNavigate()
   const settings = useNexora((s) => s.settings)
   const updateSettings = useNexora((s) => s.updateSettings)
-  const snapMinutes = settings.calendarSnapMinutes ?? 15
+  // Calendar grid is fixed to 30-minute slots; faint 15-minute guides are drawn in CSS.
+  const snapMinutes = 30
   const pixelsPerHour = settings.calendarPixelsPerHour ?? 88
   const fitToWindow = settings.calendarFitToWindow ?? false
   // The day view always spans the complete local day.
