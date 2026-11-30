@@ -79,6 +79,16 @@ export function CalendarPage() {
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null)
   const quickCreateTriggerRef = useRef<HTMLElement | null>(null)
   const panelTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const closeToolbarPanel = (restoreFocus = false) => {
+    const trigger = panelTriggerRef.current
+    panelTriggerRef.current = null
+    setPanel(null)
+    if (restoreFocus) {
+      window.requestAnimationFrame(() => {
+        if (trigger?.isConnected && !trigger.disabled) trigger.focus()
+      })
+    }
+  }
   const today = isoDate(now)
   const initial = parseISODate(today)
   const [view, setView] = useState<CalendarViewMode>(() => normalizeCalendarView(settings.calendarView))
@@ -1421,12 +1431,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
 
       if (event.key === "Escape" && panel) {
         event.preventDefault()
-        const trigger = panelTriggerRef.current
-        panelTriggerRef.current = null
-        setPanel(null)
-        window.requestAnimationFrame(() => {
-          if (trigger?.isConnected && !trigger.disabled) trigger.focus()
-        })
+        closeToolbarPanel(true)
         return
       }
 
@@ -1479,8 +1484,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
               aria-controls={panel === "filter" ? "nexora-calendar-filter-panel" : undefined}
               onClick={(event) => {
                 if (panel === "filter") {
-                  setPanel(null)
-                  panelTriggerRef.current = null
+                  closeToolbarPanel()
                   return
                 }
                 panelTriggerRef.current = event.currentTarget
@@ -1554,8 +1558,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
               aria-controls={panel === "properties" ? "nexora-calendar-properties-panel" : undefined}
               onClick={(event) => {
                 if (panel === "properties") {
-                  setPanel(null)
-                  panelTriggerRef.current = null
+                  closeToolbarPanel()
                   return
                 }
                 panelTriggerRef.current = event.currentTarget
@@ -1768,7 +1771,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
         </div>
       </div>
 
-      {panel ? <div className="nexora-calendar-backdrop" onPointerDown={() => setPanel(null)} /> : null}
+      {panel ? <div className="nexora-calendar-backdrop" onPointerDown={() => closeToolbarPanel(true)} /> : null}
 
       <div className="nexora-calendar-card">
         {view === "year" ? (
