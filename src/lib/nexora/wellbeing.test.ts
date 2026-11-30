@@ -51,6 +51,7 @@ test("buildMetricsPatch syncs legacy keys", () => {
 
 test("clampMetric", () => {
   const m = DEFAULT_WELLBEING_METRICS[0]!
-  assert.equal(clampMetric(0, m), 1)
+  assert.equal(clampMetric(0, m), 0)
+  assert.equal(clampMetric(-99, m), 0)
   assert.equal(clampMetric(99, m), 10)
 })
