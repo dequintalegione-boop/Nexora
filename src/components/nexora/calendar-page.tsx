@@ -1874,7 +1874,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
 
         {view === "month" ? (
           <div className="p-2">
-            <div className="nexora-calendar-month-weekdays grid grid-cols-7 border-b border-white/10 text-center text-[11px] font-medium text-white/45">
+            <div className="grid grid-cols-7 border-b border-white/10 text-center text-[11px] font-medium text-white/45">
               {CALENDAR_WEEKDAY_LABELS[weekStartsOn].map((label) => <div key={label} className="py-2">{label}</div>)}
             </div>
             <div ref={monthGridRef} className="nexora-calendar-month-grid grid grid-cols-7">
@@ -1893,8 +1893,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                     className={cn(
                       "nexora-calendar-month-cell min-h-[7.5rem] border-b border-r border-white/[0.07] p-1.5 transition hover:bg-white/[0.025]",
                       !inMonth && "opacity-35",
-                      isToday && "nexora-calendar-month-cell-today",
-                      isSelected && "nexora-calendar-month-cell-selected ring-1 ring-inset ring-accent/55",
+                      isSelected && "ring-1 ring-inset ring-accent/55",
                       touchTaskDrag?.active && touchTaskDrag.target?.day === day && "nexora-calendar-drop-target",
                     )}
                     onDragOver={(event) => event.preventDefault()}
