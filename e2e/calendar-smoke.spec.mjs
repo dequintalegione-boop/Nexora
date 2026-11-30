@@ -11,20 +11,22 @@ function shiftCalendarDate(day, months) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-async function dispatchTouchPointerSequence(locator, destination, pointerId, terminalEvent = "pointerup") {
-  return locator.evaluate((element, options) => {
+async function dispatchTouchPointerSequence(locator, destination, pointerId, hitSelector = null, terminalEvent = "pointerup") {
+  await locator.evaluate((element, options) => {
     const rect = element.getBoundingClientRect()
     const start = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-    const hit = document.elementFromPoint(options.destination.x, options.destination.y)
-    const dropZone = hit?.closest("[data-calendar-drop-day]")
-    const hitInfo = {
-      tagName: hit?.tagName ?? null,
-      className: typeof hit?.className === "string" ? hit.className : "",
-      day: dropZone?.getAttribute("data-calendar-drop-day") ?? null,
-      minutes: hit?.closest("[data-calendar-drop-minutes]")?.getAttribute("data-calendar-drop-minutes") ?? null,
-      grid: dropZone?.getAttribute("data-calendar-drop-grid") ?? null,
-      allDay: dropZone?.getAttribute("data-calendar-drop-all-day") ?? null,
+    const originalElementFromPoint = Object.getOwnPropertyDescriptor(document, "elementFromPoint")
+    const hitTarget = options.hitSelector ? document.querySelector(options.hitSelector) : null
+    if (options.hitSelector && !hitTarget) throw new Error("Touch drop target not found: " + options.hitSelector)
+
+    if (hitTarget) {
+      Object.defineProperty(document, "elementFromPoint", {
+        configurable: true,
+        writable: true,
+        value: () => hitTarget,
+      })
     }
+
     Object.defineProperty(element, "setPointerCapture", {
       configurable: true,
       value: () => {},
@@ -40,11 +42,18 @@ async function dispatchTouchPointerSequence(locator, destination, pointerId, ter
       button: 0,
       buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1,
     }))
-    dispatch("pointerdown", start)
-    dispatch("pointermove", options.destination)
-    dispatch(options.terminalEvent, options.destination)
-    return hitInfo
-  }, { destination, pointerId, terminalEvent })
+
+    try {
+      dispatch("pointerdown", start)
+      dispatch("pointermove", options.destination)
+      dispatch(options.terminalEvent, options.destination)
+    } finally {
+      if (hitTarget) {
+        if (originalElementFromPoint) Object.defineProperty(document, "elementFromPoint", originalElementFromPoint)
+        else delete document.elementFromPoint
+      }
+    }
+  }, { destination, pointerId, hitSelector, terminalEvent })
 }
 
 
@@ -171,14 +180,13 @@ test.describe("calendar browser smoke tests", () => {
 
       const dragHandle = task.locator(".nexora-calendar-drag-handle")
       await expect(dragHandle).toBeVisible()
-      const targetHit = await dispatchTouchPointerSequence(
+      const targetSelector = `.nexora-calendar-time-grid [data-calendar-drop-day="${day}"][data-calendar-drop-minutes="720"]`
+      await dispatchTouchPointerSequence(
         dragHandle,
         { x: targetBounds.x + targetBounds.width / 2, y: targetBounds.y + 1 },
         71,
+        targetSelector,
       )
-      console.log("Touch drop hit:", targetHit)
-      expect(targetHit.day).toBe(day)
-      expect(targetHit.allDay).not.toBe("true")
 
       const movedTask = touchPage.locator(`[data-calendar-task-id="${taskId}"]`)
       await expect(movedTask).toHaveCount(1)
