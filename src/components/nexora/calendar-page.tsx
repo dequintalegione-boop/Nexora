@@ -311,7 +311,7 @@ export function CalendarPage() {
   const calendarEventColorMode = normalizeCalendarEventColorMode(settings.calendarEventColorMode)
   const calendarTaskColorStyle = (task: CalendarTask) => {
     const color = getCalendarEventColor(task, calendarEventColorMode)
-    return { borderColor: color, color }
+    return { borderLeftColor: color }
   }
 
   const calendarColorLegendItems = calendarEventColorMode === "priority"
@@ -728,7 +728,7 @@ export function CalendarPage() {
   const eventChipClass = (task: CalendarTask, kind: "scheduled" | "due") =>
     cn(
       "nexora-calendar-event-chip block w-full truncate rounded-md border px-1.5 py-1 text-left text-[11px] leading-tight transition hover:brightness-110 focus-visible:z-20",
-      isDoneStatus(task.status, settings) && "opacity-55 line-through",
+      isDoneStatus(task.status, settings) && "opacity-55 line-through nexora-calendar-event-completed",
       (kind === "due" || task.virtualOccurrence) && "border-dashed",
     )
 
@@ -1889,7 +1889,6 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                     className={cn(
                       "nexora-calendar-month-cell min-h-[7.5rem] border-b border-r border-white/[0.07] p-1.5 transition hover:bg-white/[0.025]",
                       !inMonth && "opacity-35",
-                      isToday && "bg-accent/[0.06]",
                       isSelected && "ring-1 ring-inset ring-accent/55",
                       touchTaskDrag?.active && touchTaskDrag.target?.day === day && "nexora-calendar-drop-target",
                     )}
