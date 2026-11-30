@@ -52,7 +52,7 @@ export function TaskDialog() {
     })
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setTaskId(null)}>
-        <Card className="w-full max-w-md space-y-4 p-5" onClick={(event) => event.stopPropagation()}>
+        <Card className="!bg-[#11171d] w-full max-w-md space-y-4 p-5" onClick={(event) => event.stopPropagation()}>
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-teal-300">Повторяющаяся задача</p>
             <h2 className="mt-1 text-lg font-semibold">{task.title}</h2>
@@ -122,7 +122,7 @@ export function TaskDialog() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setTaskId(null)}>
-      <Card className="w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+      <Card className="!bg-[#11171d] w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
         {task.recurrenceParentId && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-400/20 bg-teal-400/[0.06] p-3">
             <p className="min-w-0 flex-1 text-xs text-teal-100">
