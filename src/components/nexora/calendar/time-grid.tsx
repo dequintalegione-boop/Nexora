@@ -163,11 +163,11 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
         return
       }
 
-      const movedTask = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-calendar-task-id]"))
-        .find((element) =>
-          element.dataset.calendarTaskId === pending.taskId &&
-          element.closest<HTMLElement>("[data-calendar-drop-grid]")?.dataset.calendarDropDay === pending.day,
-        )
+      const candidates = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-calendar-task-id]"))
+        .filter((element) => element.dataset.calendarTaskId === pending.taskId)
+      const movedTask = candidates.find((element) =>
+        element.closest<HTMLElement>("[data-calendar-drop-grid]")?.dataset.calendarDropDay === pending.day,
+      ) ?? candidates[0]
 
       if (movedTask) {
         movedTask.focus()
@@ -177,7 +177,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
       }
 
       attempts += 1
-      if (successfulFocuses >= 2 || attempts >= 10) {
+      if (successfulFocuses >= 2 || attempts >= 16) {
         pendingTaskFocus.current = null
         pendingTaskFocusFrame.current = null
         return
