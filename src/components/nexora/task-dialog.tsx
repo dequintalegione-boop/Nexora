@@ -632,9 +632,10 @@ export function TaskDialog() {
                 </div>
               )}
             </div>
-            {task.recurrenceRule && (
-              <div>
-                <label className="text-xs text-muted">Позиции совпадений (BYSETPOS; через запятую)</label>
+          )}
+          {task.recurrenceRule && (
+            <div>
+              <label className="text-xs text-muted">Позиции совпадений (BYSETPOS; через запятую)</label>
                 <Input
                   className="w-full"
                   value={(task.recurrenceRule.bySetPos ?? []).join(", ")}
@@ -659,8 +660,7 @@ export function TaskDialog() {
                   }}
                 />
                 <p className="mt-1 text-[11px] text-muted">1 — первое совпадение, −1 — последнее, 2 — второе. Работает внутри выбранного периода повторения.</p>
-              </div>
-            )}
+            </div>
           )}
 
           {(task.recurrenceRule || task.recurrenceParentId) && (
