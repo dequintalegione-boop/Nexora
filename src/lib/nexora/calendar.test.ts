@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { getAgendaLoadIncrement, getCalendarAutoScrollDelta, getCalendarCreatePatch, getCalendarCreateRange, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarDropPatch, getCalendarKeyboardResizeRange, getCalendarResizePatch, getCalendarResizeDeltaSteps, getCalendarResizeRange, getCalendarSelectionRange, getCalendarSessionRange, getCalendarSessionRanges, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
+import { getAgendaLoadIncrement, getCalendarAutoScrollDelta, getCalendarCreatePatch, getCalendarCreateRange, getCalendarDayActivity, getCalendarDayDropPatch, getCalendarDayTaskCounts, getCalendarDropMinutes, getCalendarFitPixelsPerHour, getCalendarKeyboardDayOffset, getCalendarKeyboardMonthTarget, getCalendarDropPatch, getCalendarKeyboardResizeRange, getCalendarResizePatch, getCalendarResizeDeltaSteps, getCalendarResizeRange, getCalendarSelectionRange, getCalendarSessionRange, getCalendarSessionRanges, getCalendarTaskTime, isCalendarTaskDueOnlyOnDay, layoutCalendarEvents } from "./calendar.ts"
 import { dateTimeLocalDateKey, dateTimeLocalInputValue, dateTimeLocalNextDayStartValue, isoDate, localDateTimeInputToISO } from "./dates.ts"
 import type { Task, TimeSession } from "./types.ts"
 
@@ -363,6 +363,16 @@ test("month calendar keyboard movement follows days and the configured week boun
   assert.equal(getCalendarKeyboardDayOffset("End", "2026-11-29", 0), 6)
   assert.equal(getCalendarKeyboardDayOffset("PageDown", "2026-11-29"), null)
   assert.equal(getCalendarKeyboardDayOffset("ArrowLeft", "2026-02-31"), null)
+})
+
+test("PageUp and PageDown move the calendar by a month and Shift moves by a year", () => {
+  assert.equal(getCalendarKeyboardMonthTarget("PageUp", "2026-03-31"), "2026-02-28")
+  assert.equal(getCalendarKeyboardMonthTarget("PageDown", "2024-01-31"), "2024-02-29")
+  assert.equal(getCalendarKeyboardMonthTarget("PageDown", "2026-12-31"), "2027-01-31")
+  assert.equal(getCalendarKeyboardMonthTarget("PageUp", "2024-02-29", true), "2023-02-28")
+  assert.equal(getCalendarKeyboardMonthTarget("PageDown", "2024-02-29", true), "2025-02-28")
+  assert.equal(getCalendarKeyboardMonthTarget("PageDown", "2026-02-31"), null)
+  assert.equal(getCalendarKeyboardMonthTarget("ArrowRight", "2026-11-29"), null)
 })
 
 test("fit-to-window computes a readable hour height from the available planner viewport", () => {

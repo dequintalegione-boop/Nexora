@@ -1,5 +1,16 @@
 import { expect, test } from "@playwright/test"
 
+function shiftCalendarDate(day, months) {
+  const date = new Date(`${day}T12:00:00`)
+  const dayOfMonth = date.getDate()
+  date.setDate(1)
+  date.setMonth(date.getMonth() + months)
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0, 12).getDate()
+  date.setDate(Math.min(dayOfMonth, lastDay))
+  const pad = (value) => String(value).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
 test.describe("calendar browser smoke tests", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/calendar")
@@ -103,4 +114,39 @@ test.describe("calendar browser smoke tests", () => {
     expectedDate.setDate(expectedDate.getDate() + 1)
     expect(nextDate).toBe(expectedDate.toISOString().slice(0, 10))
   })
+
+  test("moves the month grid by month and year with keyboard shortcuts", async ({ page }) => {
+    await page.getByRole("button", { name: "Месяц", exact: true }).click()
+
+    const focusedDay = page.locator(".nexora-calendar-month-grid [data-month-day]:focus")
+    await expect(focusedDay).toBeVisible()
+    const initialDate = await focusedDay.getAttribute("data-month-day")
+    expect(initialDate).not.toBeNull()
+
+    await page.keyboard.press("PageDown")
+    const nextMonth = shiftCalendarDate(initialDate, 1)
+    await expect(focusedDay).toHaveAttribute("data-month-day", nextMonth)
+
+    await page.keyboard.press("Shift+PageDown")
+    const nextYear = shiftCalendarDate(nextMonth, 12)
+    await expect(focusedDay).toHaveAttribute("data-month-day", nextYear)
+  })
+
+  test("moves the mini calendar by month and year with keyboard shortcuts", async ({ page }) => {
+    await page.locator(".nexora-calendar-mini-toggle").click()
+
+    const focusedDay = page.locator(".nexora-calendar-mini-popover [data-mini-day]:focus")
+    await expect(focusedDay).toBeVisible()
+    const initialDate = await focusedDay.getAttribute("data-mini-day")
+    expect(initialDate).not.toBeNull()
+
+    await page.keyboard.press("PageUp")
+    const previousMonth = shiftCalendarDate(initialDate, -1)
+    await expect(focusedDay).toHaveAttribute("data-mini-day", previousMonth)
+
+    await page.keyboard.press("Shift+PageUp")
+    const previousYear = shiftCalendarDate(previousMonth, -12)
+    await expect(focusedDay).toHaveAttribute("data-mini-day", previousYear)
+  })
+
 })

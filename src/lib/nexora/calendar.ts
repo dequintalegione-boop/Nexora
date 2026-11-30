@@ -1,4 +1,4 @@
-import { dateTimeLocalDateKey } from "./dates.ts"
+import { dateTimeLocalDateKey, isoDate } from "./dates.ts"
 import type { Task, TimeSession } from "./types"
 
 function localDateTime(day: string, minutes: number): string {
@@ -552,6 +552,33 @@ export function getCalendarKeyboardDayOffset(
   if (key === "Home") return weekdayOffset === 0 ? 0 : -weekdayOffset
   if (key === "End") return 6 - weekdayOffset
   return null
+}
+
+/** Move the focused calendar date by one month (or one year with Shift), clamping month-end dates. */
+export function getCalendarKeyboardMonthTarget(
+  key: string,
+  day: string,
+  shiftKey = false,
+): string | null {
+  if (key !== "PageUp" && key !== "PageDown") return null
+
+  const date = new Date(`${day}T12:00:00`)
+  const [year, month, dayOfMonth] = day.split("-").map(Number)
+  if (
+    !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day) ||
+    !Number.isFinite(date.getTime()) ||
+    date.getFullYear() !== year ||
+    date.getMonth() + 1 !== month ||
+    date.getDate() !== dayOfMonth
+  ) return null
+
+  const monthDelta = (key === "PageUp" ? -1 : 1) * (shiftKey ? 12 : 1)
+  const originalDay = date.getDate()
+  date.setDate(1)
+  date.setMonth(date.getMonth() + monthDelta)
+  const lastDayOfMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0, 12).getDate()
+  date.setDate(Math.min(originalDay, lastDayOfMonth))
+  return isoDate(date)
 }
 
 /** Return the next agenda chunk size without exceeding the view's bounded day window. */

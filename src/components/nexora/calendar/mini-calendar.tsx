@@ -5,6 +5,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react"
 import { addDays, parseISODate } from "@/lib/nexora/dates"
 import {
   getCalendarKeyboardDayOffset,
+  getCalendarKeyboardMonthTarget,
   type CalendarDayActivity,
 } from "@/lib/nexora/calendar"
 import type { CalendarDailyActivity } from "@/lib/nexora/calendar-daily-activity"
@@ -74,6 +75,15 @@ export function MiniCalendar({
   }
 
   const handleDayKeyDown = (event: KeyboardEvent<HTMLButtonElement>, day: string) => {
+    const monthTarget = getCalendarKeyboardMonthTarget(event.key, day, event.shiftKey)
+    if (monthTarget) {
+      event.preventDefault()
+      const nextDate = parseISODate(monthTarget)
+      onCursorChange({ year: nextDate.getFullYear(), month: nextDate.getMonth() })
+      window.requestAnimationFrame(() => focusDay(monthTarget))
+      return
+    }
+
     const offset = getCalendarKeyboardDayOffset(event.key, day, weekStartsOn)
     if (offset === null) return
 
@@ -164,9 +174,10 @@ export function MiniCalendar({
                   data-mini-day={day}
                   aria-current={day === today ? "date" : undefined}
                   aria-pressed={day === selected}
-                  aria-label={dayLabel + ". Запланировано: " + scheduled + "; дедлайны: " + deadlines + "; завершено: " + completed + "; временные блоки: " + timeBlocks + "; сессии: " + sessionsCount + "; привычек по плану: " + (daily?.habitsDue ?? 0) + "; выполнено привычек: " + (daily?.habitsDone ?? 0) + "; записей дневника: " + (daily?.hasJournalEntry ? 1 : 0) + "."}
+                  aria-label={dayLabel + ". Запланировано: " + scheduled + "; дедлайны: " + deadlines + "; завершено: " + completed + "; временные блоки: " + timeBlocks + "; сессии: " + sessionsCount + "; привычек по плану: " + (daily?.habitsDue ?? 0) + "; выполнено привычек: " + (daily?.habitsDone ?? 0) + "; записей дневника: " + (daily?.hasJournalEntry ? 1 : 0) + ". PageUp и PageDown — по месяцам; Shift+PageUp и Shift+PageDown — по годам."}
                   title={dayLabel}
                   tabIndex={day === focusDayForTab ? 0 : -1}
+                  aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End PageUp PageDown Shift+PageUp Shift+PageDown"
                   className={cn(
                     "nexora-calendar-mini-day",
                     day === today && "nexora-calendar-mini-day-today",
