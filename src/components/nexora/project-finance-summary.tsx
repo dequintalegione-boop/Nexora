@@ -6,7 +6,13 @@ const formatMoney = (value: number, currency: FinanceCurrency) => new Intl.Numbe
 
 export function ProjectFinanceSummary({ projectId, directionId }: { projectId?: string; directionId?: string }) {
   const transactions = useNexora((state) => state.transactions)
-  const related = transactions.filter((item) => projectId ? item.projectId === projectId : directionId ? item.directionId === directionId : false)
+  const projects = useNexora((state) => state.projects)
+  const directionProjectIds = new Set(projects.filter((project) => project.directionId === directionId).map((project) => project.id))
+  const related = transactions.filter((item) => projectId
+    ? item.projectId === projectId
+    : directionId
+      ? item.directionId === directionId || Boolean(item.projectId && directionProjectIds.has(item.projectId))
+      : false)
   const currencies = [...new Set(related.map((item) => item.currency))]
   return <div className="mt-6 border-t border-white/10 pt-5">
     <div className="mb-3 flex items-center justify-between gap-3"><div><h3 className="text-sm font-semibold">Финансы</h3><p className="mt-1 text-xs text-white/40">Операции, связанные с {projectId ? "проектом" : "направлением"}</p></div><Link to="/finance" className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/70 hover:bg-white/[0.06]">Открыть финансы</Link></div>
