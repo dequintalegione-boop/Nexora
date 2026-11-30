@@ -74,6 +74,7 @@ export type IcsExportOptions = {
 type VEventOptions = {
   uid?: string
   recurrenceId?: string
+  timeZone?: string
 }
 
 function taskEventDay(task: Task): string | undefined {
@@ -190,7 +191,7 @@ function createVEvent(
   if (task.startAt && !task.allDay) {
     const start = new Date(task.startAt)
     if (Number.isNaN(start.getTime())) return null
-    const timeZone = normalizeIanaTimeZone(task.timezone)
+    const timeZone = normalizeIanaTimeZone(options.timeZone ?? task.timezone)
     lines.push(
       timeZone
         ? "DTSTART;TZID=" + timeZone + ":" + formatIcsDateTimeInZone(start, timeZone)
@@ -294,6 +295,7 @@ export function serializeTasksIcs(tasks: Task[], options: IcsExportOptions = {})
       const override = createVEvent(child, now, {
         uid: root.id + "@nexora.local",
         recurrenceId: recurrenceIdProperty(root, child.occurrenceDate),
+        timeZone: root.timezone,
       })
       if (override) events.push(override)
     }
