@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { getDueTaskReminders, getTaskReminderTimestamp } from "../src/lib/nexora/reminders.ts"
+import { getDueHabitReminders, getDueTaskReminders, getHabitReminderTimestamp, getTaskReminderTimestamp } from "../src/lib/nexora/reminders.ts"
 import { createReminderTriggeredEventInput } from "../src/lib/nexora/reminder-events.ts"
 import { createTaskDomainEvent, TaskEventBus } from "../src/lib/nexora/task-events.ts"
 
@@ -110,4 +110,48 @@ test("rejects reminder event inputs without valid identifiers or timestamps", ()
     scheduledAt: Number.NaN,
     triggeredAt: "not-a-date",
   }))
+})
+
+
+const baseHabit = {
+  id: "habit-1",
+  createdAt: "2026-02-01T00:00:00.000Z",
+  updatedAt: "2026-02-01T00:00:00.000Z",
+  title: "Читать",
+  measurementType: "boolean",
+  schedule: { days: [1] },
+  active: true,
+}
+
+test("calculates a habit reminder at the configured local time on a scheduled day", () => {
+  const habit = { ...baseHabit, reminderTime: "07:00" }
+  const date = "2026-02-02" // Monday
+  const expected = new Date(2026, 1, 2, 7, 0).getTime()
+  assert.equal(getHabitReminderTimestamp(habit, date), expected)
+
+  const now = new Date(2026, 1, 2, 7, 5).getTime()
+  assert.deepEqual(getDueHabitReminders([habit], now).map((item) => item.scheduledAt), [expected])
+})
+
+test("does not schedule habit reminders on inactive, paused, archived or unscheduled days", () => {
+  const reminder = { ...baseHabit, reminderTime: "07:00" }
+  const now = new Date(2026, 1, 2, 7, 5).getTime()
+  const habits = [
+    reminder,
+    { ...reminder, id: "paused", active: false },
+    { ...reminder, id: "archived", archived: true },
+    { ...reminder, id: "wrong-day", schedule: { days: [2] } },
+    { ...reminder, id: "not-started", startDate: "2026-02-03" },
+    { ...reminder, id: "ended", endDate: "2026-02-01" },
+    { ...reminder, id: "invalid-time", reminderTime: "25:90" },
+  ]
+  assert.deepEqual(getDueHabitReminders(habits, now).map((item) => item.habit.id), ["habit-1"])
+})
+
+test("does not deliver future or stale habit reminders", () => {
+  const habit = { ...baseHabit, reminderTime: "07:00" }
+  const before = new Date(2026, 1, 2, 6, 59).getTime()
+  const tooLate = new Date(2026, 1, 2, 7, 20).getTime()
+  assert.deepEqual(getDueHabitReminders([habit], before), [])
+  assert.deepEqual(getDueHabitReminders([habit], tooLate), [])
 })
