@@ -413,13 +413,12 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                         height < 56 && "nexora-calendar-event-compact",
                         height < 30 && "nexora-calendar-event-tiny",
                         task.dueDate === day && "nexora-calendar-event-has-deadline",
-                        isDoneStatus(task.status, settings) && "opacity-55",
+                        isDoneStatus(task.status, settings) && "opacity-55 nexora-calendar-event-completed",
                         (task.virtualOccurrence || isDueOnly) && "border-dashed",
                         resizeDraft?.taskId === task.id && "ring-1 ring-white/70",
                       )}
                       style={{
-                        borderColor: eventColor,
-                        color: eventColor,
+                        borderLeftColor: eventColor,
                         top,
                         height,
                         left: `calc(${layoutItem.leftPercent}% + 2px)`,
