@@ -1,4 +1,5 @@
-import type { Task, TaskReminder } from "./types"
+import type { Habit, Task, TaskReminder } from "./types"
+import { isScheduled } from "./logic"
 
 const MAX_REMINDER_LATENESS_MS = 15 * 60 * 1000
 
@@ -51,4 +52,48 @@ export function getDueTaskReminders(
     }
   }
   return due.sort((a, b) => a.scheduledAt - b.scheduledAt)
+}
+
+
+export interface DueHabitReminder {
+  habit: Habit
+  scheduledAt: number
+}
+
+/** Resolve a habit's local reminder time on a date where it is scheduled. */
+export function getHabitReminderTimestamp(habit: Habit, date: string): number | null {
+  if (!habit.reminderTime || !isScheduled(habit, date)) return null
+  const match = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.exec(habit.reminderTime)
+  if (!match) return null
+
+  const [year, month, day] = date.slice(0, 10).split("-").map(Number)
+  const [hour, minute] = habit.reminderTime.split(":").map(Number)
+  if (![year, month, day, hour, minute].every(Number.isFinite)) return null
+
+  const timestamp = new Date(year!, month! - 1, day!, hour!, minute!, 0, 0).getTime()
+  return Number.isFinite(timestamp) ? timestamp : null
+}
+
+/** Returns scheduled habit reminders in the short delivery window, in local time. */
+export function getDueHabitReminders(
+  habits: Habit[],
+  now = Date.now(),
+  maxLatenessMs = MAX_REMINDER_LATENESS_MS,
+): DueHabitReminder[] {
+  const localNow = new Date(now)
+  if (!Number.isFinite(localNow.getTime())) return []
+  const today = [
+    localNow.getFullYear(),
+    String(localNow.getMonth() + 1).padStart(2, "0"),
+    String(localNow.getDate()).padStart(2, "0"),
+  ].join("-")
+  const lateness = Number.isFinite(maxLatenessMs) ? Math.max(0, maxLatenessMs) : MAX_REMINDER_LATENESS_MS
+
+  return habits
+    .flatMap((habit) => {
+      const scheduledAt = getHabitReminderTimestamp(habit, today)
+      if (scheduledAt == null || scheduledAt > now || scheduledAt < now - lateness) return []
+      return [{ habit, scheduledAt }]
+    })
+    .sort((a, b) => a.scheduledAt - b.scheduledAt)
 }
