@@ -52,4 +52,54 @@ test.describe("calendar browser smoke tests", () => {
     expect(bounds.x).toBeGreaterThanOrEqual(0)
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(390)
   })
+
+  test("opens quick create with the N shortcut and restores focus after Escape", async ({ page }) => {
+    const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true })
+
+    await page.keyboard.press("N")
+
+    const composer = page.locator(".nexora-quick")
+    const titleInput = composer.getByPlaceholder("Название задачи")
+    await expect(composer).toBeVisible()
+    await expect(titleInput).toBeFocused()
+
+    await page.keyboard.press("Escape")
+
+    await expect(composer).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+  })
+
+  test("creates an all-day task from quick create and displays it in the month", async ({ page }) => {
+    await page.getByRole("button", { name: "Месяц" }).click()
+    await page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true }).click()
+
+    const composer = page.locator(".nexora-quick")
+    const title = `E2E calendar task ${Date.now()}`
+    await composer.getByPlaceholder("Название задачи").fill(title)
+    await composer.getByRole("button", { name: "На весь день" }).click()
+    await expect(composer).toContainText("Весь день")
+    await composer.getByRole("button", { name: "Создать" }).click()
+
+    await expect(composer).toHaveCount(0)
+    await expect(page.locator("[data-calendar-task-id]").filter({ hasText: title })).toBeVisible()
+  })
+
+  test("moves keyboard focus to the next date in the month grid", async ({ page }) => {
+    await page.getByRole("button", { name: "Месяц" }).click()
+
+    const focusedDay = page.locator(".nexora-calendar-month-grid [data-month-day]:focus")
+    await expect(focusedDay).toBeVisible()
+    const currentDate = await focusedDay.getAttribute("data-month-day")
+    expect(currentDate).not.toBeNull()
+
+    await page.keyboard.press("ArrowRight")
+
+    const nextFocusedDay = page.locator(".nexora-calendar-month-grid [data-month-day]:focus")
+    await expect(nextFocusedDay).toBeVisible()
+    const nextDate = await nextFocusedDay.getAttribute("data-month-day")
+
+    const expectedDate = new Date(`${currentDate}T12:00:00`)
+    expectedDate.setDate(expectedDate.getDate() + 1)
+    expect(nextDate).toBe(expectedDate.toISOString().slice(0, 10))
+  })
 })
