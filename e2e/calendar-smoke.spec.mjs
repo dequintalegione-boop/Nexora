@@ -586,6 +586,9 @@ test.describe("calendar browser smoke tests", () => {
 
       const composer = mobilePage.locator(".nexora-quick")
       await expect(composer).toBeVisible()
+      await composer.evaluate(async (element) => {
+        await Promise.all(element.getAnimations().map((animation) => animation.finished))
+      })
       const controls = [
         composer.locator(".nexora-quick-close"),
         composer.locator(".nexora-quick-input"),
