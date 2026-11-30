@@ -64,9 +64,13 @@ test.describe("calendar browser smoke tests", () => {
     await expect(page.locator(".nexora-calendar-page-title")).toContainText("Календарь")
   })
 
-  test("shows the calendar through the 24:00 day boundary", async ({ page }) => {
+  test("shows the calendar through the 24:00 boundary and marks the current time", async ({ page }) => {
     await expect(page.locator("[data-calendar-end-time='true']")).toHaveText("24:00")
     await expect(page.locator(".nexora-calendar-time-grid [data-calendar-drop-minutes='0']").first()).toBeVisible()
+
+    await page.getByRole("button", { name: "Сегодня", exact: true }).click()
+    await page.getByRole("button", { name: "День", exact: true }).click()
+    await expect(page.locator('[data-calendar-now-marker="true"]')).toBeVisible()
   })
 
   test("filters calendar tasks by direction inherited from their projects", async ({ page }) => {
