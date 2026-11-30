@@ -2829,3 +2829,7 @@
 .nexora-calendar-add-task:active { cursor:grabbing; }
 .nexora-calendar-add-task span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (max-width: 700px) { .nexora-calendar-add-panel { left:.5rem; right:.5rem; top:auto; bottom:.5rem; width:auto; max-height:45vh; } }
+
+/* Native browser date/time pickers use the dark Nexora palette. */
+input[type="date"], input[type="datetime-local"] { color-scheme: dark; cursor: pointer; }
+input[type="date"]::-webkit-calendar-picker-indicator, input[type="datetime-local"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .8; }
