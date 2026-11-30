@@ -5,6 +5,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react"
 import { addDays, parseISODate } from "@/lib/nexora/dates"
 import {
   getCalendarKeyboardDayOffset,
+  getCalendarKeyboardMonthTarget,
   type CalendarDayActivity,
 } from "@/lib/nexora/calendar"
 import type { CalendarDailyActivity } from "@/lib/nexora/calendar-daily-activity"
@@ -74,6 +75,15 @@ export function MiniCalendar({
   }
 
   const handleDayKeyDown = (event: KeyboardEvent<HTMLButtonElement>, day: string) => {
+    const monthTarget = getCalendarKeyboardMonthTarget(event.key, day, event.shiftKey)
+    if (monthTarget) {
+      event.preventDefault()
+      const nextDate = parseISODate(monthTarget)
+      onCursorChange({ year: nextDate.getFullYear(), month: nextDate.getMonth() })
+      window.requestAnimationFrame(() => focusDay(monthTarget))
+      return
+    }
+
     const offset = getCalendarKeyboardDayOffset(event.key, day, weekStartsOn)
     if (offset === null) return
 
