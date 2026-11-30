@@ -58,6 +58,7 @@ test("migrates version 0 profile to current schema", () => {
   assert.equal(result.data.schemaVersion, CURRENT_SCHEMA_VERSION)
   assert.ok(Array.isArray(result.data.automationRules))
   assert.ok(Array.isArray(result.data.automationRuns))
+  assert.deepEqual(result.data.transactions, [])
   assert.deepEqual(result.data.tasks[0].dependsOn, [])
   assert.ok(Array.isArray(result.data.tasks[0].history))
   assert.equal(result.data.settings.calendarSnapMinutes, 30)
@@ -93,9 +94,10 @@ test("null/undefined input yields empty current-schema shell", () => {
   assert.equal(result.data.schemaVersion, CURRENT_SCHEMA_VERSION)
   assert.deepEqual(result.data.automationRules, [])
   assert.deepEqual(result.data.automationRuns, [])
+  assert.deepEqual(result.data.transactions, [])
 })
 
-test("snapshot helpers do not throw without localStorage writes in node", () => {
+test("migrates a v4 profile and preserves existing collections while adding finance", () => {\n  const current = migratePersistedData(minimalV0()).data\n  const versionFour: Persisted = { ...current, schemaVersion: 4, transactions: undefined }\n  const result = migratePersistedData(versionFour)\n  assert.equal(result.fromVersion, 4)\n  assert.equal(result.toVersion, CURRENT_SCHEMA_VERSION)\n  assert.deepEqual(result.data.transactions, [])\n  assert.equal(result.data.tasks[0].id, "t1")\n})\ntest("snapshot helpers do not throw without localStorage writes in node", () => {
   clearMigrationSnapshot()
   const snap = readMigrationSnapshot()
   assert.equal(snap, null)
