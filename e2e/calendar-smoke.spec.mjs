@@ -679,6 +679,72 @@ test.describe("calendar browser smoke tests", () => {
     await expect(nextDaySlot).toBeFocused()
   })
 
+  test("moves and resizes a timed event with keyboard shortcuts", async ({ page }) => {
+    await page.getByRole("button", { name: "Неделя", exact: true }).click()
+
+    const grid = page.locator(".nexora-calendar-time-grid")
+    await expect(grid).toBeVisible()
+    const firstSlot = grid.locator('[data-calendar-drop-minutes][tabindex="0"]')
+    await expect(firstSlot).toBeVisible()
+
+    const slot = await firstSlot.evaluate((element) => ({
+      day: element.getAttribute("data-calendar-drop-day"),
+      minutes: Number(element.getAttribute("data-calendar-drop-minutes")),
+    }))
+    expect(slot.day).not.toBeNull()
+
+    await firstSlot.focus()
+    await page.keyboard.press("Enter")
+
+    const composer = page.locator(".nexora-quick")
+    const titleInput = composer.getByPlaceholder("Название задачи")
+    const title = `E2E keyboard event ${Date.now()}`
+    await titleInput.fill(title)
+    await composer.getByRole("button", { name: "Создать", exact: true }).click()
+
+    const event = page.locator("[data-calendar-task-id]").filter({ hasText: title })
+    await expect(event).toBeVisible()
+    await expect(event).toBeFocused()
+
+    const before = await event.evaluate((element) => ({
+      day: element.closest('[data-calendar-drop-grid="true"]')?.getAttribute("data-calendar-drop-day"),
+      range: element.querySelector(".nexora-calendar-event-time")?.textContent?.trim() ?? "",
+    }))
+    expect(before.day).toBe(slot.day)
+    expect(before.range).toMatch(/^\\d{2}:\\d{2}\\s*[–-]\\s*\\d{2}:\\d{2}$/)
+
+    await page.keyboard.press("Control+ArrowRight")
+    await expect(event).toBeFocused()
+
+    const moved = await event.evaluate((element) => ({
+      day: element.closest('[data-calendar-drop-grid="true"]')?.getAttribute("data-calendar-drop-day"),
+      range: element.querySelector(".nexora-calendar-event-time")?.textContent?.trim() ?? "",
+    }))
+    const expectedDay = new Date(`${before.day}T12:00:00`)
+    expectedDay.setDate(expectedDay.getDate() + 1)
+    expect(moved.day).toBe(expectedDay.toISOString().slice(0, 10))
+    expect(moved.range).toBe(before.range)
+
+    await page.keyboard.press("Shift+ArrowDown")
+    const resized = await event.locator(".nexora-calendar-event-time").textContent()
+    expect(resized).not.toBeNull()
+    const parseRange = (value) => {
+      const match = value.match(/(\\d{2}):(\\d{2})\\s*[–-]\\s*(\\d{2}):(\\d{2})/)
+      if (!match) return null
+      return {
+        start: Number(match[1]) * 60 + Number(match[2]),
+        end: Number(match[3]) * 60 + Number(match[4]),
+      }
+    }
+    const previousRange = parseRange(before.range)
+    const nextRange = parseRange(resized)
+    expect(previousRange).not.toBeNull()
+    expect(nextRange).not.toBeNull()
+    expect(nextRange.start).toBe(previousRange.start)
+    expect(nextRange.end).toBeGreaterThan(previousRange.end)
+    await expect(event).toBeFocused()
+  })
+
   test("moves keyboard focus to the next date in the month grid", async ({ page }) => {
     await page.getByRole("button", { name: "Месяц" }).click()
 
