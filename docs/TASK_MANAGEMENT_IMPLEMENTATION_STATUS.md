@@ -20,6 +20,7 @@
 - **Pomodoro phase-end sound/notification:** Web Audio chime + browser Notification on phase boundary (app open); settings soundEnabled / notifyOnPhaseEnd; dedupe per phase; toggles on Timer page.
 - **Dashboard widget span sizes (PRODUCT_SPECIFICATION §3.2):** cycle 1/2/3 columns in edit mode; spans stored in settings.widgetSpans and inside saved layouts.
 - **Dashboard layout presets (PRODUCT_SPECIFICATION §3.2):** именованные раскладки панели (dashboardLayouts / activeLayoutId), сохранение/обновление/переименование/удаление, сброс к стандартной, миграция схемы v2→v3, UI в режиме «Виджеты», возврат скрытых виджетов.
+- **Редактор расположения Dashboard:** порядок виджетов изменяется перетаскиванием строк или кнопками перемещения вверх/вниз; ширина каждой карточки настраивается как обычная, широкая или на всю строку. Порядок и ширина сохраняются в настройках профиля и снимках именованных раскладок; неизвестные/дублированные ID старого профиля нормализуются без потери известных виджетов. Полный каталог произвольно подключаемых виджетов пока остаётся отдельной задачей.
 
 
 - Подключена актуальная точка входа приложения с TanStack Router.
