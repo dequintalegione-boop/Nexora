@@ -338,7 +338,10 @@ export function Dashboard() {
     <div className="space-y-8 p-4 md:p-8">
       <section className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="mb-3 flex flex-wrap items-center gap-3">\n            <p className="eyebrow capitalize">{dateLabel}</p>\n            <time className="rounded-full border border-white/10 bg-white/[0.045] px-2.5 py-1 text-xs font-semibold tabular-nums tracking-wide text-white/75" dateTime={clockNow.toISOString()}>{clockLabel}</time>\n          </div>
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <p className="eyebrow capitalize">{dateLabel}</p>
+            <time className="rounded-full border border-white/10 bg-white/[0.045] px-2.5 py-1 text-xs font-semibold tabular-nums tracking-wide text-white/75" dateTime={clockNow.toISOString()}>{clockLabel}</time>
+          </div>
           <h1 className="text-[22px] font-medium tracking-tight text-white/70">{hello}</h1>
           <p className="mt-2 text-sm text-white/40">
             {done}/{total} · осталось {todayOpen} · привычки {habitsDone}/{habitsToday.length}
