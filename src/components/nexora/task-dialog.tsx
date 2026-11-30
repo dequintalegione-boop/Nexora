@@ -640,29 +640,31 @@ export function TaskDialog() {
             <div>
               <label className="text-xs text-muted">Позиции совпадений (BYSETPOS; через запятую)</label>
               <Input
-                  aria-label="Позиции совпадений BYSETPOS"
-                  className="w-full"
-                  value={(task.recurrenceRule.bySetPos ?? []).join(", ")}
-                  placeholder="Например: 1 или -1"
-                  disabled={!(
-                    task.recurrenceRule.byDay?.length ||
-                    (task.recurrenceRule.frequency === "weekly" && task.recurrenceRule.weekdays?.length) ||
-                    task.recurrenceRule.byMonthDay?.length ||
-                    task.recurrenceRule.byMonth?.length
-                  )}
-                  onChange={(e) => {
-                    const values = e.target.value
-                      .split(",")
+                aria-label="Позиции совпадений BYSETPOS"
+                className="w-full"
+                key={task.id + ":" + task.recurrenceRule.frequency + ":" + (task.recurrenceRule.bySetPos ?? []).join(",")}
+                defaultValue={(task.recurrenceRule.bySetPos ?? []).join(", ")}
+                placeholder="Например: 1 или -1"
+                disabled={!(
+                  task.recurrenceRule.byDay?.length ||
+                  (task.recurrenceRule.frequency === "weekly" && task.recurrenceRule.weekdays?.length) ||
+                  task.recurrenceRule.byMonthDay?.length ||
+                  task.recurrenceRule.byMonth?.length
+                )}
+                onBlur={(e) => {
+                  const values = e.currentTarget.value.trim()
+                    ? e.currentTarget.value.split(",")
                       .map((value) => Number(value.trim()))
                       .filter((value) => Number.isInteger(value) && value !== 0 && Math.abs(value) <= 366)
-                    updateTask(task.id, {
-                      recurrenceRule: preserveValidBySetPos({
-                        ...task.recurrenceRule!,
-                        bySetPos: values.length ? [...new Set(values)] : undefined,
-                      }),
-                    })
-                  }}
-                />
+                    : []
+                  updateTask(task.id, {
+                    recurrenceRule: preserveValidBySetPos({
+                      ...task.recurrenceRule!,
+                      bySetPos: values.length ? [...new Set(values)] : undefined,
+                    }),
+                  })
+                }}
+              />
                 <p className="mt-1 text-[11px] text-muted">1 — первое совпадение, −1 — последнее, 2 — второе. Работает внутри выбранного периода повторения.</p>
             </div>
           )}
