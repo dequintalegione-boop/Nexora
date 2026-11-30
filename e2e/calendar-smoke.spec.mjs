@@ -664,7 +664,25 @@ test.describe("calendar browser smoke tests", () => {
     await composer.getByRole("button", { name: "Создать" }).click()
 
     await expect(composer).toHaveCount(0)
-    await expect(page.locator("[data-calendar-task-id]").filter({ hasText: title })).toBeVisible()
+    const event = page.locator(".nexora-calendar-month-grid [data-calendar-task-id]").filter({ hasText: title })
+    await expect(event).toBeVisible()
+
+    const eventStyle = await event.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        borderLeftWidth: style.borderLeftWidth,
+        borderLeftColor: style.borderLeftColor,
+        borderTopColor: style.borderTopColor,
+        color: style.color,
+        backgroundColor: style.backgroundColor,
+        cellBackground: getComputedStyle(element.closest(".nexora-calendar-month-cell")).backgroundColor,
+      }
+    })
+    expect(eventStyle.borderLeftWidth).toBe("3px")
+    expect(eventStyle.borderLeftColor).not.toBe(eventStyle.borderTopColor)
+    expect(eventStyle.color).not.toBe(eventStyle.borderLeftColor)
+    expect(eventStyle.backgroundColor).not.toBe("rgba(0, 0, 0, 0)")
+    expect(eventStyle.cellBackground).toBe("rgba(0, 0, 0, 0)")
   })
 
   test("navigates the weekly time grid with arrow keys and opens quick create", async ({ page }) => {
@@ -750,6 +768,18 @@ test.describe("calendar browser smoke tests", () => {
 
     const event = page.locator("[data-calendar-task-id]").filter({ hasText: title })
     await expect(event).toBeVisible()
+    const eventStyle = await event.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        borderLeftWidth: style.borderLeftWidth,
+        borderLeftColor: style.borderLeftColor,
+        borderTopColor: style.borderTopColor,
+        color: style.color,
+      }
+    })
+    expect(eventStyle.borderLeftWidth).toBe("3px")
+    expect(eventStyle.borderLeftColor).not.toBe(eventStyle.borderTopColor)
+    expect(eventStyle.color).not.toBe(eventStyle.borderLeftColor)
     await event.focus()
     await expect(event).toBeFocused()
 
