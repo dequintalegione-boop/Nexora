@@ -2685,3 +2685,10 @@
     padding-inline: .65rem;
   }
 }
+
+
+@media (max-width: 640px) {
+  .nexora-quick-toggle {
+    min-width: 2.75rem;
+  }
+}
