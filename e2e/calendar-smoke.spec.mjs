@@ -238,7 +238,7 @@ test.describe("calendar browser smoke tests", () => {
       await expect(touchPage.locator(".nexora-calendar-page")).toBeVisible()
 
       const title = `E2E touch calendar task ${Date.now()}`
-      await touchPage.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true }).click()
+      await touchPage.locator(".nexora-calendar-period-bar").getByRole("button", { name: "Новый", exact: true }).click()
       const composer = touchPage.locator(".nexora-quick")
       await composer.getByPlaceholder("Название задачи").fill(title)
       await composer.getByLabel("Начало").fill("10:00")
@@ -320,7 +320,7 @@ test.describe("calendar browser smoke tests", () => {
       await expect(touchPage.locator(".nexora-calendar-page")).toBeVisible()
 
       const title = `E2E compact touch task ${Date.now()}`
-      await touchPage.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true }).click()
+      await touchPage.locator(".nexora-calendar-period-bar").getByRole("button", { name: "Новый", exact: true }).click()
       const composer = touchPage.locator(".nexora-quick")
       await composer.getByPlaceholder("Название задачи").fill(title)
       await composer.getByLabel("Начало").fill("10:00")
@@ -404,7 +404,7 @@ test.describe("calendar browser smoke tests", () => {
       await expect(touchPage.locator(".nexora-calendar-page")).toBeVisible()
 
       const title = `Narrow list view task ${Date.now()}`
-      await touchPage.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true }).click()
+      await touchPage.locator(".nexora-calendar-period-bar").getByRole("button", { name: "Новый", exact: true }).click()
       const composer = touchPage.locator(".nexora-quick")
       await composer.getByPlaceholder("Название задачи").fill(title)
       await composer.getByLabel("Начало").fill("10:00")
@@ -467,7 +467,7 @@ test.describe("calendar browser smoke tests", () => {
       await expect(touchPage.locator(".nexora-calendar-page")).toBeVisible()
 
       const title = `Agenda edge drag task ${Date.now()}`
-      await touchPage.locator(".nexora-calendar-toolbar")
+      await touchPage.locator(".nexora-calendar-period-bar")
         .getByRole("button", { name: "Новый", exact: true }).click()
       const composer = touchPage.locator(".nexora-quick")
       await composer.getByPlaceholder("Название задачи").fill(title)
@@ -571,7 +571,7 @@ test.describe("calendar browser smoke tests", () => {
       await expect(touchPage.locator(".nexora-calendar-page")).toBeVisible()
 
       const title = `Agenda touch target task ${Date.now()}`
-      await touchPage.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true }).click()
+      await touchPage.locator(".nexora-calendar-period-bar").getByRole("button", { name: "Новый", exact: true }).click()
       const composer = touchPage.locator(".nexora-quick")
       await composer.getByPlaceholder("Название задачи").fill(title)
       await composer.getByLabel("Начало").fill("10:00")
@@ -946,7 +946,7 @@ test.describe("calendar browser smoke tests", () => {
       const mobilePage = await context.newPage()
       await mobilePage.goto("http://127.0.0.1:8080/calendar")
       await expect(mobilePage.locator(".nexora-calendar-page")).toBeVisible()
-      await mobilePage.locator(".nexora-calendar-toolbar")
+      await mobilePage.locator(".nexora-calendar-period-bar")
         .getByRole("button", { name: "Новый", exact: true }).click()
 
       const composer = mobilePage.locator(".nexora-quick")
