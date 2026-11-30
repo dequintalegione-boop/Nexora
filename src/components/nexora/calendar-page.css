@@ -2812,3 +2812,20 @@
   content: "";
   pointer-events: none;
 }
+
+
+/* Calendar toolbar cleanup and add-to-calendar mode */
+.nexora-calendar-toolbar-actions { display: none !important; }
+.nexora-calendar-period-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; row-gap: .5rem; }
+.nexora-calendar-navigation { position: relative; z-index: 15; flex-wrap: wrap; }
+.nexora-calendar-period-title { pointer-events: none; z-index: 0; }
+.nexora-quick { transform: translate(-50%, -50%); }
+.nexora-calendar-tool.is-active { border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: #a7dcff; }
+.nexora-calendar-add-panel { position: fixed; z-index: 60; left: 1rem; top: 5rem; bottom: 1rem; width: min(19rem, calc(100vw - 2rem)); display: flex; flex-direction: column; gap: .55rem; padding: .85rem; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; background: #171b20; box-shadow: 0 16px 48px rgba(0,0,0,.45); }
+.nexora-calendar-add-panel-title { display:flex; align-items:center; justify-content:space-between; gap:.5rem; font-size:.82rem; font-weight:600; }
+.nexora-calendar-add-panel-title span,.nexora-calendar-add-hint { color: var(--nexora-calendar-muted); font-size:.68rem; }
+.nexora-calendar-add-list { display:flex; flex-direction:column; gap:.35rem; overflow-y:auto; min-height:0; }
+.nexora-calendar-add-task { display:flex; align-items:center; gap:.45rem; padding:.55rem .6rem; border:1px solid rgba(255,255,255,.09); border-radius:7px; background:rgba(255,255,255,.035); color:rgba(241,245,249,.88); font-size:.74rem; cursor:grab; }
+.nexora-calendar-add-task:active { cursor:grabbing; }
+.nexora-calendar-add-task span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width: 700px) { .nexora-calendar-add-panel { left:.5rem; right:.5rem; top:auto; bottom:.5rem; width:auto; max-height:45vh; } }
