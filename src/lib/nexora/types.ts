@@ -447,6 +447,11 @@ export interface Settings {
   calendarDayCount?: number
   /** Calendar task event colors; missing values retain the priority-based default. */
   calendarEventColorMode?: CalendarEventColorMode
+  /** Calendar visibility filters are persisted with the user's other planner preferences. */
+  calendarShowDue?: boolean
+  calendarShowScheduled?: boolean
+  calendarShowWeekends?: boolean
+  calendarShowTimeEntries?: boolean
   initialized: boolean
   theme: ThemeMode
   accent: string
