@@ -774,10 +774,10 @@ test.describe("calendar browser smoke tests", () => {
 
     const expectedDay = new Date(`${previousDay}T12:00:00`)
     expectedDay.setDate(expectedDay.getDate() + 1)
-    await expect.poll(() => event.evaluate((element) =>
-      element.closest("[data-calendar-drop-day]")?.getAttribute("data-calendar-drop-day"),
-    )).toBe(expectedDay.toISOString().slice(0, 10))
-    await expect(event).toBeFocused()
+    const targetDay = expectedDay.toISOString().slice(0, 10)
+    const movedEvent = page.locator(`[data-calendar-drop-day="${targetDay}"] [data-calendar-task-id]`).filter({ hasText: title })
+    await expect(movedEvent).toBeVisible()
+    await expect(movedEvent).toBeFocused()
   })
 
   test("moves keyboard focus to the next date in the month grid", async ({ page }) => {
