@@ -41,6 +41,7 @@ import {
   getCalendarKeyboardDayMoveTarget,
   getCalendarKeyboardTaskMovePatch,
   getCalendarEventColor,
+  getCalendarEventValueColor,
   normalizeCalendarEventColorMode,
   getCalendarQuickCreateRange,
   formatRange,
@@ -52,7 +53,7 @@ import {
 import type { CalendarTask, TaskMinutes } from "@/lib/nexora/calendar-display"
 import { normalizeCalendarDayCount, normalizeCalendarTimeRange, normalizeCalendarView } from "@/lib/nexora/calendar-preferences"
 import { expandTaskOccurrences } from "@/lib/nexora/recurrence"
-import { getTaskStatusDefinitions, isDoneStatus, getTaskPriorityLabels } from "@/lib/nexora/copy"
+import { getTaskStatusDefinitions, getTaskPriorityDefinitions, isDoneStatus, getTaskPriorityLabels } from "@/lib/nexora/copy"
 import { useNexora } from "@/lib/nexora/store"
 import { useUI } from "@/lib/nexora/ui-store"
 import type { CalendarEventColorMode, CalendarViewMode, Task } from "@/lib/nexora/types"
@@ -300,6 +301,30 @@ export function CalendarPage() {
     const color = getCalendarEventColor(task, calendarEventColorMode)
     return { borderColor: color, color }
   }
+
+  const calendarColorLegendItems = calendarEventColorMode === "priority"
+    ? getTaskPriorityDefinitions(settings).map((priority) => ({
+      id: priority.id,
+      label: priority.label,
+      color: getCalendarEventValueColor(priority.id, "priority"),
+    }))
+    : calendarEventColorMode === "status"
+      ? getTaskStatusDefinitions(settings).map((status) => ({
+        id: status.id,
+        label: status.label,
+        color: getCalendarEventValueColor(status.id, "status"),
+      }))
+      : [
+        ...projects
+          .slice()
+          .sort((a, b) => a.title.localeCompare(b.title, "ru"))
+          .map((project) => ({
+            id: project.id,
+            label: project.archived ? `${project.title} · архив` : project.title,
+            color: getCalendarEventValueColor(project.id, "project"),
+          })),
+        { id: "__no-project__", label: "Без проекта", color: "#94a3b8" },
+      ]
 
   const weekDays = useMemo(() => {
     const weekStart = startOfWeek(selected, weekStartsOn)
@@ -1536,6 +1561,23 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                     <option value="project">По проекту</option>
                   </select>
                 </label>
+                <div className="nexora-calendar-color-legend" role="group" aria-label="Обозначения цветов событий">
+                  <p className="nexora-calendar-color-legend-title">
+                    {calendarEventColorMode === "priority" ? "Приоритеты" : calendarEventColorMode === "status" ? "Статусы" : "Проекты"}
+                  </p>
+                  <div className="nexora-calendar-color-legend-items">
+                    {calendarColorLegendItems.map((item) => (
+                      <span key={item.id} className="nexora-calendar-color-legend-item">
+                        <span
+                          className="nexora-calendar-color-legend-dot"
+                          style={{ backgroundColor: item.color }}
+                          aria-hidden="true"
+                        />
+                        <span className="nexora-calendar-color-legend-label">{item.label}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
                 <div className="nexora-calendar-menu-sep" />
                 <label className="nexora-calendar-menu-row">
                   <span>Шаг сетки</span>

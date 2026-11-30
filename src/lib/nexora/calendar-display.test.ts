@@ -9,6 +9,7 @@ import {
   getCalendarKeyboardDayMoveTarget,
   getCalendarKeyboardTaskMovePatch,
   getCalendarEventColor,
+  getCalendarEventValueColor,
   normalizeCalendarEventColorMode,
   formatRange,
   isTaskOnDay,
@@ -283,6 +284,15 @@ test("calendar event colors can be grouped by priority, status or project", () =
   assert.equal(getCalendarEventColor({ ...sample, projectId: undefined, projectIds: undefined }, "project"), "#94a3b8")
 })
 
+test("custom calendar priorities receive stable colors instead of the no-priority color", () => {
+  const customPriorityTask = { ...task, priority: "custom-urgent" as Task["priority"] }
+  const sameCustomPriority = { ...task, priority: "custom-urgent" as Task["priority"], status: "done" }
+
+  const color = getCalendarEventColor(customPriorityTask, "priority")
+  assert.equal(color, getCalendarEventColor(sameCustomPriority, "priority"))
+  assert.equal(getCalendarEventValueColor("custom-urgent", "priority"), color)
+  assert.notEqual(color, getCalendarEventValueColor("none", "priority"))
+})
 test("invalid saved calendar event color modes fall back to priority", () => {
   assert.equal(normalizeCalendarEventColorMode("status"), "status")
   assert.equal(normalizeCalendarEventColorMode("project"), "project")
