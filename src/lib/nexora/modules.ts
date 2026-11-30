@@ -21,6 +21,7 @@ export const NEXORA_MODULES: Array<{
   { id: "journal", label: "Ежедневник", description: "Дневные записи", path: "/journal" },
   { id: "timer", label: "Таймер", description: "Pomodoro и сессии", path: "/timer" },
   { id: "analytics", label: "Аналитика", description: "Статистика и обзоры", path: "/analytics" },
+  { id: "finance", label: "Финансы", description: "Доходы, расходы и финансовая аналитика", path: "/finance" },
 ]
 
 export const ALWAYS_ON_PATHS = new Set(["/", "/settings"])
@@ -37,7 +38,6 @@ export function isModuleEnabled(settings: Settings, id: NexoraModuleId): boolean
 
 export function isPathEnabled(settings: Settings, path: string): boolean {
   if (ALWAYS_ON_PATHS.has(path)) return true
-  if (path === "/finance") return isModuleEnabled(settings, "analytics")
   const mod = PATH_TO_MODULE[path]
   if (!mod) return true
   return isModuleEnabled(settings, mod)
