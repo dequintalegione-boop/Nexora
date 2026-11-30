@@ -38,6 +38,7 @@ import { CalendarTimeGrid } from "./calendar/time-grid"
 import type { CalendarDropTarget, ResizeDraft, SlotSelectionDraft, TouchTaskDrag } from "./calendar/time-grid"
 import {
   canDragCalendarTask,
+  calendarTaskMatchesDirection,
   getCalendarDayScrollLeft,
   getCalendarKeyboardDayMoveTarget,
   getCalendarKeyboardTaskMovePatch,
@@ -127,6 +128,7 @@ export function CalendarPage() {
   const ctxMenuTriggerRef = useRef<HTMLButtonElement | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
   const [filterProjectId, setFilterProjectId] = useState("")
+  const [filterDirectionId, setFilterDirectionId] = useState("")
   const [filterPriority, setFilterPriority] = useState("")
   const [filterStatus, setFilterStatus] = useState("")
   const [filterTag, setFilterTag] = useState("")
@@ -287,6 +289,7 @@ export function CalendarPage() {
   const weekStartsOn = useNexora((s) => s.settings.weekStartsOn)
   const tasks = useNexora((s) => s.tasks)
   const projects = useNexora((s) => s.projects)
+  const directions = useNexora((s) => s.directions)
   const habits = useNexora((s) => s.habits)
   const habitLogs = useNexora((s) => s.habitLogs)
   const entries = useNexora((s) => s.entries)
@@ -514,11 +517,12 @@ export function CalendarPage() {
       if (!searchable.includes(normalizedSearch)) return false
     }
     if (filterProjectId && task.projectId !== filterProjectId && !task.projectIds?.includes(filterProjectId)) return false
+    if (filterDirectionId && !calendarTaskMatchesDirection(task, filterDirectionId, projects)) return false
     if (filterPriority && task.priority !== filterPriority) return false
     if (filterStatus && task.status !== filterStatus) return false
     if (filterTag && !task.tags?.includes(filterTag)) return false
     return true
-  }), [visibleTasks, normalizedSearch, filterProjectId, filterPriority, filterStatus, filterTag])
+  }), [visibleTasks, normalizedSearch, filterProjectId, filterDirectionId, projects, filterPriority, filterStatus, filterTag])
 
   useEffect(() => {
     const pendingFocus = pendingCalendarChipFocusRef.current
@@ -1513,7 +1517,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
             >
               <Filter size={14} />
               Фильтр
-              {filterProjectId || filterStatus || filterTag || filterPriority ? <span className="nexora-calendar-tool-dot" /> : null}
+              {filterProjectId || filterDirectionId || filterStatus || filterTag || filterPriority ? <span className="nexora-calendar-tool-dot" /> : null}
             </button>
             {panel === "filter" ? (
               <div id="nexora-calendar-filter-panel" className="nexora-calendar-menu" role="dialog" aria-label="Фильтр">
@@ -1523,6 +1527,15 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                     <option value="">Все проекты</option>
                     {projects.filter((project) => !project.archived).map((project) => (
                       <option key={project.id} value={project.id}>{project.title}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="nexora-calendar-menu-row">
+                  <span>Направление</span>
+                  <select className="nexora-calendar-control" value={filterDirectionId} onChange={(event) => setFilterDirectionId(event.target.value)}>
+                    <option value="">Все направления</option>
+                    {[...directions].sort((a, b) => a.order - b.order).map((direction) => (
+                      <option key={direction.id} value={direction.id}>{direction.title}</option>
                     ))}
                   </select>
                 </label>
@@ -1558,6 +1571,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                   className="nexora-calendar-menu-reset"
                   onClick={() => {
                     setFilterProjectId("")
+                    setFilterDirectionId("")
                     setFilterStatus("")
                     setFilterTag("")
                     setFilterPriority("")
