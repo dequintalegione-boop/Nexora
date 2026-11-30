@@ -454,6 +454,12 @@ export interface Settings {
   calendarShowScheduled?: boolean
   calendarShowWeekends?: boolean
   calendarShowTimeEntries?: boolean
+  /** Last selected calendar filters; blank values mean no filter. */
+  calendarFilterProjectId?: string
+  calendarFilterDirectionId?: string
+  calendarFilterStatusId?: string
+  calendarFilterTag?: string
+  calendarFilterPriorityId?: string
   initialized: boolean
   theme: ThemeMode
   accent: string
