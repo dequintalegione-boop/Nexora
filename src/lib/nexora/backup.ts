@@ -138,7 +138,7 @@ function validateTaskRecords(records: Record<string, unknown>[]): void {
       if (recurrence.until !== undefined && (typeof recurrence.until !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(recurrence.until))) {
         fail("UNTIL в правиле повторения задачи «" + task.title + "» должен иметь формат YYYY-MM-DD.")
       }
-      for (const field of ["weekdays", "byMonthDay", "byMonth"]) {
+      for (const field of ["weekdays", "byMonthDay", "byMonth", "bySetPos"]) {
         const value = recurrence[field]
         if (value !== undefined && (!Array.isArray(value) || !value.every((item) => Number.isInteger(item)))) {
           fail("Поле «" + field + "» правила повторения задачи «" + task.title + "» должно быть массивом целых чисел.")
@@ -153,6 +153,9 @@ function validateTaskRecords(records: Record<string, unknown>[]): void {
       if (recurrence.byMonthDay !== undefined && !(recurrence.byMonthDay as number[]).every((day) => day !== 0 && Math.abs(day) <= 31)) {
         fail("BYMONTHDAY в правиле повторения задачи «" + task.title + "» должен содержать дни от -31 до -1 или от 1 до 31.")
       }
+      if (recurrence.bySetPos !== undefined && !(recurrence.bySetPos as number[]).every((position) => position !== 0 && Math.abs(position) <= 366)) {
+        fail("BYSETPOS в правиле повторения задачи «" + task.title + "» должен содержать позиции от -366 до -1 или от 1 до 366.")
+      }
       if (recurrence.byDay !== undefined) {
         if (!Array.isArray(recurrence.byDay) || !recurrence.byDay.every((item) =>
           isRecord(item) &&
@@ -166,6 +169,15 @@ function validateTaskRecords(records: Record<string, unknown>[]): void {
         )) {
           fail("BYDAY в правиле повторения задачи «" + task.title + "» заполнен некорректно.")
         }
+      }
+      if ((recurrence.bySetPos as number[] | undefined)?.length) {
+        const hasBySelector = Boolean(
+          (recurrence.byDay as unknown[] | undefined)?.length ||
+          (recurrence.frequency === "weekly" && (recurrence.weekdays as number[] | undefined)?.length) ||
+          (recurrence.byMonthDay as number[] | undefined)?.length ||
+          (recurrence.byMonth as number[] | undefined)?.length
+        )
+        if (!hasBySelector) fail("BYSETPOS должен использоваться вместе с другим селектором BY.")
       }
       if (recurrence.weekStart !== undefined &&
         (!Number.isInteger(recurrence.weekStart) || (recurrence.weekStart as number) < 0 || (recurrence.weekStart as number) > 6)) {
