@@ -119,7 +119,8 @@ export function TimerPage() {
 
   const handleStart = () => {
     const taskId = selectedTask && availableTasks.some((task) => task.id === selectedTask.id) ? selectedTask.id : undefined
-    const input = { projectId: selectedProjectId || undefined, taskId, title: taskId ? selectedTask?.title : selectedProject?.title }
+    const resolvedProjectId = selectedProjectId || selectedTask?.projectId || selectedTask?.projectIds?.[0]
+    const input = { projectId: resolvedProjectId, taskId, title: taskId ? selectedTask?.title : selectedProject?.title }
     if (mode === "pomodoro") startPomodoro(input)
     else startTimer({ ...input, kind, title: input.title ?? KIND_LABEL[kind] })
     setNow(Date.now())
