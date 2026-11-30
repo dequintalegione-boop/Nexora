@@ -198,6 +198,7 @@ export interface Direction {
   order: number
   description?: string
   journal?: ProjectJournalEntry[]
+  history?: HistoryNote[]
 }
 
 /** Reusable milestone item for a project stage or goal checkpoint. */
