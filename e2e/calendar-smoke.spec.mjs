@@ -460,6 +460,31 @@ test.describe("calendar browser smoke tests", () => {
     }
   })
 
+  test("highlights the current hour and keeps the now marker visible in day view", async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 10, 30, 12, 15, 0) })
+    await page.goto("http://127.0.0.1:8080/calendar")
+    await expect(page.locator(".nexora-calendar-page")).toBeVisible()
+
+    await page.getByRole("button", { name: "Сегодня", exact: true }).click()
+    await page.getByRole("button", { name: "День", exact: true }).click()
+
+    const region = page.getByRole("region", { name: "Календарь на выбранный день." })
+    const currentHour = region.locator('[data-calendar-current-hour="true"]')
+    const nowMarker = region.locator('[data-calendar-now-marker="true"]')
+
+    await expect(currentHour).toBeVisible()
+    await expect(currentHour).toHaveText("12:00")
+    await expect(currentHour).toHaveClass(/nexora-calendar-time-label-current/)
+    await expect(nowMarker).toBeVisible()
+
+    await expect.poll(async () => {
+      const viewport = await region.boundingBox()
+      const marker = await nowMarker.boundingBox()
+      if (!viewport || !marker) return false
+      return marker.y >= viewport.y && marker.y <= viewport.y + viewport.height
+    }).toBe(true)
+  })
+
   test("opens quick create with the N shortcut and restores focus after Escape", async ({ page }) => {
     const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true })
     await trigger.focus()
