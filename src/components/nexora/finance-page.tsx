@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { ArrowDownLeft, ArrowUpRight, Download, Pencil, Plus, Trash2, Wallet } from "lucide-react"
 import { useNexora } from "@/lib/nexora/store"
-import { useFinanceStore, type FinanceCurrency, type FinanceKind, type FinanceTransaction } from "@/lib/nexora/finance-store"
+import type { FinanceCurrency, FinanceKind, FinanceTransaction } from "@/lib/nexora/types"
 import { Button, Card, Input, Select, Textarea } from "./ui"
 
 const CATEGORIES: Record<FinanceKind, string[]> = {
@@ -15,10 +15,10 @@ const today = () => {
 const money = (value: number, currency: FinanceCurrency) => new Intl.NumberFormat("ru-RU", { style: "currency", currency, maximumFractionDigits: 2 }).format(value)
 
 export function FinancePage() {
-  const transactions = useFinanceStore((state) => state.transactions)
-  const addTransaction = useFinanceStore((state) => state.addTransaction)
-  const updateTransaction = useFinanceStore((state) => state.updateTransaction)
-  const removeTransaction = useFinanceStore((state) => state.removeTransaction)
+  const transactions = useNexora((state) => state.transactions)
+  const addTransaction = useNexora((state) => state.addFinanceTransaction)
+  const updateTransaction = useNexora((state) => state.updateFinanceTransaction)
+  const removeTransaction = useNexora((state) => state.removeFinanceTransaction)
   const projects = useNexora((state) => state.projects)
   const directions = useNexora((state) => state.directions)
 
