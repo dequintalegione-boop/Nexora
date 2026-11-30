@@ -420,6 +420,7 @@ export function TaskDialog() {
           <div className="grid grid-cols-2 gap-2">
             <Select
               className="w-full"
+              aria-label="Частота повторения"
               value={task.recurrenceRule?.frequency ?? task.repeat ?? ""}
               onChange={(e) => {
                 const frequency = e.target.value as RecurrenceFrequency | ""
@@ -566,6 +567,7 @@ export function TaskDialog() {
                 <label className="text-xs text-muted">Порядковый день недели (BYDAY)</label>
                 <div className="mt-1 grid grid-cols-2 gap-2">
                   <Select
+                    aria-label="День недели повторения"
                     value={task.recurrenceRule.byDay?.[0] ? String(task.recurrenceRule.byDay[0].weekday) : ""}
                     onChange={(e) => {
                       const weekday = e.target.value === "" ? undefined : Number(e.target.value)
@@ -589,6 +591,7 @@ export function TaskDialog() {
                     <option value="0">Воскресенье</option>
                   </Select>
                   <Select
+                    aria-label="Порядок дня недели"
                     value={String(task.recurrenceRule.byDay?.[0]?.ordinal ?? 1)}
                     disabled={!task.recurrenceRule.byDay?.[0]}
                     onChange={(e) => updateTask(task.id, {
@@ -636,7 +639,8 @@ export function TaskDialog() {
           {task.recurrenceRule && (
             <div>
               <label className="text-xs text-muted">Позиции совпадений (BYSETPOS; через запятую)</label>
-                <Input
+              <Input
+                  aria-label="Позиции совпадений BYSETPOS"
                   className="w-full"
                   value={(task.recurrenceRule.bySetPos ?? []).join(", ")}
                   placeholder="Например: 1 или -1"
