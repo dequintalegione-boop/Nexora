@@ -404,9 +404,9 @@ export function TaskDialog() {
                   />
                   Вкл.
                 </label>
-                <Button size="sm" variant="ghost" onClick={() => updateTask(task.id, {
+                <Button size="sm" variant="ghost" onClick={() => { if (window.confirm("Удалить это напоминание?")) updateTask(task.id, {
                   reminders: task.reminders?.filter((item) => item.id !== reminder.id),
-                })}>Удалить</Button>
+                }) }}>Удалить</Button>
               </div>
             ))}
             {(task.reminders ?? []).length === 0 && <p className="text-xs text-muted">Напоминания пока не добавлены</p>}
