@@ -78,7 +78,7 @@ type CalendarTimeGridProps = {
   resizeDraft: ResizeDraft | null
   tasksForDay: (day: string) => CalendarTask[]
   onAllDayDrop: (day: string) => (event: DragEvent<HTMLDivElement>) => void
-  onSelectSlot: (day: string, minutes: number | null, anchor?: { x: number; y: number }) => void
+  onSelectSlot: (day: string, minutes: number | null, anchor?: { x: number; y: number }, trigger?: HTMLElement | null) => void
   onShowDay: (day: string) => void
   renderEventChip: (task: CalendarTask, day: string) => ReactNode
   renderDailyMarkers: (day: string) => ReactNode
@@ -196,7 +196,12 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                 )}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={onAllDayDrop(day)}
-                onClick={(event) => onSelectSlot(day, null, { x: event.clientX, y: event.clientY })}
+                onClick={(event) => onSelectSlot(
+                  day,
+                  null,
+                  { x: event.clientX, y: event.clientY },
+                  event.currentTarget.querySelector<HTMLButtonElement>(".nexora-calendar-all-day-create"),
+                )}
               >
                 {visible.map((task) => renderEventChip(task, day))}
                 {allDay.length > visible.length && (
@@ -222,7 +227,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                     onClick={(event) => {
                       event.stopPropagation()
                       const rect = event.currentTarget.getBoundingClientRect()
-                      onSelectSlot(day, null, { x: rect.right - 300, y: rect.bottom + 8 })
+                      onSelectSlot(day, null, { x: rect.right - 300, y: rect.bottom + 8 }, event.currentTarget)
                     }}
                   >
                     <Plus size={13} aria-hidden="true" />
@@ -333,7 +338,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault()
                         const rect = event.currentTarget.getBoundingClientRect()
-                        onSelectSlot(day, minutes, { x: rect.left + 24, y: rect.top + 8 })
+                        onSelectSlot(day, minutes, { x: rect.left + 24, y: rect.top + 8 }, event.currentTarget)
                       }
                     }}
                     onDragOver={(event) => event.preventDefault()}
