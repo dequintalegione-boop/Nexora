@@ -2280,12 +2280,12 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                             onDragEnd={() => { draggedTaskRef.current = null }}
                           >
                             {renderTouchDragHandle(task)}
-                            <span className="flex w-20 shrink-0 items-center gap-1.5 text-xs tabular-nums text-white/55">
+                            <span className="nexora-calendar-list-time flex w-20 shrink-0 items-center gap-1.5 text-xs tabular-nums text-white/55">
                               <Clock3 size={12} />
                               {time ?? (isDue ? "дедлайн" : "весь день")}
                             </span>
-                            <span className="min-w-0 flex-1 truncate">{task.title}</span>
-                            <span className="shrink-0 text-[10px] text-white/45">
+                            <span className="nexora-calendar-list-title min-w-0 flex-1 truncate">{task.title}</span>
+                            <span className="nexora-calendar-list-priority shrink-0 text-[10px] text-white/45">
                               {priorityLabels[task.priority] ?? task.priority}
                             </span>
                           </button>
