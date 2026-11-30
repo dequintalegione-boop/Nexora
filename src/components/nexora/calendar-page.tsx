@@ -1171,6 +1171,10 @@ export function CalendarPage() {
     const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
     if (taskId) updateTask(taskId, getCalendarResizePatch(task, day, start, end))
   }
+  const handleGridTaskKeyboardMove = (task: CalendarTask, day: string, start: number) => {
+    const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
+    if (taskId) updateTask(taskId, getCalendarDropPatch(task, day, start))
+  }
 
   const renderTimeGrid = (days: string[]) => (
     <CalendarTimeGrid
@@ -1205,6 +1209,7 @@ export function CalendarPage() {
       onOpenContextMenu={openContextMenu}
       onTaskClick={handleGridTaskClick}
       onTaskKeyboardResize={handleGridTaskKeyboardResize}
+      onTaskKeyboardMove={handleGridTaskKeyboardMove}
       renderTouchDragHandle={renderTouchDragHandle}
       onResizeStart={handleResizeStart}
       onResizeMove={handleResizeMove}
