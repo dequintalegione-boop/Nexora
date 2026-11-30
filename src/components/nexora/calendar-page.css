@@ -2373,8 +2373,14 @@
   /* Short blocks cannot separate top/bottom grips vertically. Give each action
      its own horizontal lane: start on the left, end in the middle, drag right. */
   .nexora-calendar-page .nexora-calendar-event-compact .nexora-calendar-resize-handle {
-    width: min(32%, 2.75rem);
-    min-width: 1.25rem;
+    width: min(28%, 2rem);
+    min-width: min(1.5rem, 28%);
+    background: rgba(7, 12, 10, .68);
+    border-color: rgba(255, 255, 255, .13);
+  }
+
+  .nexora-calendar-page .nexora-calendar-event-compact .nexora-calendar-event-title {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .95);
   }
 
   .nexora-calendar-page .nexora-calendar-event-compact .nexora-calendar-resize-handle-start {
