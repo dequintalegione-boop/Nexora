@@ -2,7 +2,7 @@ import type { Persisted, Task } from "./types"
 import type { TaskAutomationRule, TaskAutomationRun } from "./automations"
 
 /** Current on-disk schema version for the Zustand persisted profile. */
-export const CURRENT_SCHEMA_VERSION = 4
+export const CURRENT_SCHEMA_VERSION = 5
 
 const SNAPSHOT_KEY = "nexora-migration-snapshot"
 
@@ -153,6 +153,15 @@ function migrateV3ToV4(data: Persisted): Persisted {
   }
 }
 
+/** v4 → v5: add the financial transactions collection without touching existing profile data. */
+function migrateV4ToV5(data: Persisted): Persisted {
+  return {
+    ...data,
+    schemaVersion: 5,
+    transactions: asArray(data.transactions),
+  }
+}
+
 const MIGRATIONS: Array<{
   from: number
   to: number
@@ -162,6 +171,7 @@ const MIGRATIONS: Array<{
   { from: 1, to: 2, run: migrateV1ToV2 },
   { from: 2, to: 3, run: migrateV2ToV3 },
   { from: 3, to: 4, run: migrateV3ToV4 },
+  { from: 4, to: 5, run: migrateV4ToV5 },
 ]
 
 function takeSnapshot(raw: unknown): boolean {
@@ -220,6 +230,7 @@ export function migratePersistedData(
         schemaVersion: CURRENT_SCHEMA_VERSION,
         automationRules: asArray(data.automationRules),
         automationRuns: asArray(data.automationRuns),
+        transactions: asArray(data.transactions),
       },
       fromVersion,
       toVersion: CURRENT_SCHEMA_VERSION,
