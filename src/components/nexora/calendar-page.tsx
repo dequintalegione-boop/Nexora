@@ -39,6 +39,7 @@ import {
   canDragCalendarTask,
   getCalendarDayScrollLeft,
   getCalendarKeyboardDayMoveTarget,
+  getCalendarKeyboardTaskMovePatch,
   getCalendarQuickCreateRange,
   formatRange,
   isTaskOnDay,
@@ -641,6 +642,32 @@ export function CalendarPage() {
     setTaskId(task.id)
   }
 
+  const handleCalendarTaskKeyboardMove = (
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    task: CalendarTask,
+    day: string,
+  ) => {
+    const targetDay = getCalendarKeyboardDayMoveTarget(
+      day,
+      event.key,
+      event.ctrlKey,
+      event.shiftKey,
+      event.altKey,
+      event.metaKey,
+    )
+    if (!targetDay) return
+    event.preventDefault()
+    event.stopPropagation()
+    const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
+    if (!taskId) return
+    pendingCalendarChipFocusRef.current = taskId
+    updateTask(taskId, getCalendarKeyboardTaskMovePatch(task, day, targetDay))
+    const targetLabel = format(parseISODate(targetDay), "d MMMM", { locale: ru })
+    setCalendarKeyboardAnnouncement(
+      `${task.title}: ${isCalendarTaskDueOnlyOnDay(task, day) ? "срок перенесён" : "перемещена"} на ${targetLabel}.`,
+    )
+  }
+
   const eventChipClass = (task: CalendarTask, kind: "scheduled" | "due") =>
     cn(
       "nexora-calendar-event-chip block w-full truncate rounded-md border px-1.5 py-1 text-left text-[11px] leading-tight transition hover:brightness-110 focus-visible:z-20",
@@ -659,27 +686,7 @@ export function CalendarPage() {
         type="button"
         data-calendar-task-id={task.id}
         draggable={canDragCalendarTask(task)}
-        onKeyDown={(event) => {
-          const targetDay = getCalendarKeyboardDayMoveTarget(
-            day,
-            event.key,
-            event.ctrlKey,
-            event.shiftKey,
-            event.altKey,
-            event.metaKey,
-          )
-          if (!targetDay) return
-          event.preventDefault()
-          event.stopPropagation()
-          const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
-          if (!taskId) return
-          pendingCalendarChipFocusRef.current = taskId
-          updateTask(taskId, isDue ? { dueDate: targetDay } : getCalendarDayDropPatch(task, targetDay))
-          const targetLabel = format(parseISODate(targetDay), "d MMMM", { locale: ru })
-          setCalendarKeyboardAnnouncement(
-            `${task.title}: ${isDue ? "срок перенесён" : "перемещена"} на ${targetLabel}.`,
-          )
-        }}
+onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
         aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight"
         onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
         onContextMenu={(event) => openContextMenu(event, task)}
@@ -1956,6 +1963,10 @@ export function CalendarPage() {
                         <div key={task.id} className="nexora-calendar-agenda-row">
                           <button
                             type="button"
+                            data-calendar-task-id={task.id}
+                            aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight"
+                            title="Ctrl+←/→: переместить на соседний день"
+                            onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                             className={cn("nexora-calendar-agenda-task min-w-0 flex-1", PRIORITY_COLOR[task.priority] ?? PRIORITY_COLOR.none, isDoneStatus(task.status, settings) && "opacity-55 line-through", task.virtualOccurrence && "border-dashed")}
                             onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
                             onClick={(event) => {
@@ -2001,6 +2012,10 @@ export function CalendarPage() {
                           <div key={task.id} className="nexora-calendar-agenda-row">
                             <button
                               type="button"
+                              data-calendar-task-id={task.id}
+                              aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight"
+                              title="Ctrl+←/→: переместить на соседний день"
+                              onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                               className={cn("nexora-calendar-agenda-task min-w-0 flex-1", PRIORITY_COLOR[task.priority] ?? PRIORITY_COLOR.none, isCompleted && "opacity-55 line-through", (isDueOnly || task.virtualOccurrence) && "border-dashed")}
                               onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
                               onClick={(event) => {
@@ -2114,6 +2129,10 @@ export function CalendarPage() {
                           <button
                             key={task.id}
                             type="button"
+                            data-calendar-task-id={task.id}
+                            aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight"
+                            title="Ctrl+←/→: переместить на соседний день"
+                            onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                             className={cn(
                               "nexora-calendar-list-event flex w-full items-center gap-3 rounded-md border px-3 py-2 text-left text-sm transition hover:bg-white/[0.04]",
                               PRIORITY_COLOR[task.priority] ?? "border-white/10",

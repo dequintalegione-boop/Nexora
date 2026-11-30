@@ -1,6 +1,6 @@
 import { addDays, format } from "date-fns"
 import { ru } from "date-fns/locale"
-import { isCalendarTaskDueOnlyOnDay } from "./calendar.ts"
+import { getCalendarDayDropPatch, isCalendarTaskDueOnlyOnDay } from "./calendar.ts"
 import { dateTimeLocalDateKey } from "./dates.ts"
 import type { Task } from "./types"
 
@@ -129,6 +129,17 @@ export function getCalendarKeyboardDayMoveTarget(
   const date = new Date(`${day}T12:00:00`)
   if (!Number.isFinite(date.getTime()) || format(date, "yyyy-MM-dd") !== day) return null
   return format(addDays(date, key === "ArrowLeft" ? -1 : 1), "yyyy-MM-dd")
+}
+
+/** Build the same schedule/deadline patch for keyboard movement in date-based views. */
+export function getCalendarKeyboardTaskMovePatch(
+  task: CalendarTask,
+  day: string,
+  targetDay: string,
+): Partial<Task> {
+  return isCalendarTaskDueOnlyOnDay(task, day)
+    ? { dueDate: targetDay }
+    : getCalendarDayDropPatch(task, targetDay)
 }
 
 export type CalendarKeyboardSlot = { day: string; minutes: number }

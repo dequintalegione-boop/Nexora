@@ -7,6 +7,7 @@ import {
   getCalendarKeyboardSlotTarget,
   getCalendarKeyboardMoveTarget,
   getCalendarKeyboardDayMoveTarget,
+  getCalendarKeyboardTaskMovePatch,
   formatRange,
   isTaskOnDay,
   localTimeLabel,
@@ -155,6 +156,35 @@ test("date-based calendar chips move to adjacent days with Ctrl+Arrow keys", () 
   assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowRight", true, false, false, true), null)
   assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowUp", true), null)
   assert.equal(getCalendarKeyboardDayMoveTarget("2026-02-31", "ArrowRight", true), null)
+})
+
+test("keyboard date moves preserve scheduled times and move due-only deadlines", () => {
+  const timed = {
+    ...task,
+    scheduledDate: "2026-11-27",
+    dueDate: "2026-11-27",
+    startAt: "2026-11-27T09:15",
+    endAt: "2026-11-27T10:45",
+  }
+  const timedPatch = getCalendarKeyboardTaskMovePatch(timed, "2026-11-27", "2026-11-28")
+  assert.equal(timedPatch.scheduledDate, "2026-11-28")
+  assert.equal(timedPatch.startAt, "2026-11-28T09:15")
+  assert.equal(timedPatch.endAt, "2026-11-28T10:45")
+  assert.equal(timedPatch.dueDate, undefined)
+
+  const allDayPatch = getCalendarKeyboardTaskMovePatch({
+    ...task,
+    scheduledDate: "2026-11-27",
+    allDay: true,
+  }, "2026-11-27", "2026-11-28")
+  assert.deepEqual(allDayPatch, { scheduledDate: "2026-11-28" })
+
+  const dueOnlyPatch = getCalendarKeyboardTaskMovePatch({
+    ...task,
+    scheduledDate: "2026-11-25",
+    dueDate: "2026-11-27",
+  }, "2026-11-27", "2026-11-28")
+  assert.deepEqual(dueOnlyPatch, { dueDate: "2026-11-28" })
 })
 
 test("keyboard navigation moves through time slots and adjacent days", () => {
