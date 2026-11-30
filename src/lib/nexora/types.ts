@@ -46,6 +46,7 @@ export type ProjectStatus = "active" | "on_hold" | "completed" | "cancelled"
 export type GoalStatus = "active" | "completed" | "abandoned"
 export type ThemeMode = "light" | "dark" | "system"
 export type CalendarViewMode = "year" | "month" | "week" | "days" | "day" | "list" | "agenda"
+export type CalendarEventColorMode = "priority" | "status" | "project"
 export type Measurement = "boolean" | "number" | "duration"
 export type DirectionColor = "accent" | "ok" | "warn"
 export type SessionKind = "free" | "focus" | "break"
@@ -444,6 +445,8 @@ export interface Settings {
   calendarView?: CalendarViewMode
   /** Number of days shown by the custom multi-day calendar view (2–10). */
   calendarDayCount?: number
+  /** Calendar task event colors; missing values retain the priority-based default. */
+  calendarEventColorMode?: CalendarEventColorMode
   initialized: boolean
   theme: ThemeMode
   accent: string

@@ -40,12 +40,13 @@ import {
   getCalendarDayScrollLeft,
   getCalendarKeyboardDayMoveTarget,
   getCalendarKeyboardTaskMovePatch,
+  getCalendarEventColor,
+  normalizeCalendarEventColorMode,
   getCalendarQuickCreateRange,
   formatRange,
   isTaskOnDay,
   localTimeLabel,
   monthName,
-  PRIORITY_COLOR,
   taskMinutes,
 } from "@/lib/nexora/calendar-display"
 import type { CalendarTask, TaskMinutes } from "@/lib/nexora/calendar-display"
@@ -54,7 +55,7 @@ import { expandTaskOccurrences } from "@/lib/nexora/recurrence"
 import { getTaskStatusDefinitions, isDoneStatus, getTaskPriorityLabels } from "@/lib/nexora/copy"
 import { useNexora } from "@/lib/nexora/store"
 import { useUI } from "@/lib/nexora/ui-store"
-import type { CalendarViewMode, Task } from "@/lib/nexora/types"
+import type { CalendarEventColorMode, CalendarViewMode, Task } from "@/lib/nexora/types"
 import { cn } from "@/lib/cn"
 import "./calendar-page.css"
 
@@ -293,6 +294,11 @@ export function CalendarPage() {
   const statusDefinitions = getTaskStatusDefinitions(settings).filter((status) => !status.hidden)
   const doneStatusId = statusDefinitions.find((status) => status.category === "done")?.id
     ?? getTaskStatusDefinitions(settings).find((status) => status.category === "done")?.id
+  const calendarEventColorMode = normalizeCalendarEventColorMode(settings.calendarEventColorMode)
+  const calendarTaskColorStyle = (task: CalendarTask) => {
+    const color = getCalendarEventColor(task, calendarEventColorMode)
+    return { borderColor: color, color }
+  }
 
   const weekDays = useMemo(() => {
     const weekStart = startOfWeek(selected, weekStartsOn)
@@ -672,7 +678,6 @@ export function CalendarPage() {
   const eventChipClass = (task: CalendarTask, kind: "scheduled" | "due") =>
     cn(
       "nexora-calendar-event-chip block w-full truncate rounded-md border px-1.5 py-1 text-left text-[11px] leading-tight transition hover:brightness-110 focus-visible:z-20",
-      PRIORITY_COLOR[task.priority] ?? PRIORITY_COLOR.none,
       isDoneStatus(task.status, settings) && "opacity-55 line-through",
       (kind === "due" || task.virtualOccurrence) && "border-dashed",
     )
@@ -703,6 +708,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
         }}
         onDragEnd={() => { draggedTaskRef.current = null }}
         className={eventChipClass(task, isDue ? "due" : "scheduled")}
+        style={calendarTaskColorStyle(task)}
         title={`${task.title}${time ? ` · ${time}` : ""}${isDue ? " · срок" : ""}${task.virtualOccurrence ? " · повторение" : ""} · Ctrl/Cmd+←/→: переместить на день`}
       >
         {renderTouchDragHandle(task)}
@@ -1506,6 +1512,18 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                   <input type="checkbox" checked={showWeekends} onChange={(event) => setShowWeekends(event.target.checked)} />
                   Выходные
                 </label>
+                <label className="nexora-calendar-menu-row">
+                  <span>Цвет событий</span>
+                  <select
+                    className="nexora-calendar-control"
+                    value={calendarEventColorMode}
+                    onChange={(event) => updateSettings({ calendarEventColorMode: event.target.value as CalendarEventColorMode })}
+                  >
+                    <option value="priority">По приоритету</option>
+                    <option value="status">По статусу</option>
+                    <option value="project">По проекту</option>
+                  </select>
+                </label>
                 <div className="nexora-calendar-menu-sep" />
                 <label className="nexora-calendar-menu-row">
                   <span>Шаг сетки</span>
@@ -1969,7 +1987,8 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                             aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight Meta+ArrowLeft Meta+ArrowRight"
                             title="Ctrl/Cmd+←/→: переместить на соседний день"
                             onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
-                            className={cn("nexora-calendar-agenda-task min-w-0 flex-1", PRIORITY_COLOR[task.priority] ?? PRIORITY_COLOR.none, isDoneStatus(task.status, settings) && "opacity-55 line-through", task.virtualOccurrence && "border-dashed")}
+                            className={cn("nexora-calendar-agenda-task min-w-0 flex-1", isDoneStatus(task.status, settings) && "opacity-55 line-through", task.virtualOccurrence && "border-dashed")}
+                            style={calendarTaskColorStyle(task)}
                             onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
                             onClick={(event) => {
                               if (handleTouchTaskClick(event)) return
@@ -2018,7 +2037,8 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                               aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight Meta+ArrowLeft Meta+ArrowRight"
                               title="Ctrl/Cmd+←/→: переместить на соседний день"
                               onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
-                              className={cn("nexora-calendar-agenda-task min-w-0 flex-1", PRIORITY_COLOR[task.priority] ?? PRIORITY_COLOR.none, isCompleted && "opacity-55 line-through", (isDueOnly || task.virtualOccurrence) && "border-dashed")}
+                              className={cn("nexora-calendar-agenda-task min-w-0 flex-1", isCompleted && "opacity-55 line-through", (isDueOnly || task.virtualOccurrence) && "border-dashed")}
+                              style={calendarTaskColorStyle(task)}
                               onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
                               onClick={(event) => {
                                 if (handleTouchTaskClick(event)) return
@@ -2137,10 +2157,10 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                             onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                             className={cn(
                               "nexora-calendar-list-event flex w-full items-center gap-3 rounded-md border px-3 py-2 text-left text-sm transition hover:bg-white/[0.04]",
-                              PRIORITY_COLOR[task.priority] ?? "border-white/10",
                               isDoneStatus(task.status, settings) && "opacity-55 line-through",
                               (isDue || task.virtualOccurrence) && "border-dashed",
                             )}
+                            style={calendarTaskColorStyle(task)}
                             onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
                             onClick={(event) => {
                               if (handleTouchTaskClick(event)) return

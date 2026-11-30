@@ -2,7 +2,7 @@ import { addDays, format } from "date-fns"
 import { ru } from "date-fns/locale"
 import { getCalendarDayDropPatch, isCalendarTaskDueOnlyOnDay } from "./calendar.ts"
 import { dateTimeLocalDateKey } from "./dates.ts"
-import type { Task } from "./types"
+import type { CalendarEventColorMode, Task } from "./types"
 
 /** Task fields used by the calendar, including generated recurrence occurrences. */
 export type CalendarTask = Task & {
@@ -204,6 +204,65 @@ export function getCalendarDayScrollLeft({
   return Math.max(0, Math.min(maximum, currentScrollLeft + adjustment))
 }
 
+
+
+const CALENDAR_PRIORITY_HEX: Record<string, string> = {
+  none: "#ededed",
+  low: "#7ab8ff",
+  medium: "#f5a623",
+  high: "#ff8a1f",
+  critical: "#ee2d3d",
+}
+
+const CALENDAR_STATUS_HEX: Record<string, string> = {
+  inbox: "#94a3b8",
+  planned: "#60a5fa",
+  in_progress: "#a78bfa",
+  waiting: "#fbbf24",
+  done: "#34d399",
+  cancelled: "#64748b",
+}
+
+const CALENDAR_EVENT_PALETTE = [
+  "#60a5fa",
+  "#a78bfa",
+  "#34d399",
+  "#f59e0b",
+  "#f472b6",
+  "#22d3ee",
+  "#fb7185",
+  "#a3e635",
+] as const
+
+function stableCalendarColorIndex(value: string): number {
+  let hash = 0
+  for (let index = 0; index < value.length; index += 1) {
+    hash = (hash * 31 + value.charCodeAt(index)) >>> 0
+  }
+  return hash % CALENDAR_EVENT_PALETTE.length
+}
+
+/** Normalize persisted calendar color preferences; unknown values fall back safely. */
+export function normalizeCalendarEventColorMode(value: unknown): CalendarEventColorMode {
+  return value === "status" || value === "project" ? value : "priority"
+}
+
+/** Stable event color for the selected calendar display mode. */
+export function getCalendarEventColor(
+  task: Pick<Task, "priority" | "status" | "projectId" | "projectIds">,
+  mode: CalendarEventColorMode = "priority",
+): string {
+  if (mode === "priority") return CALENDAR_PRIORITY_HEX[task.priority] ?? CALENDAR_PRIORITY_HEX.none
+
+  if (mode === "status") {
+    return CALENDAR_STATUS_HEX[task.status] ?? CALENDAR_EVENT_PALETTE[stableCalendarColorIndex(task.status)]
+  }
+
+  const projectId = task.projectId ?? task.projectIds?.[0]
+  return projectId
+    ? CALENDAR_EVENT_PALETTE[stableCalendarColorIndex(projectId)]
+    : "#94a3b8"
+}
 
 /** Shared priority class names used by calendar event chips and time blocks. */
 export const PRIORITY_COLOR: Record<string, string> = {
