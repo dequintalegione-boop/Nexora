@@ -159,8 +159,8 @@ type Store = Persisted & {
   addLiterature: (input: Partial<ReadingItem> & { title: string }) => string
   updateLiterature: (id: string, patch: Partial<ReadingItem>) => void
   removeLiterature: (id: string) => void
-  startTimer: (input?: { taskId?: string; title?: string; kind?: SessionKind }) => void
-  startPomodoro: (input?: { taskId?: string; title?: string }) => void
+  startTimer: (input?: { taskId?: string; projectId?: string; title?: string; kind?: SessionKind }) => void
+  startPomodoro: (input?: { taskId?: string; projectId?: string; title?: string }) => void
   advancePomodoro: (force?: boolean) => void
   pauseTimer: () => void
   resumeTimer: () => void
@@ -1138,6 +1138,7 @@ export const useNexora = create<Store>()(
             startedAt: now,
             sessionStartedAt: now,
             taskId: input?.taskId,
+            projectId: input?.projectId,
             label: input?.title,
             accumulatedMs: 0,
           },
@@ -1171,6 +1172,7 @@ export const useNexora = create<Store>()(
             startedAt: now,
             sessionStartedAt: now,
             taskId: input?.taskId,
+            projectId: input?.projectId,
             label: input?.title ?? "Pomodoro · Фокус",
             accumulatedMs: 0,
             pomodoro: {
@@ -1268,6 +1270,7 @@ export const useNexora = create<Store>()(
               startedAt: current.sessionStartedAt ?? current.startedAt,
               endedAt: now,
               taskId: current.taskId,
+              projectId: current.projectId,
               title: current.label ?? (plan.phase === "focus" ? "Pomodoro · Фокус" : "Pomodoro · Перерыв"),
               durationMinutes: Math.max(1, Math.round(recordedMs / 60_000)),
             }
@@ -1451,6 +1454,7 @@ export const useNexora = create<Store>()(
           startedAt: s.activeTimer.sessionStartedAt ?? s.activeTimer.startedAt,
           endedAt: now,
           taskId: s.activeTimer.taskId,
+          projectId: s.activeTimer.projectId,
           title: s.activeTimer.label,
           durationMinutes,
         }
