@@ -51,6 +51,23 @@ export type Measurement = "boolean" | "number" | "duration"
 export type DirectionColor = "accent" | "ok" | "warn"
 export type SessionKind = "free" | "focus" | "break"
 
+export type FinanceKind = "income" | "expense"
+export type FinanceCurrency = "RUB" | "EUR" | "USD"
+
+export interface FinanceTransaction {
+  id: ID
+  kind: FinanceKind
+  amount: number
+  currency: FinanceCurrency
+  category: string
+  date: string
+  description?: string
+  projectId?: ID
+  directionId?: ID
+  createdAt: string
+  updatedAt: string
+}
+
 export type ReminderKind =
   | "task_due"
   | "task_overdue"
@@ -520,4 +537,6 @@ export interface Persisted {
   settings: Settings
   automationRules?: TaskAutomationRule[]
   automationRuns?: TaskAutomationRun[]
+  /** Financial transactions are optional for backwards-compatible imports. */
+  transactions?: FinanceTransaction[]
 }
