@@ -8,7 +8,6 @@ const CATEGORIES: Record<FinanceKind, string[]> = {
   income: ["Зарплата", "Продажи", "Услуги", "Инвестиции", "Подарок", "Другое"],
   expense: ["Продукты", "Транспорт", "Жильё", "Покупки", "Подписки", "Здоровье", "Обучение", "Другое"],
 }
-const CURRENCY: Record<FinanceCurrency, string> = { RUB: "₽", EUR: "€", USD: "$" }
 const today = () => {
   const date = new Date()
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-")
