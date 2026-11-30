@@ -289,7 +289,13 @@ export function ProjectsPage() {
   const selectedProjectTasks = selectedProject ? tasks.filter((task) => !task.archived && (task.projectId === selectedProject.id || task.projectIds?.includes(selectedProject.id))) : []
   const selectedDirectionProjects = selectedDirection ? projects.filter((project) => project.directionId === selectedDirection.id && !project.archived) : []
   const selectedEntityTaskIds = new Set((selectedProject ? selectedProjectTasks : selectedDirectionProjects.flatMap((project) => tasks.filter((task) => task.projectId === project.id || task.projectIds?.includes(project.id)))).map((task) => task.id))
-  const selectedTimeMinutes = sessions.filter((session) => session.kind !== "break" && session.taskId && selectedEntityTaskIds.has(session.taskId)).reduce((sum, session) => sum + session.durationMinutes, 0)
+  const selectedEntityProjectIds = new Set(selectedProject ? [selectedProject.id] : selectedDirectionProjects.map((project) => project.id))
+  const selectedTimeMinutes = sessions
+    .filter((session) => session.kind !== "break" && (
+      (session.projectId && selectedEntityProjectIds.has(session.projectId)) ||
+      (session.taskId && selectedEntityTaskIds.has(session.taskId))
+    ))
+    .reduce((sum, session) => sum + session.durationMinutes, 0)
   const selectedEntityJournal = selectedProject?.journal ?? selectedDirection?.journal ?? []
   const addJournalEntry = () => {
     const text = journalDraft.trim()
