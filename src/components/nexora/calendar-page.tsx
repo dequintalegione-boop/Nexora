@@ -999,6 +999,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
     setSelectedDuration(duration)
     setLastTimedSelection(minutes === null ? null : { start: minutes, duration })
     setDraft("")
+    panelTriggerRef.current = null
     setPanel(null)
     if (anchor) setQuickAnchor(anchor)
     setShowComposer(true)
@@ -1362,6 +1363,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
     event.stopPropagation()
     ctxMenuTriggerRef.current = event.currentTarget
     setShowComposer(false)
+    panelTriggerRef.current = null
     setPanel(null)
     setCtxMenu({ task, x: event.clientX, y: event.clientY })
   }
