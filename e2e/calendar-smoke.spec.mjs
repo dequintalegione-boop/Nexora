@@ -771,6 +771,20 @@ test.describe("calendar browser smoke tests", () => {
 
     const announcement = page.locator(".nexora-calendar-page > span[aria-live='polite']")
     await expect(announcement).toContainText("перемещена на")
+    const persistedTask = await page.evaluate((taskTitle) => {
+      const raw = localStorage.getItem("nexora-v1")
+      if (!raw) return null
+      const parsed = JSON.parse(raw)
+      const task = (parsed.state?.tasks ?? parsed.tasks ?? []).find((item) => item.title === taskTitle)
+      return task ? {
+        id: task.id,
+        scheduledDate: task.scheduledDate ?? null,
+        dueDate: task.dueDate ?? null,
+        startAt: task.startAt ?? null,
+        allDay: task.allDay ?? false,
+      } : null
+    }, title)
+    console.log("month keyboard move persisted task:", JSON.stringify(persistedTask))
 
     const expectedDay = new Date(`${previousDay}T12:00:00`)
     expectedDay.setDate(expectedDay.getDate() + 1)
