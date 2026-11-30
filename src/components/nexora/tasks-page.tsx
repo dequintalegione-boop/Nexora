@@ -123,7 +123,7 @@ export function TasksPage() {
         if (sortBy === "title") return a.title.localeCompare(b.title, "ru")
         return (prio[a.priority] ?? 5) - (prio[b.priority] ?? 5)
       })
-  }, [tasks, taskViewItems, filter, priorityFilter, projectFilter, search, view, quickFilter, today, weekLimit, sortBy, advancedFilter])
+  }, [tasks, taskViewItems, filter, priorityFilter, projectFilter, search, view, quickFilter, today, weekLimit, sortBy, advancedFilter, settings.showAdvancedTaskTools])
 
   const isRecurrenceInstance = (task: TaskViewItem) => Boolean(task.recurrenceParentId && task.recurrenceParentId !== task.id && task.occurrenceDate)
   const isRecurrenceSeries = (task: TaskViewItem) => Boolean((task.recurrenceRule || task.repeat) && (!task.recurrenceParentId || task.recurrenceParentId === task.id))
@@ -556,8 +556,8 @@ export function TasksPage() {
                         </Select>
                       ),
                       priority: <Badge priority={task.priority}>{priorityLabels[task.priority]}</Badge>,
-                      dueDate: task.dueDate || "—",
-                      scheduledDate: task.scheduledDate || "—",
+                      dueDate: task.dueDate ? <span className={isDeadlineUrgent(task) ? "font-semibold text-red-400" : ""}>{formatDate(task.dueDate)}</span> : "—",
+                      scheduledDate: task.scheduledDate ? formatDate(task.scheduledDate) : "—",
                       projects: (task.projectIds?.length ? task.projectIds : task.projectId ? [task.projectId] : [])
                         .map((id) => projects.find((project) => project.id === id)?.title)
                         .filter((name): name is string => Boolean(name))
