@@ -2801,3 +2801,14 @@
   color: #fff;
   font-weight: 700;
 }
+
+
+.nexora-calendar-page .nexora-calendar-slot-quarter-guides::after {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 1px solid rgba(255, 255, 255, .045);
+  content: "";
+  pointer-events: none;
+}
