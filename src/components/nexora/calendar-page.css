@@ -2833,3 +2833,6 @@
 /* Native browser date/time pickers use the dark Nexora palette. */
 input[type="date"], input[type="datetime-local"] { color-scheme: dark; cursor: pointer; }
 input[type="date"]::-webkit-calendar-picker-indicator, input[type="datetime-local"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .8; }
+
+.nexora-calendar-page .nexora-calendar-toolbar-title { font-size: 28px; line-height: 1.2; font-weight: 500; letter-spacing: -.035em; color: var(--color-text, rgba(241,245,249,.95)); }
+@media (min-width: 768px) { .nexora-calendar-page .nexora-calendar-toolbar-title { font-size: 34px; } }
