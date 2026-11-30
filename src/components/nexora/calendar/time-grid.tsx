@@ -16,6 +16,7 @@ import {
   formatRange,
   localTimeLabel,
   getCalendarEventColor,
+  normalizeCalendarEventColorMode,
   taskMinutes,
 } from "@/lib/nexora/calendar-display"
 import type { CalendarTask, TaskMinutes } from "@/lib/nexora/calendar-display"
@@ -375,7 +376,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                   const top = ((visibleStart - slotStart) / snapMinutes) * gridSlotHeight
                   const height = Math.max(Math.min(25, gridSlotHeight), ((visibleEnd - visibleStart) / snapMinutes) * gridSlotHeight)
                   const isDueOnly = isCalendarTaskDueOnlyOnDay(task, day)
-                  const eventColor = getCalendarEventColor(task, settings.calendarEventColorMode ?? "priority")
+                  const eventColor = getCalendarEventColor(task, normalizeCalendarEventColorMode(settings.calendarEventColorMode))
                   return (
                     <button
                       key={task.id}
