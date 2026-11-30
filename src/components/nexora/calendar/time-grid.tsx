@@ -404,11 +404,11 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                         width: `calc(${layoutItem.widthPercent}% - 4px)`,
                         zIndex: 2 + layoutItem.column,
                       }}
-                      title={`${task.title} · ${formatRange(previewStart, previewEnd)}${task.virtualOccurrence ? " · повторение" : ""} · Ctrl+стрелки: переместить, Shift+↑/↓: конец, Alt+Shift+↑/↓: начало`}
-                      aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight Control+ArrowUp Control+ArrowDown Shift+ArrowUp Shift+ArrowDown Alt+Shift+ArrowUp Alt+Shift+ArrowDown"
+                      title={`${task.title} · ${formatRange(previewStart, previewEnd)}${task.virtualOccurrence ? " · повторение" : ""} · Ctrl/Cmd+стрелки: переместить, Shift+↑/↓: конец, Alt+Shift+↑/↓: начало`}
+                      aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight Control+ArrowUp Control+ArrowDown Meta+ArrowLeft Meta+ArrowRight Meta+ArrowUp Meta+ArrowDown Shift+ArrowUp Shift+ArrowDown Alt+Shift+ArrowUp Alt+Shift+ArrowDown"
                       onKeyDown={(event) => {
-                        if (event.ctrlKey && !event.shiftKey && !event.altKey) {
-                          const target = getCalendarKeyboardMoveTarget(day, rawStart, rawEnd - rawStart, event.key, event.ctrlKey, event.shiftKey, event.altKey, snapMinutes)
+                        if ((event.ctrlKey || event.metaKey) && event.ctrlKey !== event.metaKey && !event.shiftKey && !event.altKey) {
+                          const target = getCalendarKeyboardMoveTarget(day, rawStart, rawEnd - rawStart, event.key, event.ctrlKey, event.shiftKey, event.altKey, snapMinutes, event.metaKey)
                           if (target) {
                             event.preventDefault()
                             event.stopPropagation()
