@@ -41,6 +41,7 @@ import {
   getCalendarKeyboardDayMoveTarget,
   getCalendarKeyboardTaskMovePatch,
   getCalendarEventColor,
+  normalizeCalendarEventColorMode,
   getCalendarQuickCreateRange,
   formatRange,
   isTaskOnDay,
@@ -293,7 +294,7 @@ export function CalendarPage() {
   const statusDefinitions = getTaskStatusDefinitions(settings).filter((status) => !status.hidden)
   const doneStatusId = statusDefinitions.find((status) => status.category === "done")?.id
     ?? getTaskStatusDefinitions(settings).find((status) => status.category === "done")?.id
-  const calendarEventColorMode = settings.calendarEventColorMode ?? "priority"
+  const calendarEventColorMode = normalizeCalendarEventColorMode(settings.calendarEventColorMode)
   const calendarTaskColorStyle = (task: CalendarTask) => {
     const color = getCalendarEventColor(task, calendarEventColorMode)
     return { borderColor: color, color }
