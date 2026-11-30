@@ -397,6 +397,69 @@ test.describe("calendar browser smoke tests", () => {
     }
   })
 
+  test("keeps Agenda quick actions at touch-friendly size on narrow phones", async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 740 },
+      isMobile: true,
+      hasTouch: true,
+    })
+
+    try {
+      const touchPage = await context.newPage()
+      await touchPage.goto("http://127.0.0.1:8080/calendar")
+      await expect(touchPage.locator(".nexora-calendar-page")).toBeVisible()
+
+      const title = `Agenda touch target task ${Date.now()}`
+      await touchPage.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true }).click()
+      const composer = touchPage.locator(".nexora-quick")
+      await composer.getByPlaceholder("Название задачи").fill(title)
+      await composer.getByLabel("Начало").fill("10:00")
+      await composer.getByLabel("Конец").fill("11:00")
+      await composer.getByRole("button", { name: "Создать" }).click()
+      await expect(composer).toHaveCount(0)
+
+      await touchPage.getByRole("button", { name: "Повестка дня", exact: true }).click()
+      const task = touchPage.locator(".nexora-calendar-agenda-task").filter({ hasText: title })
+      await expect(task).toBeVisible()
+
+      const row = task.locator("..")
+      const actions = row.locator(".nexora-calendar-agenda-actions button")
+      await expect(actions).toHaveCount(2)
+      const geometry = await row.evaluate((element) => {
+        const actionButtons = [...element.querySelectorAll(".nexora-calendar-agenda-actions button")]
+          .map((button) => {
+            const rect = button.getBoundingClientRect()
+            return { left: rect.left, right: rect.right, width: rect.width, height: rect.height }
+          })
+        const taskButton = element.querySelector(".nexora-calendar-agenda-task")
+        const taskRect = taskButton.getBoundingClientRect()
+        const grip = taskButton.querySelector(".nexora-calendar-drag-handle")
+        const gripRect = grip.getBoundingClientRect()
+        const rowRect = element.getBoundingClientRect()
+        return {
+          row: { left: rowRect.left, right: rowRect.right },
+          task: { left: taskRect.left, right: taskRect.right, width: taskRect.width },
+          grip: { left: gripRect.left, right: gripRect.right },
+          actionButtons,
+          titleWidth: element.querySelector(".nexora-calendar-agenda-task span").getBoundingClientRect().width,
+        }
+      })
+
+      for (const button of geometry.actionButtons) {
+        expect(button.width).toBeGreaterThanOrEqual(44)
+        expect(button.height).toBeGreaterThanOrEqual(44)
+        expect(button.left).toBeGreaterThanOrEqual(0)
+        expect(button.right).toBeLessThanOrEqual(320)
+      }
+      expect(geometry.task.left).toBeGreaterThanOrEqual(geometry.row.left)
+      expect(geometry.task.right).toBeLessThan(geometry.actionButtons[0].left)
+      expect(geometry.grip.right).toBeLessThanOrEqual(geometry.task.right)
+      expect(geometry.titleWidth).toBeGreaterThan(24)
+    } finally {
+      await context.close()
+    }
+  })
+
   test("opens quick create with the N shortcut and restores focus after Escape", async ({ page }) => {
     const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true })
     await trigger.focus()
