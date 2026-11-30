@@ -1,12 +1,12 @@
 import { useMemo } from "react"
 import { useNexora } from "@/lib/nexora/store"
-import { useFinanceStore, type FinanceCurrency } from "@/lib/nexora/finance-store"
+import type { FinanceCurrency } from "@/lib/nexora/types"
 import { Card } from "./ui"
 
 const formatMoney = (value: number, currency: FinanceCurrency) => new Intl.NumberFormat("ru-RU", { style: "currency", currency, maximumFractionDigits: 0 }).format(value)
 
 export function FinancialAnalyticsCard() {
-  const transactions = useFinanceStore((state) => state.transactions)
+  const transactions = useNexora((state) => state.transactions)
   const projects = useNexora((state) => state.projects)
   const directions = useNexora((state) => state.directions)
   const summaries = useMemo(() => {
