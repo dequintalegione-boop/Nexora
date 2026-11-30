@@ -13,7 +13,10 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // Do not force-reload an open app when a new service worker is installed.
+      // Let the browser finish the current session and activate the worker on a
+      // normal navigation/reload, avoiding an update/reload race on GitHub Pages.
+      registerType: 'prompt',
       includeAssets: ['favicon.svg'],
       manifest: {
         name: 'Nexora',
@@ -35,6 +38,11 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Keep old cached assets available to already-open tabs until the new
+        // worker takes control; clean only obsolete precache revisions.
+        skipWaiting: false,
+        clientsClaim: false,
+        cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         navigateFallback: 'index.html',
       },
