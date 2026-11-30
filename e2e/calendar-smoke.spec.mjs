@@ -161,7 +161,7 @@ test.describe("calendar browser smoke tests", () => {
       const targetBounds = await targetHeader.boundingBox()
       const gutterBounds = await timeGutter.boundingBox()
       if (!containerBounds || !targetBounds || !gutterBounds) return false
-      return scrollRegion && targetBounds.x >= containerBounds.x + gutterBounds.width - 2 &&
+      return targetBounds.x >= containerBounds.x + gutterBounds.width - 2 &&
         targetBounds.x + targetBounds.width <= containerBounds.x + containerBounds.width + 2 &&
         Math.abs(gutterBounds.x - containerBounds.x) <= 2
     }).toBe(true)
