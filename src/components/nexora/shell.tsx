@@ -363,7 +363,8 @@ export function Shell({ children }: { children: ReactNode }) {
               {activeProjects.map((p) => (
                 <li key={p.id}>
                   <Link
-                    to={`/projects#project-${encodeURIComponent(p.id)}`}
+                    to="/projects"
+                    hash={`project-${encodeURIComponent(p.id)}`}
                     tabIndex={projectsOpen && !collapsed ? 0 : -1}
                     className="pressable flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[12.5px] text-white/45 hover:bg-white/[0.04] hover:text-white"
                   >
