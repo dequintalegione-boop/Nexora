@@ -148,7 +148,7 @@ export function AnalyticsPage() {
         const entry = entries.find((item) => item.date === day)
         return {
           key: day,
-          label: format(parseISODate(day), period === "day" ? "d MMM" : "d", { locale: ru }),
+          label: format(parseISODate(day), period === "week" ? "EEEEE d" : "d MMM", { locale: ru }),
           mood: entry?.mood ?? null,
           energy: entry?.energy ?? null,
         }
@@ -242,7 +242,16 @@ export function AnalyticsPage() {
           </Select>
           {period === "custom" && (
             <>
-              <Input aria-label="Начало периода" type="date" value={customStart} onChange={(event) => setCustomStart(event.target.value)} />
+              <Input
+                aria-label="Начало периода"
+                type="date"
+                value={customStart}
+                onChange={(event) => {
+                  const value = event.target.value
+                  setCustomStart(value)
+                  if (value && customEnd && customEnd < value) setCustomEnd(value)
+                }}
+              />
               <Input aria-label="Конец периода" type="date" value={customEnd} min={customStart} onChange={(event) => setCustomEnd(event.target.value)} />
             </>
           )}
