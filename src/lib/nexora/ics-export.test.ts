@@ -82,6 +82,72 @@ test("all-day recurrence exports RRULE and combines configured exclusions with s
   assert.match(ics, /EXDATE;VALUE=DATE:20261202,20261207/)
 })
 
+test("timed events export local DTSTART and DTEND with an IANA VTIMEZONE", () => {
+  const task: Task = {
+    ...base,
+    id: "amsterdam-spring-event",
+    title: "Утренний фокус",
+    startAt: "2026-03-29T00:30:00.000Z",
+    endAt: "2026-03-29T01:30:00.000Z",
+    timezone: "Europe/Amsterdam",
+  }
+
+  const ics = serializeTasksIcs([task], { now: () => new Date("2026-03-28T00:00:00.000Z") })
+  assert.match(ics, /BEGIN:VTIMEZONE/)
+  assert.match(ics, /TZID:Europe\/Amsterdam/)
+  assert.match(ics, /BEGIN:DAYLIGHT/)
+  assert.match(ics, /DTSTART;TZID=Europe\/Amsterdam:20260329T013000/)
+  assert.match(ics, /DTEND;TZID=Europe\/Amsterdam:20260329T033000/)
+})
+
+test("timed recurrence keeps its local wall-clock time across the spring DST transition", () => {
+  const root: Task = {
+    ...base,
+    id: "amsterdam-daily-series",
+    title: "Ежедневная тренировка",
+    startAt: "2026-03-28T08:00:00.000Z",
+    endAt: "2026-03-28T09:00:00.000Z",
+    timezone: "Europe/Amsterdam",
+    recurrenceRule: {
+      frequency: "daily",
+      interval: 1,
+      until: "2026-04-02",
+      excludeDates: ["2026-03-29"],
+    },
+  }
+
+  const ics = serializeTasksIcs([root], { now: () => new Date("2026-03-28T00:00:00.000Z") })
+  assert.match(ics, /DTSTART;TZID=Europe\/Amsterdam:20260328T090000/)
+  assert.match(ics, /DTEND;TZID=Europe\/Amsterdam:20260328T100000/)
+  assert.match(ics, /RRULE:FREQ=DAILY;UNTIL=20260402T070000Z/)
+  assert.match(ics, /EXDATE;TZID=Europe\/Amsterdam:20260329T090000/)
+})
+
+test("timed recurrence overrides use the original occurrence wall-clock time in RECURRENCE-ID", () => {
+  const root: Task = {
+    ...base,
+    id: "amsterdam-override-series",
+    title: "Тренировка",
+    startAt: "2026-03-28T08:00:00.000Z",
+    endAt: "2026-03-28T09:00:00.000Z",
+    timezone: "Europe/Amsterdam",
+    recurrenceRule: { frequency: "daily", interval: 1 },
+  }
+  const override: Task = {
+    ...base,
+    id: "amsterdam-override-series::2026-03-29",
+    title: "Тренировка перенесена",
+    recurrenceParentId: root.id,
+    occurrenceDate: "2026-03-29",
+    startAt: "2026-03-30T08:30:00.000Z",
+    endAt: "2026-03-30T09:30:00.000Z",
+  }
+
+  const ics = serializeTasksIcs([root, override], { now: () => new Date("2026-03-28T00:00:00.000Z") })
+  assert.match(ics, /RECURRENCE-ID;TZID=Europe\/Amsterdam:20260329T090000/)
+  assert.match(ics, /DTSTART;TZID=Europe\/Amsterdam:20260330T103000/)
+})
+
 test("timed recurrence uses matching UTC DATE-TIME values for UNTIL and EXDATE", () => {
   const root: Task = {
     ...base,
