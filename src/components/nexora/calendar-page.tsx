@@ -113,6 +113,16 @@ export function CalendarPage() {
   const [quickDay, setQuickDay] = useState(today)
   const [quickAnchor, setQuickAnchor] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
   const [panel, setPanel] = useState<"filter" | "properties" | null>(null)
+  const closeToolbarPanel = (restoreFocus = false) => {
+    const trigger = panelTriggerRef.current
+    panelTriggerRef.current = null
+    setPanel(null)
+    if (restoreFocus) {
+      window.requestAnimationFrame(() => {
+        if (trigger?.isConnected && !trigger.disabled) trigger.focus()
+      })
+    }
+  }
   const [searchOpen, setSearchOpen] = useState(false)
   const [ctxMenu, setCtxMenu] = useState<{ task: CalendarTask; x: number; y: number } | null>(null)
   const ctxMenuTriggerRef = useRef<HTMLButtonElement | null>(null)
@@ -989,6 +999,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
     setSelectedDuration(duration)
     setLastTimedSelection(minutes === null ? null : { start: minutes, duration })
     setDraft("")
+    panelTriggerRef.current = null
     setPanel(null)
     if (anchor) setQuickAnchor(anchor)
     setShowComposer(true)
@@ -1352,6 +1363,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
     event.stopPropagation()
     ctxMenuTriggerRef.current = event.currentTarget
     setShowComposer(false)
+    panelTriggerRef.current = null
     setPanel(null)
     setCtxMenu({ task, x: event.clientX, y: event.clientY })
   }
@@ -1421,12 +1433,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
 
       if (event.key === "Escape" && panel) {
         event.preventDefault()
-        const trigger = panelTriggerRef.current
-        panelTriggerRef.current = null
-        setPanel(null)
-        window.requestAnimationFrame(() => {
-          if (trigger?.isConnected && !trigger.disabled) trigger.focus()
-        })
+        closeToolbarPanel(true)
         return
       }
 
@@ -1479,8 +1486,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
               aria-controls={panel === "filter" ? "nexora-calendar-filter-panel" : undefined}
               onClick={(event) => {
                 if (panel === "filter") {
-                  setPanel(null)
-                  panelTriggerRef.current = null
+                  closeToolbarPanel()
                   return
                 }
                 panelTriggerRef.current = event.currentTarget
@@ -1554,8 +1560,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
               aria-controls={panel === "properties" ? "nexora-calendar-properties-panel" : undefined}
               onClick={(event) => {
                 if (panel === "properties") {
-                  setPanel(null)
-                  panelTriggerRef.current = null
+                  closeToolbarPanel()
                   return
                 }
                 panelTriggerRef.current = event.currentTarget
@@ -1768,7 +1773,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
         </div>
       </div>
 
-      {panel ? <div className="nexora-calendar-backdrop" onPointerDown={() => setPanel(null)} /> : null}
+      {panel ? <div className="nexora-calendar-backdrop" onPointerDown={() => closeToolbarPanel(true)} /> : null}
 
       <div className="nexora-calendar-card">
         {view === "year" ? (
