@@ -64,6 +64,74 @@ test.describe("calendar browser smoke tests", () => {
     await expect(page.locator(".nexora-calendar-toolbar-title")).toContainText("Календарь")
   })
 
+  test("keeps month cells and task chips readable on desktop and mobile", async ({ page }) => {
+    await page.evaluate(() => {
+      const storageKey = "nexora-v1"
+      const persisted = JSON.parse(localStorage.getItem(storageKey) ?? "{}")
+      const state = persisted.state ?? {}
+      const now = new Date().toISOString()
+      const date = new Date()
+      const today = [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0"),
+      ].join("-")
+      state.tasks = [{
+        id: "e2e-month-style-task",
+        createdAt: now,
+        updatedAt: now,
+        title: "E2E month visual task",
+        status: "planned",
+        priority: "medium",
+        scheduledDate: today,
+        allDay: true,
+      }]
+      state.settings = {
+        ...state.settings,
+        initialized: true,
+        calendarShowScheduled: true,
+      }
+      localStorage.setItem(storageKey, JSON.stringify({ ...persisted, state }))
+    })
+
+    await page.reload()
+    await page.getByRole("button", { name: "Месяц", exact: true }).click()
+
+    const dayCell = page.locator(".nexora-calendar-month-cell").filter({ has: page.locator("[data-month-day]") }).first()
+    const event = page.locator(".nexora-calendar-month-events [data-calendar-task-id]").filter({ hasText: "E2E month visual task" })
+    await expect(dayCell).toBeVisible()
+    await expect(event).toBeVisible()
+
+    const desktop = await dayCell.evaluate((element) => ({
+      minHeight: Number.parseFloat(getComputedStyle(element).minHeight),
+      dateSize: Number.parseFloat(getComputedStyle(element.querySelector("[data-month-day]")).fontSize),
+    }))
+    const desktopChip = await event.evaluate((element) => ({
+      minHeight: Number.parseFloat(getComputedStyle(element).minHeight),
+      fontSize: Number.parseFloat(getComputedStyle(element).fontSize),
+      borderLeftWidth: getComputedStyle(element).borderLeftWidth,
+    }))
+    expect(desktop.minHeight).toBeGreaterThanOrEqual(132)
+    expect(desktop.dateSize).toBeGreaterThanOrEqual(12)
+    expect(desktopChip.minHeight).toBeGreaterThanOrEqual(24)
+    expect(desktopChip.fontSize).toBeGreaterThanOrEqual(10)
+    expect(desktopChip.borderLeftWidth).toBe("3px")
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    const mobile = await dayCell.evaluate((element) => ({
+      minHeight: Number.parseFloat(getComputedStyle(element).minHeight),
+      dateSize: Number.parseFloat(getComputedStyle(element.querySelector("[data-month-day]")).fontSize),
+    }))
+    const mobileChip = await event.evaluate((element) => ({
+      minHeight: Number.parseFloat(getComputedStyle(element).minHeight),
+      fontSize: Number.parseFloat(getComputedStyle(element).fontSize),
+    }))
+    expect(mobile.minHeight).toBeGreaterThanOrEqual(104)
+    expect(mobile.dateSize).toBeGreaterThanOrEqual(10)
+    expect(mobileChip.minHeight).toBeGreaterThanOrEqual(19)
+    expect(mobileChip.fontSize).toBeGreaterThanOrEqual(9)
+  })
+
   test("filters calendar tasks by direction inherited from their projects", async ({ page }) => {
     await page.evaluate(() => {
       const storageKey = "nexora-v1"
