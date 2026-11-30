@@ -9,6 +9,7 @@ import {
   getCalendarKeyboardDayMoveTarget,
   getCalendarKeyboardTaskMovePatch,
   getCalendarEventColor,
+  normalizeCalendarEventColorMode,
   formatRange,
   isTaskOnDay,
   localTimeLabel,
@@ -261,18 +262,30 @@ test("calendar month labels use the Russian month name", () => {
 test("calendar event colors can be grouped by priority, status or project", () => {
   const sample = { ...task, priority: "high", status: "planned" }
 
+  assert.equal(getCalendarEventColor(sample), "#ff8a1f")
   assert.equal(getCalendarEventColor(sample, "priority"), "#ff8a1f")
   assert.equal(getCalendarEventColor(sample, "status"), "#60a5fa")
   assert.equal(getCalendarEventColor({ ...sample, status: "done" }, "status"), "#34d399")
   assert.equal(
-    getCalendarEventColor({ ...sample, status: "custom-review" }, "status"),
-    getCalendarEventColor({ ...sample, status: "custom-review" }, "status"),
+    getCalendarEventColor({ ...sample, status: "custom-review", priority: "low" }, "status"),
+    getCalendarEventColor({ ...sample, status: "custom-review", priority: "critical" }, "status"),
   )
 
   const projectTask = { ...sample, projectId: "project-alpha" }
+  const sameProjectDifferentTask = { ...sample, projectId: "project-alpha", priority: "low", status: "cancelled" }
+  const anotherProject = { ...sample, projectId: "project-beta" }
+  assert.equal(getCalendarEventColor(projectTask, "project"), getCalendarEventColor(sameProjectDifferentTask, "project"))
+  assert.notEqual(getCalendarEventColor(projectTask, "project"), getCalendarEventColor(anotherProject, "project"))
   assert.equal(
-    getCalendarEventColor(projectTask, "project"),
-    getCalendarEventColor({ ...projectTask }, "project"),
+    getCalendarEventColor({ ...sample, projectIds: ["project-beta"] }, "project"),
+    getCalendarEventColor(anotherProject, "project"),
   )
   assert.equal(getCalendarEventColor({ ...sample, projectId: undefined, projectIds: undefined }, "project"), "#94a3b8")
+})
+
+test("invalid saved calendar event color modes fall back to priority", () => {
+  assert.equal(normalizeCalendarEventColorMode("status"), "status")
+  assert.equal(normalizeCalendarEventColorMode("project"), "project")
+  assert.equal(normalizeCalendarEventColorMode("unknown"), "priority")
+  assert.equal(normalizeCalendarEventColorMode(undefined), "priority")
 })
