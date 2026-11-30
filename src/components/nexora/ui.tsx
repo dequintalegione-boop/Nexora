@@ -79,7 +79,9 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
 Textarea.displayName = "Textarea"
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
-  ({ className, ...props }, ref) => <select ref={ref} className={cn(fieldBase, "px-3 py-2", className)} {...props} />,
+  ({ className, ...props }, ref) => (
+    <select ref={ref} className={cn(fieldBase, "nexora-select px-3 py-2", className)} {...props} />
+  ),
 )
 Select.displayName = "Select"
 

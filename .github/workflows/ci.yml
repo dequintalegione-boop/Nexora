@@ -27,7 +27,13 @@ jobs:
       - name: TypeScript
         run: npm run typecheck
       - name: Build
+        env:
+          GITHUB_PAGES: "true"
         run: npm run build
+      - name: Verify GitHub Pages fallback
+        run: |
+          test -s dist/404.html
+          cmp -s dist/index.html dist/404.html
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: Browser smoke tests

@@ -57,6 +57,7 @@ export function defaultSettings(): Settings {
   return {
     initialized: false,
     theme: "dark",
+    showAdvancedTaskTools: false,
     accent: "#3ddc97",
     displayName: "",
     weekStartsOn: 1,

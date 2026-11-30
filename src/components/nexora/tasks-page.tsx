@@ -12,9 +12,7 @@ import { addDays, dateTimeLocalDateKey, isoDate } from "@/lib/nexora/dates"
 import { expandTasksForView, getTaskOccurrenceViewRange, type TaskViewItem } from "@/lib/nexora/task-view-occurrences"
 import type { TaskStatus, Priority } from "@/lib/nexora/types"
 import { Button, Card, Input, Select, Badge } from "./ui"
-import { QuickTaskInput, buildQuickTaskSuggestions } from "./quick-task-input"
 import { getDependencyState, getTaskChildren } from "@/lib/nexora/task-logic"
-import { parseQuickTaskInput } from "@/lib/nexora/quick-task"
 import { createTaskFilterGroup, matchesTaskFilterGroup, type TaskFilterGroup } from "@/lib/nexora/task-filters"
 import { TaskFilterBuilder } from "./task-filter-builder"
 import { getKanbanColumns, getKanbanDropPatch, getKanbanTaskColumnIds, isKanbanWipExceeded } from "@/lib/nexora/kanban"
@@ -69,7 +67,6 @@ export function TasksPage() {
   const [projectFilter, setProjectFilter] = useState("all")
   const [sortBy, setSortBy] = useState<"priority" | "due" | "created" | "title">("priority")
   const [search, setSearch] = useState("")
-  const [title, setTitle] = useState("")
   const [viewName, setViewName] = useState("")
   const [templateName, setTemplateName] = useState("")
   const [templateId, setTemplateId] = useState("")
@@ -118,7 +115,7 @@ export function TasksPage() {
         if (quickFilter === "unblocked") return !getDependencyState(t, tasks).isBlocked
         return true
       })
-      .filter((t) => matchesTaskFilterGroup(t, advancedFilter, tasks))
+      .filter((t) => settings.showAdvancedTaskTools !== true || matchesTaskFilterGroup(t, advancedFilter, tasks))
       .sort((a, b) => {
         const prio = { critical: 0, high: 1, medium: 2, low: 3, none: 4 } as Record<string, number>
         if (sortBy === "due") return (a.dueDate || "9999-12-31").localeCompare(b.dueDate || "9999-12-31")
@@ -126,10 +123,24 @@ export function TasksPage() {
         if (sortBy === "title") return a.title.localeCompare(b.title, "ru")
         return (prio[a.priority] ?? 5) - (prio[b.priority] ?? 5)
       })
-  }, [tasks, taskViewItems, filter, priorityFilter, projectFilter, search, view, quickFilter, today, weekLimit, sortBy, advancedFilter])
+  }, [tasks, taskViewItems, filter, priorityFilter, projectFilter, search, view, quickFilter, today, weekLimit, sortBy, advancedFilter, settings.showAdvancedTaskTools])
 
   const isRecurrenceInstance = (task: TaskViewItem) => Boolean(task.recurrenceParentId && task.recurrenceParentId !== task.id && task.occurrenceDate)
   const isRecurrenceSeries = (task: TaskViewItem) => Boolean((task.recurrenceRule || task.repeat) && (!task.recurrenceParentId || task.recurrenceParentId === task.id))
+  const getProjectNames = (task: TaskViewItem) => {
+    const ids = task.projectIds?.length ? task.projectIds : task.projectId ? [task.projectId] : []
+    return ids.map((id) => projects.find((project) => project.id === id)?.title).filter((name): name is string => Boolean(name))
+  }
+  const isDeadlineUrgent = (task: TaskViewItem) => {
+    if (!task.dueDate || task.completedAt) return false
+    // Дата срока хранится без времени: дедлайн считается концом указанного дня.
+    const deadline = new Date(task.dueDate + "T23:59:59").getTime()
+    return Number.isFinite(deadline) && deadline - Date.now() < 24 * 60 * 60 * 1000
+  }
+  const formatDate = (value: string) => {
+    const date = new Date(value.slice(0, 10) + "T00:00:00")
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("ru-RU")
+  }
 
   const openTask = (task: TaskViewItem) => {
     if (task.virtualOccurrence && task.recurrenceParentId && task.occurrenceDate) {
@@ -254,92 +265,14 @@ export function TasksPage() {
     }
   }
 
-  const quickSuggestions = useMemo(() => {
-    const tagSet = new Set<string>()
-    const ctxSet = new Set<string>()
-    for (const task of tasks) {
-      for (const tag of task.tags ?? []) if (tag.trim()) tagSet.add(tag.trim())
-      for (const ctx of task.contexts ?? []) if (ctx.trim()) ctxSet.add(ctx.trim())
-    }
-    return buildQuickTaskSuggestions({
-      tags: [...tagSet].sort((a, b) => a.localeCompare(b, "ru")),
-      contexts: [...ctxSet].sort((a, b) => a.localeCompare(b, "ru")),
-      projects: projects.filter((project) => !project.archived).map((project) => ({ id: project.id, title: project.title })),
-      priorities: activePriorities.map((p) => ({ id: p.id, label: p.label })),
-      statuses: activeStatuses.map((s) => ({ id: s.id, label: s.label })),
-    })
-  }, [tasks, projects, activePriorities, activeStatuses])
-
-  const nlpDraft = useMemo(() => {
-    if (!title.trim()) return null
-    return parseQuickTaskInput(title, today)
-  }, [title, today])
-
-  const handleAdd = () => {
-    if (!title.trim()) return
-    const draft = parseQuickTaskInput(title, today)
-    if (!draft.title) return
-    const matchedProject = draft.projectTitle
-      ? projects.find((p) => !p.archived && p.title.toLocaleLowerCase("ru-RU") === draft.projectTitle!.toLocaleLowerCase("ru-RU"))
-      : undefined
-    addTask({
-      title: draft.title,
-      status: draft.status ?? (draft.scheduledDate ? "planned" : "inbox"),
-      priority: draft.priority,
-      scheduledDate: draft.scheduledDate,
-      dueDate: draft.dueDate,
-      startAt: draft.startAt,
-      endAt: draft.endAt,
-      tags: draft.tags,
-      contexts: draft.contexts,
-      estimatedMinutes: draft.estimatedMinutes,
-      projectId: matchedProject?.id,
-      projectIds: matchedProject ? [matchedProject.id] : undefined,
-    })
-    setTitle("")
-  }
-
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Задачи</h1>
-          <p className="mt-1 text-xs text-muted">{view === "active" ? "Активные задачи" : view === "archive" ? "Архив задач" : "Корзина"}</p>
-        </div>
-        <div className="flex gap-2">
-          <QuickTaskInput
-            value={title}
-            onChange={setTitle}
-            onSubmit={handleAdd}
-            placeholder="Например: Позвонить завтра в 14:30 !высокий #работа @офис"
-            className="min-w-[200px]"
-            suggestions={quickSuggestions}
-          />
-          {view === "active" && <Button onClick={handleAdd}>Добавить</Button>}
-        </div>
-        {view === "active" && (
-          <p className="-mt-3 text-xs text-muted">
-            Дата: сегодня, завтра, в пятницу, 15 декабря, через 3 дня; время: в 14:30 или с 09:00 до 10:30;
-            срок: до пятницы / до ГГГГ-ММ-ДД; оценка: 30 минут, 2ч; приоритет: !высокий;
-            метки: #работа; контекст: @офис; проект: +Название; статус: *в_работе. Автодополнение: @ # + ! *
-          </p>
-        )}
-        {view === "active" && nlpDraft && nlpDraft.title && (
-          <div className="flex flex-wrap gap-1.5 -mt-2">
-            {nlpDraft.scheduledDate && <span className="rounded-md bg-teal-400/15 px-2 py-0.5 text-[11px] text-teal-300">план {nlpDraft.scheduledDate}</span>}
-            {nlpDraft.dueDate && <span className="rounded-md bg-amber-400/15 px-2 py-0.5 text-[11px] text-amber-300">срок {nlpDraft.dueDate}</span>}
-            {nlpDraft.startAt && <span className="rounded-md bg-sky-400/15 px-2 py-0.5 text-[11px] text-sky-300">{nlpDraft.startAt.slice(11, 16)}{nlpDraft.endAt ? `–${nlpDraft.endAt.slice(11, 16)}` : ""}</span>}
-            {nlpDraft.estimatedMinutes != null && <span className="rounded-md bg-violet-400/15 px-2 py-0.5 text-[11px] text-violet-300">{nlpDraft.estimatedMinutes} мин</span>}
-            {nlpDraft.priority !== "none" && <span className="rounded-md bg-rose-400/15 px-2 py-0.5 text-[11px] text-rose-300">{priorityLabels[nlpDraft.priority] ?? nlpDraft.priority}</span>}
-            {nlpDraft.status && <span className="rounded-md bg-white/10 px-2 py-0.5 text-[11px] text-muted">{statusLabels[nlpDraft.status] ?? nlpDraft.status}</span>}
-            {nlpDraft.projectTitle && <span className="rounded-md bg-emerald-400/15 px-2 py-0.5 text-[11px] text-emerald-300">+{nlpDraft.projectTitle}</span>}
-            {nlpDraft.tags.map((tag) => <span key={`tag-${tag}`} className="rounded-md bg-white/10 px-2 py-0.5 text-[11px] text-muted">#{tag}</span>)}
-            {nlpDraft.contexts.map((ctx) => <span key={`ctx-${ctx}`} className="rounded-md bg-white/10 px-2 py-0.5 text-[11px] text-muted">@{ctx}</span>)}
-          </div>
-        )}
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold">Задачи</h1>
+        <p className="text-xs text-muted">{view === "active" ? "Активные задачи" : view === "archive" ? "Архив задач" : "Корзина"}</p>
       </div>
 
-      {view === "active" && (
+      {settings.showAdvancedTaskTools === true && view === "active" && (
         <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.025] p-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-muted">Шаблоны</span>
@@ -393,19 +326,21 @@ export function TasksPage() {
           {templateImportMessage && <p className="text-xs text-muted">{templateImportMessage}</p>}
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
-        <div className="flex flex-wrap gap-1 rounded-lg border border-white/10 p-1">
-          <Button size="sm" variant={view === "active" ? "primary" : "ghost"} onClick={() => setView("active")}>Активные</Button>
-          <Button size="sm" variant={view === "archive" ? "primary" : "ghost"} onClick={() => setView("archive")}>Архив</Button>
-          <Button size="sm" variant={view === "trash" ? "primary" : "ghost"} onClick={() => setView("trash")}>Корзина</Button>
-        </div>
-        {view === "active" && (
-          <div className="flex gap-1 rounded-lg border border-white/10 p-1">
-            <Button size="sm" variant={layout === "list" ? "primary" : "ghost"} onClick={() => setLayout("list")}>Список</Button>
-            <Button size="sm" variant={layout === "table" ? "primary" : "ghost"} onClick={() => setLayout("table")}>Таблица</Button>
-            <Button size="sm" variant={layout === "kanban" ? "primary" : "ghost"} onClick={() => setLayout("kanban")}>Канбан</Button>
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1 rounded-lg border border-white/10 p-1">
+            <Button size="sm" variant={view === "active" ? "primary" : "ghost"} onClick={() => setView("active")}>Активные</Button>
+            <Button size="sm" variant={view === "archive" ? "primary" : "ghost"} onClick={() => setView("archive")}>Архив</Button>
+            <Button size="sm" variant={view === "trash" ? "primary" : "ghost"} onClick={() => setView("trash")}>Корзина</Button>
           </div>
-        )}
+          {view === "active" && (
+            <Select aria-label="Представление задач" value={layout} onChange={(event) => setLayout(event.target.value as typeof layout)} className="w-36">
+              <option value="list">Список</option>
+              <option value="table">Таблица</option>
+              <option value="kanban">Канбан</option>
+            </Select>
+          )}
+        </div>
         {view === "active" && (
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex flex-wrap gap-1">
@@ -440,7 +375,7 @@ export function TasksPage() {
         <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Поиск..." className="max-w-xs" />
       </div>
 
-      {view === "active" && (
+      {settings.showAdvancedTaskTools === true && view === "active" && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-3">
           <span className="text-xs text-muted">Сохранённые представления</span>
           <Select value="" onChange={(event) => applySavedView(event.target.value)} className="min-w-44">
@@ -455,7 +390,7 @@ export function TasksPage() {
         </div>
       )}
 
-      {view === "active" && (
+      {settings.showAdvancedTaskTools === true && view === "active" && (
         <TaskFilterBuilder
           group={advancedFilter}
           onChange={setAdvancedFilter}
@@ -488,7 +423,7 @@ export function TasksPage() {
           <label className="flex items-center gap-1 text-xs text-muted">Срок <input type="date" className="field w-36" value={bulkDueDate} onChange={(event) => setBulkDueDate(event.target.value)} /></label>
           <Button size="sm" variant="secondary" onClick={() => bulkSetDueDate(bulkDueDate)}>Применить срок</Button>
           <Button size="sm" variant="ghost" onClick={() => bulkSetDueDate("")}>Очистить срок</Button>
-          {selectedTasks.length === 1 && (
+          {settings.showAdvancedTaskTools === true && selectedTasks.length === 1 && (
             <>
               <Input value={templateName} onChange={(e) => setTemplateName(e.target.value)} placeholder="Имя шаблона" className="max-w-40" />
               <Input value={templateCategory} onChange={(e) => setTemplateCategory(e.target.value)} placeholder="Категория" className="max-w-32" list="nexora-template-categories" />
@@ -621,8 +556,8 @@ export function TasksPage() {
                         </Select>
                       ),
                       priority: <Badge priority={task.priority}>{priorityLabels[task.priority]}</Badge>,
-                      dueDate: task.dueDate || "—",
-                      scheduledDate: task.scheduledDate || "—",
+                      dueDate: task.dueDate ? <span className={isDeadlineUrgent(task) ? "font-semibold text-red-400" : ""}>{formatDate(task.dueDate)}</span> : "—",
+                      scheduledDate: task.scheduledDate ? formatDate(task.scheduledDate) : "—",
                       projects: (task.projectIds?.length ? task.projectIds : task.projectId ? [task.projectId] : [])
                         .map((id) => projects.find((project) => project.id === id)?.title)
                         .filter((name): name is string => Boolean(name))
@@ -653,9 +588,25 @@ export function TasksPage() {
               </Select>}
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{task.title}</div>
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 text-[11px] leading-4 text-muted">
+                  {getProjectNames(task).length > 0 && (
+                    <span className="max-w-56 truncate">Проект: {getProjectNames(task).join(", ")}</span>
+                  )}
+                  {task.completedAt ? (
+                    <span>Выполнено: {formatDate(task.completedAt)}</span>
+                  ) : task.dueDate ? (
+                    <span className={isDeadlineUrgent(task) ? "font-semibold text-red-400" : ""}>
+                      Срок: {formatDate(task.dueDate)}
+                    </span>
+                  ) : task.scheduledDate ? (
+                    <span>Дата выполнения: {formatDate(task.scheduledDate)}</span>
+                  ) : null}
+                  {!task.completedAt && task.dueDate && task.scheduledDate && (
+                    <span>Запланировано: {formatDate(task.scheduledDate)}</span>
+                  )}
+                </div>
                 {isRecurrenceSeries(task) && <div className="text-[10px] text-sky-300">Серия повторений</div>}
                 {isRecurrenceInstance(task) && <div className="text-[10px] text-teal-300">Повтор · {task.occurrenceDate}</div>}
-                {task.dueDate && <div className="text-xs text-muted">до {task.dueDate}</div>}
               </div>
               <div className="flex items-center gap-2">
                 {getDependencyState(task, tasks).isBlocked && <Badge priority="high">Заблокирована</Badge>}

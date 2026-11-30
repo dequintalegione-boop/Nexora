@@ -422,6 +422,8 @@ export interface WeeklyPlanningPreferences {
 }
 
 export interface Settings {
+  /** Показывать расширенные инструменты менеджера задач (фильтры, представления, шаблоны). */
+  showAdvancedTaskTools?: boolean
   /** Legacy rename map; still applied when taskStatuses is absent. */
   taskStatusLabels?: Partial<Record<string, string>>
   taskPriorityLabels?: Partial<Record<string, string>>

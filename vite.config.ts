@@ -3,9 +3,39 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'node:path'
+import { copyFile } from 'node:fs/promises'
 
 // GitHub Pages: https://dequintalegione-boop.github.io/Nexora/
 const base = process.env.GITHUB_PAGES === 'true' ? '/Nexora/' : '/'
+
+let resolvedRoot = process.cwd()
+let resolvedOutDir = 'dist'
+
+const githubPagesSpaFallback = {
+  name: 'github-pages-spa-fallback',
+  apply: 'build' as const,
+  configResolved(config: { base: string; root: string; build: { outDir: string } }) {
+    resolvedRoot = config.root
+    resolvedOutDir = config.build.outDir
+    if (process.env.GITHUB_PAGES === 'true' && config.base !== '/Nexora/') {
+      throw new Error(`GitHub Pages build must use /Nexora/ as its Vite base; received: ${config.base}`)
+    }
+  },
+  generateBundle(this: { emitFile: (asset: { type: 'asset'; fileName: string; source: string }) => void }, _options: unknown, bundle: Record<string, unknown>) {
+    const index = bundle['index.html'] as { type?: string; source?: string | Uint8Array } | undefined
+    if (!index || index.type !== 'asset' || index.source == null) return
+    this.emitFile({
+      type: 'asset',
+      fileName: '404.html',
+      source: typeof index.source === 'string' ? index.source : new TextDecoder().decode(index.source),
+    })
+  },
+  // Copy after every plugin has finished writing index.html (including PWA injection).
+  async closeBundle() {
+    const outputDirectory = path.resolve(resolvedRoot, resolvedOutDir)
+    await copyFile(path.resolve(outputDirectory, 'index.html'), path.resolve(outputDirectory, '404.html'))
+  },
+}
 
 export default defineConfig({
   base,
@@ -47,6 +77,8 @@ export default defineConfig({
         navigateFallback: 'index.html',
       },
     }),
+    // GitHub Pages serves 404.html for nested SPA routes; publish the built app shell there too.
+    githubPagesSpaFallback,
   ],
   resolve: {
     alias: {
