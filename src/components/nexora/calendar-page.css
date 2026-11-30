@@ -2836,3 +2836,6 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="datetime-loca
 
 .nexora-calendar-page .nexora-calendar-toolbar-title { font-size: 28px; line-height: 1.2; font-weight: 500; letter-spacing: -.035em; color: var(--color-text, rgba(241,245,249,.95)); }
 @media (min-width: 768px) { .nexora-calendar-page .nexora-calendar-toolbar-title { font-size: 34px; } }
+
+/* Pop-up windows must remain fully opaque above the calendar grid. */
+.nexora-calendar-page .nexora-quick { background: #11171d !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
