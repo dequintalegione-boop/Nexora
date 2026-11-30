@@ -2531,3 +2531,55 @@
     display: block;
   }
 }
+
+
+/* Explain the meaning of event outlines for the selected color mode. */
+.nexora-calendar-color-legend {
+  margin: .2rem 0 .45rem;
+  border: 1px solid var(--nc-line);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, .025);
+  padding: .45rem .55rem;
+}
+
+.nexora-calendar-color-legend-title {
+  margin: 0 0 .35rem;
+  color: var(--nc-muted);
+  font-size: .62rem;
+  font-weight: 650;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.nexora-calendar-color-legend-items {
+  display: grid;
+  max-height: 8rem;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: .3rem .55rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.nexora-calendar-color-legend-item {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .4rem;
+  color: var(--nc-text);
+  font-size: .68rem;
+}
+
+.nexora-calendar-color-legend-dot {
+  width: .58rem;
+  height: .58rem;
+  flex: 0 0 .58rem;
+  border: 1px solid rgba(255, 255, 255, .5);
+  border-radius: 9999px;
+}
+
+.nexora-calendar-color-legend-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
