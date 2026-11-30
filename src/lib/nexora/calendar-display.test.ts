@@ -287,14 +287,12 @@ test("calendar event colors can be grouped by priority, status or project", () =
 test("custom calendar priorities receive stable colors instead of the no-priority color", () => {
   const customPriorityTask = { ...task, priority: "custom-urgent" as Task["priority"] }
   const sameCustomPriority = { ...task, priority: "custom-urgent" as Task["priority"], status: "done" }
-  const anotherCustomPriority = { ...task, priority: "custom-review" as Task["priority"] }
 
   const color = getCalendarEventColor(customPriorityTask, "priority")
   assert.equal(color, getCalendarEventColor(sameCustomPriority, "priority"))
-  assert.notEqual(color, getCalendarEventColor({ ...task, priority: "none" }, "priority"))
-  assert.equal(color, getCalendarEventColor(anotherCustomPriority, "priority") === color ? color : getCalendarEventColor(customPriorityTask, "priority"))
+  assert.equal(getCalendarEventValueColor("custom-urgent", "priority"), color)
+  assert.notEqual(color, getCalendarEventValueColor("none", "priority"))
 })
-
 test("invalid saved calendar event color modes fall back to priority", () => {
   assert.equal(normalizeCalendarEventColorMode("status"), "status")
   assert.equal(normalizeCalendarEventColorMode("project"), "project")
