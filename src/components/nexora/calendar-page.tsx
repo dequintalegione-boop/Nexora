@@ -1492,7 +1492,9 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
   return (
     <div className="nexora-calendar-page mx-auto w-full max-w-none space-y-3 pb-6">
       <span className="sr-only" aria-live="polite" aria-atomic="true">{calendarKeyboardAnnouncement}</span>
-      <div className="nexora-calendar-toolbar">\n        <h1 className="nexora-calendar-page-title nexora-calendar-toolbar-title">Календарь</h1>\n      </div>
+      <div className="nexora-calendar-toolbar">
+        <h1 className="nexora-calendar-page-title nexora-calendar-toolbar-title">Календарь</h1>
+      </div>
 
       <div className="nexora-calendar-period-bar">
         <div className="nexora-calendar-toolbar-actions">
