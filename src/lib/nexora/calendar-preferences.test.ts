@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { normalizeCalendarDayCount, normalizeCalendarTimeRange, normalizeCalendarView, normalizeCalendarVisibilityPreferences } from "./calendar-preferences.ts"
+import { normalizeCalendarDayCount, normalizeCalendarTimeRange, normalizeCalendarView, normalizeCalendarVisibilityPreferences, normalizeCalendarFilterPreferences } from "./calendar-preferences.ts"
 
 test("restores every supported calendar view", () => {
   for (const view of ["year", "month", "week", "days", "day", "list", "agenda"]) {
@@ -38,6 +38,42 @@ test("uses a safe default calendar time range for missing or invalid values", ()
   assert.deepEqual(normalizeCalendarTimeRange(8, 25), { startHour: 8, endHour: 22 })
   assert.deepEqual(normalizeCalendarTimeRange(18, 8), { startHour: 6, endHour: 22 })
   assert.deepEqual(normalizeCalendarTimeRange(7.5, 20), { startHour: 6, endHour: 20 })
+})
+
+test("restores persisted calendar filter selections and defaults invalid values to no filter", () => {
+  assert.deepEqual(normalizeCalendarFilterPreferences(undefined), {
+    projectId: "",
+    directionId: "",
+    statusId: "",
+    tag: "",
+    priorityId: "",
+  })
+  assert.deepEqual(normalizeCalendarFilterPreferences({
+    calendarFilterProjectId: "project-1",
+    calendarFilterDirectionId: "direction-1",
+    calendarFilterStatusId: "in-progress",
+    calendarFilterTag: "planning",
+    calendarFilterPriorityId: "high",
+  }), {
+    projectId: "project-1",
+    directionId: "direction-1",
+    statusId: "in-progress",
+    tag: "planning",
+    priorityId: "high",
+  })
+  assert.deepEqual(normalizeCalendarFilterPreferences({
+    calendarFilterProjectId: 42,
+    calendarFilterDirectionId: null,
+    calendarFilterStatusId: {},
+    calendarFilterTag: false,
+    calendarFilterPriorityId: "high",
+  }), {
+    projectId: "",
+    directionId: "",
+    statusId: "",
+    tag: "",
+    priorityId: "high",
+  })
 })
 
 test("restores persisted visibility filters and defaults older profiles to all visible", () => {

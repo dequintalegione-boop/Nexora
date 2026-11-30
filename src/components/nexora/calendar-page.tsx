@@ -53,7 +53,7 @@ import {
   taskMinutes,
 } from "@/lib/nexora/calendar-display"
 import type { CalendarTask, TaskMinutes } from "@/lib/nexora/calendar-display"
-import { normalizeCalendarDayCount, normalizeCalendarTimeRange, normalizeCalendarView, normalizeCalendarVisibilityPreferences } from "@/lib/nexora/calendar-preferences"
+import { normalizeCalendarDayCount, normalizeCalendarTimeRange, normalizeCalendarView, normalizeCalendarVisibilityPreferences, normalizeCalendarFilterPreferences } from "@/lib/nexora/calendar-preferences"
 import { expandTaskOccurrences } from "@/lib/nexora/recurrence"
 import { getTaskStatusDefinitions, getTaskPriorityDefinitions, isDoneStatus, getTaskPriorityLabels } from "@/lib/nexora/copy"
 import { useNexora } from "@/lib/nexora/store"
@@ -91,6 +91,13 @@ export function CalendarPage() {
   const [calendarKeyboardAnnouncement, setCalendarKeyboardAnnouncement] = useState("")
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null)
   const { showDue, showScheduled, showWeekends, showTimeEntries } = normalizeCalendarVisibilityPreferences(settings)
+  const {
+    projectId: filterProjectId,
+    directionId: filterDirectionId,
+    statusId: filterStatus,
+    tag: filterTag,
+    priorityId: filterPriority,
+  } = normalizeCalendarFilterPreferences(settings)
   const [dayCount, setDayCount] = useState(() => normalizeCalendarDayCount(settings.calendarDayCount))
   const [agendaDayCount, setAgendaDayCount] = useState(7)
   const [agendaStartDate, setAgendaStartDate] = useState(today)
@@ -127,11 +134,6 @@ export function CalendarPage() {
   const [ctxMenu, setCtxMenu] = useState<{ task: CalendarTask; x: number; y: number } | null>(null)
   const ctxMenuTriggerRef = useRef<HTMLButtonElement | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
-  const [filterProjectId, setFilterProjectId] = useState("")
-  const [filterDirectionId, setFilterDirectionId] = useState("")
-  const [filterPriority, setFilterPriority] = useState("")
-  const [filterStatus, setFilterStatus] = useState("")
-  const [filterTag, setFilterTag] = useState("")
   const [touchTaskDrag, setTouchTaskDrag] = useState<TouchTaskDrag | null>(null)
   const touchTaskDragRef = useRef<TouchTaskDrag | null>(null)
   const touchDragPointerRef = useRef<{ pointerId: number; x: number; y: number } | null>(null)
@@ -1523,7 +1525,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
               <div id="nexora-calendar-filter-panel" className="nexora-calendar-menu" role="dialog" aria-label="Фильтр">
                 <label className="nexora-calendar-menu-row">
                   <span>Проект</span>
-                  <select className="nexora-calendar-control" value={filterProjectId} onChange={(event) => setFilterProjectId(event.target.value)}>
+                  <select className="nexora-calendar-control" value={filterProjectId} onChange={(event) => updateSettings({ calendarFilterProjectId: event.target.value })}>
                     <option value="">Все проекты</option>
                     {projects.filter((project) => !project.archived).map((project) => (
                       <option key={project.id} value={project.id}>{project.title}</option>
@@ -1532,7 +1534,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                 </label>
                 <label className="nexora-calendar-menu-row">
                   <span>Направление</span>
-                  <select className="nexora-calendar-control" value={filterDirectionId} onChange={(event) => setFilterDirectionId(event.target.value)}>
+                  <select className="nexora-calendar-control" value={filterDirectionId} onChange={(event) => updateSettings({ calendarFilterDirectionId: event.target.value })}>
                     <option value="">Все направления</option>
                     {[...directions].sort((a, b) => a.order - b.order).map((direction) => (
                       <option key={direction.id} value={direction.id}>{direction.title}</option>
@@ -1541,7 +1543,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                 </label>
                 <label className="nexora-calendar-menu-row">
                   <span>Статус</span>
-                  <select className="nexora-calendar-control" value={filterStatus} onChange={(event) => setFilterStatus(event.target.value)}>
+                  <select className="nexora-calendar-control" value={filterStatus} onChange={(event) => updateSettings({ calendarFilterStatusId: event.target.value })}>
                     <option value="">Все статусы</option>
                     {statusDefinitions.map((status) => (
                       <option key={status.id} value={status.id}>{status.label}</option>
@@ -1550,7 +1552,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                 </label>
                 <label className="nexora-calendar-menu-row">
                   <span>Метка</span>
-                  <select className="nexora-calendar-control" value={filterTag} onChange={(event) => setFilterTag(event.target.value)}>
+                  <select className="nexora-calendar-control" value={filterTag} onChange={(event) => updateSettings({ calendarFilterTag: event.target.value })}>
                     <option value="">Все метки</option>
                     {calendarTags.map((tag) => (
                       <option key={tag} value={tag}>{tag}</option>
@@ -1559,7 +1561,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                 </label>
                 <label className="nexora-calendar-menu-row">
                   <span>Приоритет</span>
-                  <select className="nexora-calendar-control" value={filterPriority} onChange={(event) => setFilterPriority(event.target.value)}>
+                  <select className="nexora-calendar-control" value={filterPriority} onChange={(event) => updateSettings({ calendarFilterPriorityId: event.target.value })}>
                     <option value="">Все приоритеты</option>
                     {Object.entries(priorityLabels).map(([id, label]) => (
                       <option key={id} value={id}>{label}</option>
@@ -1570,11 +1572,13 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                   type="button"
                   className="nexora-calendar-menu-reset"
                   onClick={() => {
-                    setFilterProjectId("")
-                    setFilterDirectionId("")
-                    setFilterStatus("")
-                    setFilterTag("")
-                    setFilterPriority("")
+                    updateSettings({
+                      calendarFilterProjectId: "",
+                      calendarFilterDirectionId: "",
+                      calendarFilterStatusId: "",
+                      calendarFilterTag: "",
+                      calendarFilterPriorityId: "",
+                    })
                   }}
                 >
                   Сбросить фильтры

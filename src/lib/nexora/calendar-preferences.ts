@@ -47,6 +47,30 @@ export function normalizeCalendarTimeRange(
     : { startHour: 6, endHour: 22 }
 }
 
+/** Current filter selection is stored as stable IDs (or a tag string) in profile settings. */
+export function normalizeCalendarFilterPreferences(value: {
+  calendarFilterProjectId?: unknown
+  calendarFilterDirectionId?: unknown
+  calendarFilterStatusId?: unknown
+  calendarFilterTag?: unknown
+  calendarFilterPriorityId?: unknown
+} | null | undefined): {
+  projectId: string
+  directionId: string
+  statusId: string
+  tag: string
+  priorityId: string
+} {
+  const asString = (candidate: unknown) => typeof candidate === "string" ? candidate : ""
+  return {
+    projectId: asString(value?.calendarFilterProjectId),
+    directionId: asString(value?.calendarFilterDirectionId),
+    statusId: asString(value?.calendarFilterStatusId),
+    tag: asString(value?.calendarFilterTag),
+    priorityId: asString(value?.calendarFilterPriorityId),
+  }
+}
+
 /** Visibility filters are enabled by default for profiles created before they were persisted. */
 export function normalizeCalendarVisibilityPreferences(value: {
   calendarShowDue?: unknown

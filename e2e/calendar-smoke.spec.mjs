@@ -102,11 +102,17 @@ test.describe("calendar browser smoke tests", () => {
     const direction = panel.getByLabel("Направление")
     await direction.selectOption({ label: "Работа E2E" })
 
+    await page.reload()
+    await expect(page.locator(".nexora-calendar-page")).toBeVisible()
+    await page.getByRole("button", { name: "Месяц", exact: true }).click()
     const monthTasks = page.locator(".nexora-calendar-month-grid [data-calendar-task-id]")
     await expect(monthTasks.filter({ hasText: "E2E задача работы" })).toBeVisible()
     await expect(monthTasks.filter({ hasText: "E2E задача здоровья" })).toHaveCount(0)
 
-    await panel.getByRole("button", { name: "Сбросить фильтры" }).click()
+    await trigger.click()
+    const restoredPanel = page.getByRole("dialog", { name: "Фильтр" })
+    await expect(restoredPanel.getByLabel("Направление")).toHaveValue("e2e-direction-work")
+    await restoredPanel.getByRole("button", { name: "Сбросить фильтры" }).click()
     await expect(monthTasks.filter({ hasText: "E2E задача здоровья" })).toBeVisible()
   })
 
