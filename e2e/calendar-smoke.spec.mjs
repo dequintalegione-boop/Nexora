@@ -55,6 +55,7 @@ test.describe("calendar browser smoke tests", () => {
 
   test("opens quick create with the N shortcut and restores focus after Escape", async ({ page }) => {
     const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true })
+    await trigger.focus()
 
     await page.keyboard.press("N")
 
