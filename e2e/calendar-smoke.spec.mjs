@@ -144,7 +144,7 @@ test.describe("calendar browser smoke tests", () => {
     const scrollRegion = page.locator(".nexora-calendar-scroll-timeline")
     await expect(scrollRegion).toBeVisible()
     await expect.poll(() => scrollRegion.evaluate((element) => getComputedStyle(element).scrollSnapType))
-      .toBe("x proximity")
+      .toMatch(/^x(?: proximity)?$/)
 
     const dayHeaders = page.locator(".nexora-calendar-day-header [data-calendar-day]")
     await expect(dayHeaders).toHaveCount(7)
