@@ -1940,7 +1940,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
         ) : null}
 
         {view === "week" ? (
-          <div ref={calendarScrollRef} className="nexora-calendar-scroll" role="region" aria-label="Календарь на неделю. Используйте горизонтальную прокрутку, чтобы увидеть остальные дни." tabIndex={0}>
+          <div ref={calendarScrollRef} className="nexora-calendar-scroll nexora-calendar-scroll-timeline" role="region" aria-label="Календарь на неделю. Используйте горизонтальную прокрутку, чтобы увидеть остальные дни." tabIndex={0}>
             <div style={{ width: `max(100%, calc(3.5rem + ${visibleWeekDays.length} * 9.5rem))` }}>
             <div
               className="nexora-calendar-day-header grid border-b border-white/10 bg-black/25 text-center text-xs"
@@ -1973,7 +1973,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
         ) : null}
 
         {view === "days" ? (
-          <div ref={calendarScrollRef} className="nexora-calendar-scroll" role="region" aria-label="Календарь на несколько дней. Используйте горизонтальную прокрутку, чтобы увидеть остальные дни." tabIndex={0}>
+          <div ref={calendarScrollRef} className="nexora-calendar-scroll nexora-calendar-scroll-timeline" role="region" aria-label="Календарь на несколько дней. Используйте горизонтальную прокрутку, чтобы увидеть остальные дни." tabIndex={0}>
             <div style={{ width: `max(100%, calc(3.5rem + ${customDays.length} * 9.5rem))` }}>
             <div
               className="nexora-calendar-day-header grid border-b border-white/10 bg-black/25 text-center text-xs"
