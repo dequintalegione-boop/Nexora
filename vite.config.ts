@@ -7,6 +7,20 @@ import path from 'node:path'
 // GitHub Pages: https://dequintalegione-boop.github.io/Nexora/
 const base = process.env.GITHUB_PAGES === 'true' ? '/Nexora/' : '/'
 
+const githubPagesSpaFallback = {
+  name: 'github-pages-spa-fallback',
+  apply: 'build' as const,
+  generateBundle(this: { emitFile: (asset: { type: 'asset'; fileName: string; source: string }) => void }, _options: unknown, bundle: Record<string, unknown>) {
+    const index = bundle['index.html'] as { type?: string; source?: string | Uint8Array } | undefined
+    if (!index || index.type !== 'asset' || index.source == null) return
+    this.emitFile({
+      type: 'asset',
+      fileName: '404.html',
+      source: typeof index.source === 'string' ? index.source : new TextDecoder().decode(index.source),
+    })
+  },
+}
+
 export default defineConfig({
   base,
   plugins: [
@@ -47,6 +61,8 @@ export default defineConfig({
         navigateFallback: 'index.html',
       },
     }),
+    // GitHub Pages serves 404.html for nested SPA routes; publish the built app shell there too.
+    githubPagesSpaFallback,
   ],
   resolve: {
     alias: {
