@@ -299,7 +299,7 @@ export function AnalyticsPage() {
       </div>
 
       <Card className="p-4">
-        <h2 className="font-semibold mb-3">Привычки за неделю</h2>
+        <h2 className="font-semibold mb-3">Привычки за период</h2>
         {habitStats.length === 0 && <p className="text-sm text-muted">Нет активных привычек</p>}
         <div className="space-y-3">
           {habitStats.map(({ habit, done, scheduled, rate, streak: st, monthRate }) => (
@@ -323,7 +323,7 @@ export function AnalyticsPage() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card className="p-4">
-          <h2 className="font-semibold mb-3">Выполненные задачи</h2>
+          <h2 className="font-semibold mb-3">Выполненные задачи за период</h2>
           {doneTasks.length === 0 && <p className="text-sm text-muted">Пока пусто</p>}
           <ul className="space-y-1.5">
             {doneTasks.slice(0, 12).map((t) => (
@@ -336,7 +336,7 @@ export function AnalyticsPage() {
         </Card>
 
         <Card className="p-4">
-          <h2 className="font-semibold mb-3">Осталось открытых</h2>
+          <h2 className="font-semibold mb-3">Осталось открытых за период</h2>
           {openTasks.length === 0 && <p className="text-sm text-muted">Всё закрыто 🎉</p>}
           <ul className="space-y-1.5">
             {openTasks.slice(0, 12).map((t) => (
