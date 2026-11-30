@@ -2786,3 +2786,18 @@
   background: #ef4444;
   box-shadow: 0 0 10px rgba(239, 68, 68, .72);
 }
+
+
+.nexora-calendar-page .nexora-calendar-period-bar > .nexora-calendar-toolbar-actions {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.nexora-calendar-page .nexora-calendar-day-title.nexora-calendar-today-header {
+  background: color-mix(in srgb, var(--color-accent) 12%, #101619);
+  border-bottom: 2px solid var(--color-accent);
+  color: #fff;
+  font-weight: 700;
+}
