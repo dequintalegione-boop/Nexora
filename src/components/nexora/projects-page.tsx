@@ -474,7 +474,7 @@ export function ProjectsPage() {
                     <input type="checkbox" checked={stage.completed} onChange={() => toggleStage(stage.id)} />
                     <span className={stage.completed ? "min-w-0 flex-1 text-muted line-through" : "min-w-0 flex-1"}>{stage.title}</span>
                     {stage.dueDate && <span className="text-[11px] text-muted">{stage.dueDate}</span>}
-                    <button type="button" className="text-xs text-muted hover:text-white" onClick={() => setStages((current) => current.filter((item) => item.id !== stage.id))}>Удалить</button>
+                    <button type="button" className="text-xs text-muted hover:text-white" onClick={() => { if (window.confirm(`Удалить этап «${stage.title}»?`)) setStages((current) => current.filter((item) => item.id !== stage.id)) }}>Удалить</button>
                   </li>
                 ))}
               </ul>
