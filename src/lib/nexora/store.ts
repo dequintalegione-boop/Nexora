@@ -893,6 +893,7 @@ export const useNexora = create<Store>()(
               color: input.color ?? "accent",
               order: s.directions.length,
               description: input.description,
+              history: [{ at: now, change: "Направление создано" }],
             },
           ],
         }))
@@ -900,9 +901,27 @@ export const useNexora = create<Store>()(
       },
 
       updateDirection: (id, patch) =>
-        set((s) => ({
-          directions: s.directions.map((d) => (d.id === id ? { ...d, ...patch, updatedAt: nowISO() } : d)),
-        })),
+        set((s) => {
+          const existing = s.directions.find((direction) => direction.id === id)
+          if (!existing) return s
+          const changedFields = Object.entries(patch)
+            .filter(([key, value]) => key !== "history" && JSON.stringify(existing[key as keyof Direction]) !== JSON.stringify(value))
+            .map(([key]) => key === "title" ? "название" : key === "description" ? "описание" : key === "color" ? "цвет" : key)
+          if (!changedFields.length) return s
+          const now = nowISO()
+          const change = "Изменено: " + changedFields.join(", ")
+          const previousHistory = existing.history ?? []
+          const last = previousHistory[previousHistory.length - 1]
+          const recentSameChange = last && last.change === change && Date.parse(now) - Date.parse(last.at) < 120_000
+          const history = recentSameChange
+            ? [...previousHistory.slice(0, -1), { at: now, change }]
+            : [...previousHistory, { at: now, change }].slice(-100)
+          return {
+            directions: s.directions.map((direction) => direction.id === id
+              ? { ...direction, ...patch, updatedAt: now, history }
+              : direction),
+          }
+        }),
 
       addHabit: (input) => {
         const id = nid("hab")
