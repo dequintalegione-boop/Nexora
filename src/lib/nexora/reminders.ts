@@ -63,7 +63,7 @@ export interface DueHabitReminder {
 /** Resolve a habit's local reminder time on a date where it is scheduled. */
 export function getHabitReminderTimestamp(habit: Habit, date: string): number | null {
   if (!habit.reminderTime || !isScheduled(habit, date)) return null
-  const match = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.exec(habit.reminderTime)
+  const match = /^(?:[01]\d|2[0-3]):[0-5]\d$/.exec(habit.reminderTime)
   if (!match) return null
 
   const [year, month, day] = date.slice(0, 10).split("-").map(Number)
