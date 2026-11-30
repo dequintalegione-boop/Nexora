@@ -2607,3 +2607,35 @@
     scroll-snap-align: start;
   }
 }
+
+/* Keep the list view readable on narrow phones without sacrificing task actions. */
+@media (max-width: 420px) {
+  .nexora-calendar-page .nexora-calendar-list-event {
+    gap: .45rem;
+    padding: .45rem .5rem;
+  }
+
+  .nexora-calendar-page .nexora-calendar-list-time {
+    width: 4.5rem;
+    flex-basis: 4.5rem;
+    gap: .25rem;
+    font-size: .68rem;
+    white-space: nowrap;
+  }
+
+  .nexora-calendar-page .nexora-calendar-list-title {
+    min-width: 0;
+    overflow: hidden;
+    font-size: .78rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nexora-calendar-page .nexora-calendar-list-priority {
+    max-width: 2.6rem;
+    overflow: hidden;
+    font-size: .6rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
