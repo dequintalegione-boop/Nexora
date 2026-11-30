@@ -75,6 +75,11 @@ export function defaultSettings(): Settings {
     calendarShowScheduled: true,
     calendarShowWeekends: true,
     calendarShowTimeEntries: true,
+    calendarFilterProjectId: "",
+    calendarFilterDirectionId: "",
+    calendarFilterStatusId: "",
+    calendarFilterTag: "",
+    calendarFilterPriorityId: "",
     dashboardLayouts: [
       {
         id: "layout_default",
