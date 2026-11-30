@@ -21,6 +21,7 @@ import {
   getCalendarDropMinutes,
   getCalendarFitPixelsPerHour,
   getCalendarKeyboardDayOffset,
+  getCalendarKeyboardMonthTarget,
   getCalendarDropPatch,
   getCalendarResizePatch,
   getCalendarResizeDeltaSteps,
@@ -1413,6 +1414,15 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
   }
 
   const handleMonthDayKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, day: string) => {
+    const monthTarget = getCalendarKeyboardMonthTarget(event.key, day, event.shiftKey)
+    if (monthTarget) {
+      event.preventDefault()
+      setMonthFocusDay(monthTarget)
+      const nextDate = parseISODate(monthTarget)
+      setCursor({ year: nextDate.getFullYear(), month: nextDate.getMonth() })
+      return
+    }
+
     const offset = getCalendarKeyboardDayOffset(event.key, day, weekStartsOn)
     if (offset === null) return
 
