@@ -41,6 +41,7 @@ const COLLECTION_KEYS = [
   "entries",
   "goals",
   "sessions",
+  "transactions",
 ] as const
 
 const TABLE_COLUMNS: TaskTableColumn[] = [
@@ -97,6 +98,30 @@ function assertUniqueIds(
   }
 }
 
+function validateFinanceRecords(records: Record<string, unknown>[]): void {
+  for (const transaction of records) {
+    if (transaction.kind !== "income" && transaction.kind !== "expense") {
+      fail("У финансовой операции должен быть тип «доход» или «расход».")
+    }
+    if (typeof transaction.amount !== "number" || !Number.isFinite(transaction.amount) || transaction.amount <= 0) {
+      fail("Сумма финансовой операции должна быть положительным числом.")
+    }
+    if (transaction.currency !== "RUB" && transaction.currency !== "EUR" && transaction.currency !== "USD") {
+      fail("У финансовой операции указана неизвестная валюта.")
+    }
+    if (typeof transaction.category !== "string" || !transaction.category.trim()) {
+      fail("У финансовой операции должна быть указана категория.")
+    }
+    if (typeof transaction.date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(transaction.date)) {
+      fail("Дата финансовой операции должна иметь формат YYYY-MM-DD.")
+    }
+    for (const field of ["projectId", "directionId", "description"]) {
+      if (transaction[field] !== undefined && typeof transaction[field] !== "string") {
+        fail("Поле «" + field + "» финансовой операции должно быть строкой.")
+      }
+    }
+  }
+}
 function validateTaskRecords(records: Record<string, unknown>[]): void {
   for (const task of records) {
     if (typeof task.title !== "string" || !task.title.trim()) {
@@ -335,6 +360,7 @@ export function createNexoraBackup(
     goals: data.goals,
     literature: data.literature ?? [],
     sessions: data.sessions,
+    transactions: data.transactions ?? [],
     activeTimer: data.activeTimer ?? null,
     settings: data.settings,
     automationRules: data.automationRules ?? [],
@@ -413,6 +439,7 @@ export function parseNexoraBackup(text: string): ParsedNexoraBackup {
     assertUniqueIds(collections[key], key)
   }
   validateTaskRecords(collections.tasks)
+  validateFinanceRecords(collections.transactions)
 
   const settings = validateSettings(rawData.settings)
   if (rawData.activeTimer !== undefined && rawData.activeTimer !== null && !isRecord(rawData.activeTimer)) {
@@ -437,6 +464,7 @@ export function parseNexoraBackup(text: string): ParsedNexoraBackup {
     entries: collections.entries as unknown as Persisted["entries"],
     goals: collections.goals as unknown as Persisted["goals"],
     sessions: collections.sessions as unknown as Persisted["sessions"],
+    transactions: collections.transactions as unknown as NonNullable<Persisted["transactions"]>,
     activeTimer: (rawData.activeTimer ?? null) as Persisted["activeTimer"],
     settings,
     automationRules: Array.isArray(rawData.automationRules) ? rawData.automationRules as Persisted["automationRules"] : [],
