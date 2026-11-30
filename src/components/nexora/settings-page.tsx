@@ -494,28 +494,26 @@ export function SettingsPage() {
           </Select>
         </div>
 
-        <div className="rounded-xl border border-border p-3">
-          <label className="flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              checked={settings.showAdvancedTaskTools === true}
-              onChange={(event) => updateSettings({ showAdvancedTaskTools: event.target.checked })}
-              className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
-            />
-            <span>
-              <span className="block text-sm font-medium">Расширенные инструменты задач</span>
-              <span className="mt-1 block text-xs text-muted">
-                Показывать расширенный фильтр, сохранённые представления и управление шаблонами на странице задач.
-              </span>
-            </span>
-          </label>
-        </div>
       </Card>
 
       </>}
 
       {activeSettingsTab === "tasks" && <>
       <Card className="p-4 space-y-4">
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3">
+          <input
+            type="checkbox"
+            checked={settings.showAdvancedTaskTools === true}
+            onChange={(event) => updateSettings({ showAdvancedTaskTools: event.target.checked })}
+            className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
+          />
+          <span>
+            <span className="block text-sm font-medium">Расширенные инструменты задач</span>
+            <span className="mt-1 block text-xs text-muted">
+              Включить расширенный фильтр, сохранённые представления и шаблоны на странице задач.
+            </span>
+          </span>
+        </label>
         <div>
           <h2 className="font-medium">Статусы и приоритеты задач</h2>
           <p className="mt-1 text-xs text-muted">
