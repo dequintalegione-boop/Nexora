@@ -115,6 +115,22 @@ export function getCalendarKeyboardMoveTarget(
   return null
 }
 
+/** Resolve Ctrl+ArrowLeft/Right movement for date-based calendar task chips. */
+export function getCalendarKeyboardDayMoveTarget(
+  day: string,
+  key: string,
+  ctrlKey: boolean,
+  shiftKey = false,
+  altKey = false,
+  metaKey = false,
+): string | null {
+  if (!ctrlKey || shiftKey || altKey || metaKey) return null
+  if (key !== "ArrowLeft" && key !== "ArrowRight") return null
+  const date = new Date(`${day}T12:00:00`)
+  if (!Number.isFinite(date.getTime()) || format(date, "yyyy-MM-dd") !== day) return null
+  return format(addDays(date, key === "ArrowLeft" ? -1 : 1), "yyyy-MM-dd")
+}
+
 export type CalendarKeyboardSlot = { day: string; minutes: number }
 
 /** Move focus between timed calendar slots without adding every slot to the Tab order. */

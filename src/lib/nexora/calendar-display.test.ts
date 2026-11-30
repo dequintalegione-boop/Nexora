@@ -6,6 +6,7 @@ import {
   getCalendarQuickCreateRange,
   getCalendarKeyboardSlotTarget,
   getCalendarKeyboardMoveTarget,
+  getCalendarKeyboardDayMoveTarget,
   formatRange,
   isTaskOnDay,
   localTimeLabel,
@@ -141,6 +142,19 @@ test("keyboard task movement preserves duration and stays within the day", () =>
   assert.equal(getCalendarKeyboardMoveTarget("2026-11-27", 9 * 60, 90, "ArrowDown", false), null)
   assert.equal(getCalendarKeyboardMoveTarget("2026-11-27", 9 * 60, 90, "ArrowDown", true, true), null)
   assert.equal(getCalendarKeyboardMoveTarget("2026-02-31", 9 * 60, 90, "ArrowRight", true), null)
+})
+
+test("date-based calendar chips move to adjacent days with Ctrl+Arrow keys", () => {
+  assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowLeft", true), "2026-11-26")
+  assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowRight", true), "2026-11-28")
+  assert.equal(getCalendarKeyboardDayMoveTarget("2026-03-01", "ArrowLeft", true), "2026-02-28")
+  assert.equal(getCalendarKeyboardDayMoveTarget("2028-03-01", "ArrowLeft", true), "2028-02-29")
+  assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowRight", false), null)
+  assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowRight", true, true), null)
+  assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowRight", true, false, true), null)
+  assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowRight", true, false, false, true), null)
+  assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowUp", true), null)
+  assert.equal(getCalendarKeyboardDayMoveTarget("2026-02-31", "ArrowRight", true), null)
 })
 
 test("keyboard navigation moves through time slots and adjacent days", () => {
