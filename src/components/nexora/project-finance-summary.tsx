@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router"
-import { useFinanceStore, type FinanceCurrency } from "@/lib/nexora/finance-store"
+import { useNexora } from "@/lib/nexora/store"
+import type { FinanceCurrency } from "@/lib/nexora/types"
 
 const formatMoney = (value: number, currency: FinanceCurrency) => new Intl.NumberFormat("ru-RU", { style: "currency", currency, maximumFractionDigits: 0 }).format(value)
 
 export function ProjectFinanceSummary({ projectId, directionId }: { projectId?: string; directionId?: string }) {
-  const transactions = useFinanceStore((state) => state.transactions)
+  const transactions = useNexora((state) => state.transactions)
   const related = transactions.filter((item) => projectId ? item.projectId === projectId : directionId ? item.directionId === directionId : false)
   const currencies = [...new Set(related.map((item) => item.currency))]
   return <div className="mt-6 border-t border-white/10 pt-5">
