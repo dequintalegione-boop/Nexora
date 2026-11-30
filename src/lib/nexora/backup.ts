@@ -112,7 +112,7 @@ function validateFinanceRecords(records: Record<string, unknown>[]): void {
     if (typeof transaction.category !== "string" || !transaction.category.trim()) {
       fail("У финансовой операции должна быть указана категория.")
     }
-    if (typeof transaction.date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(transaction.date)) {
+    if (typeof transaction.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(transaction.date)) {
       fail("Дата финансовой операции должна иметь формат YYYY-MM-DD.")
     }
     for (const field of ["projectId", "directionId", "description"]) {
