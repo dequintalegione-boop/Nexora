@@ -148,14 +148,20 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
   const [focusedSlot, setFocusedSlot] = useState<{ day: string; minutes: number } | null>(null)
   const [keyboardActionAnnouncement, setKeyboardActionAnnouncement] = useState("")
   const pendingTaskFocusId = useRef<string | null>(null)
-
-  useEffect(() => {
+  const focusPendingTask = () => {
     const taskId = pendingTaskFocusId.current
     if (!taskId) return
-    pendingTaskFocusId.current = null
-    const movedTask = Array.from(document.querySelectorAll<HTMLElement>("[data-calendar-task-id]"))
+    const movedTask = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-calendar-task-id]"))
       .find((element) => element.dataset.calendarTaskId === taskId)
-    movedTask?.focus()
+    if (!movedTask) return
+    movedTask.focus()
+    if (document.activeElement === movedTask) pendingTaskFocusId.current = null
+  }
+
+  useEffect(() => {
+    if (!pendingTaskFocusId.current) return
+    const frame = window.requestAnimationFrame(focusPendingTask)
+    return () => window.cancelAnimationFrame(frame)
   }, [tasks])
   const isFocusedSlotValid = focusedSlot !== null &&
     days.includes(focusedSlot.day) &&
@@ -429,6 +435,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                               const movedTaskId = onTaskKeyboardMove(task, target.day, target.minutes)
                               pendingTaskFocusId.current = movedTaskId
                               if (movedTaskId) {
+                                window.requestAnimationFrame(focusPendingTask)
                                 const [year, month, date] = target.day.split("-")
                                 setKeyboardActionAnnouncement(`${task.title}: перемещена на ${date}.${month}.${year} в ${localTimeLabel(target.minutes)}.`)
                               }
