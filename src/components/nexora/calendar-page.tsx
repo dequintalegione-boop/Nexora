@@ -76,7 +76,7 @@ export function CalendarPage() {
   const [now, setNow] = useState(() => new Date())
   const calendarScrollRef = useRef<HTMLDivElement | null>(null)
   const monthGridRef = useRef<HTMLDivElement | null>(null)
-  const pendingCalendarChipFocusRef = useRef<string | null>(null)
+  const pendingCalendarChipFocusRef = useRef<{ taskId: string; day: string } | null>(null)
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null)
   const quickCreateTriggerRef = useRef<HTMLElement | null>(null)
   const panelTriggerRef = useRef<HTMLButtonElement | null>(null)
@@ -521,11 +521,14 @@ export function CalendarPage() {
   }), [visibleTasks, normalizedSearch, filterProjectId, filterPriority, filterStatus, filterTag])
 
   useEffect(() => {
-    const taskId = pendingCalendarChipFocusRef.current
-    if (!taskId) return
+    const pendingFocus = pendingCalendarChipFocusRef.current
+    if (!pendingFocus) return
     const frame = window.requestAnimationFrame(() => {
       const target = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-calendar-task-id]"))
-        .find((button) => button.dataset.calendarTaskId === taskId)
+        .find((button) =>
+          button.dataset.calendarTaskId === pendingFocus.taskId &&
+          button.closest<HTMLElement>("[data-calendar-drop-day]")?.dataset.calendarDropDay === pendingFocus.day,
+        )
       pendingCalendarChipFocusRef.current = null
       target?.focus()
     })
@@ -702,7 +705,7 @@ export function CalendarPage() {
     event.stopPropagation()
     const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
     if (!taskId) return
-    pendingCalendarChipFocusRef.current = taskId
+    pendingCalendarChipFocusRef.current = { taskId, day: targetDay }
     updateTask(taskId, getCalendarKeyboardTaskMovePatch(task, day, targetDay))
     const targetLabel = format(parseISODate(targetDay), "d MMMM", { locale: ru })
     setCalendarKeyboardAnnouncement(
