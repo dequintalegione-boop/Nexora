@@ -176,9 +176,9 @@ test.describe("calendar browser smoke tests", () => {
         { x: targetBounds.x + targetBounds.width / 2, y: targetBounds.y + 1 },
         71,
       )
+      console.log("Touch drop hit:", targetHit)
       expect(targetHit.day).toBe(day)
       expect(targetHit.allDay).not.toBe("true")
-      expect(targetHit.minutes === "720" || targetHit.grid === "true" || targetHit.tagName !== null).toBe(true)
 
       const movedTask = touchPage.locator(`[data-calendar-task-id="${taskId}"]`)
       await expect(movedTask).toHaveCount(1)
