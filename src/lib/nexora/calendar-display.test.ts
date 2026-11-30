@@ -143,6 +143,9 @@ test("keyboard task movement preserves duration and stays within the day", () =>
   assert.equal(getCalendarKeyboardMoveTarget("2026-11-27", 9 * 60, 90, "ArrowDown", false), null)
   assert.equal(getCalendarKeyboardMoveTarget("2026-11-27", 9 * 60, 90, "ArrowDown", true, true), null)
   assert.equal(getCalendarKeyboardMoveTarget("2026-02-31", 9 * 60, 90, "ArrowRight", true), null)
+  assert.deepEqual(getCalendarKeyboardMoveTarget("2026-11-27", 9 * 60, 90, "ArrowRight", false, false, false, 15, true),
+    { day: "2026-11-28", minutes: 9 * 60 })
+  assert.equal(getCalendarKeyboardMoveTarget("2026-11-27", 9 * 60, 90, "ArrowRight", true, false, false, 15, true), null)
 })
 
 test("date-based calendar chips move to adjacent days with Ctrl+Arrow keys", () => {
@@ -154,6 +157,7 @@ test("date-based calendar chips move to adjacent days with Ctrl+Arrow keys", () 
   assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowRight", true, true), null)
   assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowRight", true, false, true), null)
   assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowRight", true, false, false, true), null)
+  assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowRight", false, false, false, true), "2026-11-28")
   assert.equal(getCalendarKeyboardDayMoveTarget("2026-11-27", "ArrowUp", true), null)
   assert.equal(getCalendarKeyboardDayMoveTarget("2026-02-31", "ArrowRight", true), null)
 })
