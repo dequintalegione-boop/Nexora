@@ -269,6 +269,12 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                 {localTimeLabel(minutes)}
               </div>
             ) : null)}
+            <div
+              className="nexora-calendar-time-label absolute bottom-0 right-2 -translate-y-1/2 text-[10px] font-semibold tabular-nums text-white/55"
+              data-calendar-end-time="true"
+            >
+              {localTimeLabel(slotEnd)}
+            </div>
           </div>
 
           {days.map((day) => {
