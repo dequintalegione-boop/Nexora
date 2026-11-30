@@ -24,6 +24,7 @@ import type {
   Direction,
   Goal,
   Habit,
+  FinanceTransaction,
   Persisted,
   Project,
   SessionKind,
@@ -105,6 +106,7 @@ function emptyData(): Persisted {
     entries: [],
     goals: [],
     literature: [],
+    transactions: [],
     sessions: [],
     activeTimer: null,
     settings: defaultSettings(),
@@ -114,6 +116,7 @@ function emptyData(): Persisted {
 }
 
 type Store = Persisted & {
+  transactions: FinanceTransaction[]
   hydrated: boolean
   markHydrated: () => void
   timerIntent: string | null
@@ -143,6 +146,9 @@ type Store = Persisted & {
   setTaskParent: (id: string, parentId?: string) => boolean
   addTaskDependency: (id: string, dependencyId: string) => boolean
   removeTaskDependency: (id: string, dependencyId: string) => void
+  addFinanceTransaction: (input: Omit<FinanceTransaction, "id" | "createdAt" | "updatedAt">) => string
+  updateFinanceTransaction: (id: string, patch: Partial<Omit<FinanceTransaction, "id" | "createdAt">>) => void
+  removeFinanceTransaction: (id: string) => void
   addProject: (input: Partial<Project> & { title: string }) => string
   updateProject: (id: string, patch: Partial<Project>) => void
   addDirection: (input: Partial<Direction> & { title: string }) => string
@@ -216,6 +222,7 @@ export const useNexora = create<Store>()(
           current.entries,
           current.goals,
           current.literature,
+          current.transactions ?? [],
           current.sessions,
           current.automationRules ?? [],
           current.automationRuns ?? [],
@@ -234,7 +241,7 @@ export const useNexora = create<Store>()(
 
       replaceAll: (data) => {
         const migrated = migratePersistedData(data)
-        set({ ...migrated.data, automationRules: migrated.data.automationRules ?? [], automationRuns: migrated.data.automationRuns ?? [], hydrated: true })
+        set({ ...migrated.data, transactions: migrated.data.transactions ?? [], automationRules: migrated.data.automationRules ?? [], automationRuns: migrated.data.automationRuns ?? [], hydrated: true })
       },
 
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
@@ -794,6 +801,29 @@ export const useNexora = create<Store>()(
         )
         service.removeDependency(id, dependencyId)
       },
+
+      addFinanceTransaction: (input) => {
+        const id = nid("txn")
+        const now = nowISO()
+        set((state) => ({
+          transactions: [{ ...input, id, createdAt: now, updatedAt: now }, ...state.transactions],
+        }))
+        return id
+      },
+
+      updateFinanceTransaction: (id, patch) =>
+        set((state) => ({
+          transactions: state.transactions.map((transaction) =>
+            transaction.id === id
+              ? { ...transaction, ...patch, updatedAt: nowISO() }
+              : transaction,
+          ),
+        })),
+
+      removeFinanceTransaction: (id) =>
+        set((state) => ({
+          transactions: state.transactions.filter((transaction) => transaction.id !== id),
+        })),
 
       addProject: (input) => {
         const id = nid("proj")
