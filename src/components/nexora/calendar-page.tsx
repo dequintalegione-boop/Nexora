@@ -53,7 +53,7 @@ import {
   taskMinutes,
 } from "@/lib/nexora/calendar-display"
 import type { CalendarTask, TaskMinutes } from "@/lib/nexora/calendar-display"
-import { normalizeCalendarDayCount, normalizeCalendarView, normalizeCalendarVisibilityPreferences, normalizeCalendarFilterPreferences } from "@/lib/nexora/calendar-preferences"
+import { normalizeCalendarDayCount, normalizeCalendarView, normalizeCalendarVisibilityPreferences } from "@/lib/nexora/calendar-preferences"
 import { expandTaskOccurrences } from "@/lib/nexora/recurrence"
 import { getTaskStatusDefinitions, getTaskPriorityDefinitions, isDoneStatus, getTaskPriorityLabels } from "@/lib/nexora/copy"
 import { useNexora } from "@/lib/nexora/store"
@@ -91,13 +91,12 @@ export function CalendarPage() {
   const [calendarKeyboardAnnouncement, setCalendarKeyboardAnnouncement] = useState("")
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null)
   const { showDue, showScheduled, showWeekends, showTimeEntries } = normalizeCalendarVisibilityPreferences(settings)
-  const {
-    projectId: filterProjectId,
-    directionId: filterDirectionId,
-    statusId: filterStatus,
-    tag: filterTag,
-    priorityId: filterPriority,
-  } = normalizeCalendarFilterPreferences(settings)
+  // Filter controls were removed from the calendar toolbar; ignore any legacy saved filters.
+  const filterProjectId = ""
+  const filterDirectionId = ""
+  const filterStatus = ""
+  const filterTag = ""
+  const filterPriority = ""
   const [dayCount, setDayCount] = useState(() => normalizeCalendarDayCount(settings.calendarDayCount))
   const [agendaDayCount, setAgendaDayCount] = useState(7)
   const [agendaStartDate, setAgendaStartDate] = useState(today)
