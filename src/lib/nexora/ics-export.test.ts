@@ -141,7 +141,6 @@ test("timed recurrence overrides use the original occurrence wall-clock time in 
     occurrenceDate: "2026-03-29",
     startAt: "2026-03-30T08:30:00.000Z",
     endAt: "2026-03-30T09:30:00.000Z",
-    timezone: "Europe/Amsterdam",
   }
 
   const ics = serializeTasksIcs([root, override], { now: () => new Date("2026-03-28T00:00:00.000Z") })
