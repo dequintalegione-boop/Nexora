@@ -385,7 +385,7 @@ export function GoalsPage() {
                     <input type="checkbox" checked={milestone.completed} onChange={() => toggleMilestone(milestone.id)} />
                     <span className={milestone.completed ? "min-w-0 flex-1 text-muted line-through" : "min-w-0 flex-1"}>{milestone.title}</span>
                     {milestone.dueDate && <span className="text-[11px] text-muted">{milestone.dueDate}</span>}
-                    <button type="button" className="text-xs text-muted hover:text-white" onClick={() => setMilestones((items) => items.filter((item) => item.id !== milestone.id))}>Удалить</button>
+                    <button type="button" className="text-xs text-muted hover:text-white" onClick={() => { if (window.confirm(`Удалить этап «${milestone.title}»?`)) setMilestones((items) => items.filter((item) => item.id !== milestone.id)) }}>Удалить</button>
                   </li>
                 ))}
               </ul>
