@@ -70,7 +70,6 @@ export function Dashboard() {
   const todayTasks = tasks.filter((t) => isTodayTask(t, today) && t.status !== "done")
   const activeProjects = projects.filter((p) => p.status === "active" && !p.archived).slice(0, 4)
   const dateLabel = format(parseISODate(today), "EEEE, d MMMM", { locale: ru })
-  const order = normalizeDashboardWidgetOrder(settings.widgetOrder, WIDGETS.map((w) => w.id))
   const hidden = new Set(settings.hiddenWidgets)
   const layouts = settings.dashboardLayouts ?? []
   const activeLayoutId = settings.activeLayoutId
@@ -268,6 +267,10 @@ export function Dashboard() {
     },
   }
 
+  const order = normalizeDashboardWidgetOrder(
+    settings.widgetOrder,
+    WIDGETS.filter((widget) => blocks[widget.id]).map((widget) => widget.id),
+  )
   const visible = order.filter((id) => !hidden.has(id) && blocks[id])
 
   return (
