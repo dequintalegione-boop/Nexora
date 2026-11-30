@@ -136,6 +136,37 @@ test.describe("calendar browser smoke tests", () => {
     expect(positioning.overflowY).toBe("auto")
   })
 
+  test("snaps mobile timeline swipes to day columns and keeps the time gutter pinned", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.reload()
+    await page.getByRole("button", { name: "Неделя", exact: true }).click()
+
+    const scrollRegion = page.locator(".nexora-calendar-scroll-timeline")
+    await expect(scrollRegion).toBeVisible()
+    await expect.poll(() => scrollRegion.evaluate((element) => getComputedStyle(element).scrollSnapType))
+      .toBe("x proximity")
+
+    const dayHeaders = page.locator(".nexora-calendar-day-header [data-calendar-day]")
+    await expect(dayHeaders).toHaveCount(7)
+    const targetDay = await dayHeaders.last().getAttribute("data-calendar-day")
+    expect(targetDay).toBeTruthy()
+
+    await page.locator(".nexora-calendar-mini-toggle").click()
+    await page.locator(`.nexora-calendar-mini-popover [data-mini-day="${targetDay}"]`).click()
+
+    await expect.poll(() => scrollRegion.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
+
+    const containerBounds = await scrollRegion.boundingBox()
+    const targetBounds = await page.locator(`.nexora-calendar-day-header [data-calendar-day="${targetDay}"]`).boundingBox()
+    const gutterBounds = await page.locator(".nexora-calendar-time-grid .nexora-calendar-time-gutter").boundingBox()
+    expect(containerBounds).not.toBeNull()
+    expect(targetBounds).not.toBeNull()
+    expect(gutterBounds).not.toBeNull()
+    expect(targetBounds.x).toBeGreaterThanOrEqual(containerBounds.x + gutterBounds.width - 2)
+    expect(targetBounds.x + targetBounds.width).toBeLessThanOrEqual(containerBounds.x + containerBounds.width + 2)
+    expect(Math.abs(gutterBounds.x - containerBounds.x)).toBeLessThanOrEqual(2)
+  })
+
   test("moves and resizes timed events with touch pointers and discards canceled resize", async ({ browser }) => {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
