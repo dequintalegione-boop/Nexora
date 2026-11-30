@@ -321,6 +321,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                     data-calendar-drop-minutes={minutes}
                     className={cn(
                       "absolute inset-x-0 border-t transition-colors nexora-calendar-slot",
+                      snapMinutes === 30 && "nexora-calendar-slot-quarter-guides",
                       minutes % 60 === 0
                         ? "nexora-calendar-slot-hour"
                         : minutes % 30 === 0
