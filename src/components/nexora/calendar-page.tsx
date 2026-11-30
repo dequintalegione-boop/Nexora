@@ -79,16 +79,6 @@ export function CalendarPage() {
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null)
   const quickCreateTriggerRef = useRef<HTMLElement | null>(null)
   const panelTriggerRef = useRef<HTMLButtonElement | null>(null)
-  const closeToolbarPanel = (restoreFocus = false) => {
-    const trigger = panelTriggerRef.current
-    panelTriggerRef.current = null
-    setPanel(null)
-    if (restoreFocus) {
-      window.requestAnimationFrame(() => {
-        if (trigger?.isConnected && !trigger.disabled) trigger.focus()
-      })
-    }
-  }
   const today = isoDate(now)
   const initial = parseISODate(today)
   const [view, setView] = useState<CalendarViewMode>(() => normalizeCalendarView(settings.calendarView))
@@ -123,6 +113,16 @@ export function CalendarPage() {
   const [quickDay, setQuickDay] = useState(today)
   const [quickAnchor, setQuickAnchor] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
   const [panel, setPanel] = useState<"filter" | "properties" | null>(null)
+  const closeToolbarPanel = (restoreFocus = false) => {
+    const trigger = panelTriggerRef.current
+    panelTriggerRef.current = null
+    setPanel(null)
+    if (restoreFocus) {
+      window.requestAnimationFrame(() => {
+        if (trigger?.isConnected && !trigger.disabled) trigger.focus()
+      })
+    }
+  }
   const [searchOpen, setSearchOpen] = useState(false)
   const [ctxMenu, setCtxMenu] = useState<{ task: CalendarTask; x: number; y: number } | null>(null)
   const ctxMenuTriggerRef = useRef<HTMLButtonElement | null>(null)
