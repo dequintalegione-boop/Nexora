@@ -2,19 +2,10 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Nexora: открыть в Chrome",
-      "type": "pwa-chrome",
+      "name": "Nexora: интегрированный браузер",
+      "type": "editor-browser",
       "request": "launch",
       "url": "http://localhost:8080",
-      "webRoot": "${workspaceFolder}",
-      "preLaunchTask": "Nexora: dev server"
-    },
-    {
-      "name": "Nexora: открыть в Edge",
-      "type": "pwa-msedge",
-      "request": "launch",
-      "url": "http://localhost:8080",
-      "webRoot": "${workspaceFolder}",
       "preLaunchTask": "Nexora: dev server"
     }
   ]
