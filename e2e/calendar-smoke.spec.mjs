@@ -674,4 +674,50 @@ test.describe("calendar browser smoke tests", () => {
     await expect(focusedDay).toHaveAttribute("data-mini-day", previousYear)
   })
 
+
+  test("keeps quick-create controls touch-friendly on narrow phones", async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 640 },
+      isMobile: true,
+      hasTouch: true,
+    })
+
+    try {
+      const mobilePage = await context.newPage()
+      await mobilePage.goto("http://127.0.0.1:8080/calendar")
+      await expect(mobilePage.locator(".nexora-calendar-page")).toBeVisible()
+      await mobilePage.locator(".nexora-calendar-toolbar")
+        .getByRole("button", { name: "Новый", exact: true }).click()
+
+      const composer = mobilePage.locator(".nexora-quick")
+      await expect(composer).toBeVisible()
+      await composer.evaluate(async (element) => {
+        await Promise.all(element.getAnimations().map((animation) => animation.finished))
+      })
+      const controls = [
+        composer.locator(".nexora-quick-close"),
+        composer.locator(".nexora-quick-input"),
+        composer.locator(".nexora-quick-toggle"),
+        composer.locator(".nexora-quick-actions button"),
+      ]
+      for (const control of controls) {
+        const count = await control.count()
+        for (let index = 0; index < count; index += 1) {
+          const box = await control.nth(index).boundingBox()
+          expect(box).not.toBeNull()
+          expect(box.width).toBeGreaterThanOrEqual(44)
+          expect(box.height).toBeGreaterThanOrEqual(44)
+        }
+      }
+      const composerBox = await composer.boundingBox()
+      expect(composerBox).not.toBeNull()
+      expect(composerBox.width).toBeLessThanOrEqual(304)
+      expect(composerBox.x).toBeGreaterThanOrEqual(0)
+      expect(composerBox.x + composerBox.width).toBeLessThanOrEqual(320)
+    } finally {
+      await context.close()
+    }
+  })
+
+
 })

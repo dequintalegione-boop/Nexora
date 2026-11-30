@@ -2654,3 +2654,41 @@
   padding: .08rem .24rem;
   font-weight: 700;
 }
+
+
+/* Mobile quick-create controls: comfortable touch targets and safe-area spacing. */
+@media (max-width: 640px) {
+  .nexora-quick {
+    gap: .75rem;
+    padding-bottom: max(.8rem, env(safe-area-inset-bottom));
+    scroll-padding-bottom: max(.8rem, env(safe-area-inset-bottom));
+  }
+
+  .nexora-quick-close {
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nexora-quick-input,
+  .nexora-quick-time .nexora-calendar-control,
+  .nexora-quick-toggle,
+  .nexora-quick-actions .nexora-calendar-tool {
+    min-height: 2.75rem;
+  }
+
+  .nexora-quick-toggle {
+    padding-inline: .65rem;
+  }
+}
+
+
+@media (max-width: 640px) {
+  .nexora-quick-toggle {
+    min-width: 2.75rem;
+  }
+}
