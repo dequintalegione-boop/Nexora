@@ -174,9 +174,10 @@ export function MiniCalendar({
                   data-mini-day={day}
                   aria-current={day === today ? "date" : undefined}
                   aria-pressed={day === selected}
-                  aria-label={dayLabel + ". Запланировано: " + scheduled + "; дедлайны: " + deadlines + "; завершено: " + completed + "; временные блоки: " + timeBlocks + "; сессии: " + sessionsCount + "; привычек по плану: " + (daily?.habitsDue ?? 0) + "; выполнено привычек: " + (daily?.habitsDone ?? 0) + "; записей дневника: " + (daily?.hasJournalEntry ? 1 : 0) + "."}
+                  aria-label={dayLabel + ". Запланировано: " + scheduled + "; дедлайны: " + deadlines + "; завершено: " + completed + "; временные блоки: " + timeBlocks + "; сессии: " + sessionsCount + "; привычек по плану: " + (daily?.habitsDue ?? 0) + "; выполнено привычек: " + (daily?.habitsDone ?? 0) + "; записей дневника: " + (daily?.hasJournalEntry ? 1 : 0) + ". PageUp и PageDown — по месяцам; Shift+PageUp и Shift+PageDown — по годам."}
                   title={dayLabel}
                   tabIndex={day === focusDayForTab ? 0 : -1}
+                  aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End PageUp PageDown Shift+PageUp Shift+PageDown"
                   className={cn(
                     "nexora-calendar-mini-day",
                     day === today && "nexora-calendar-mini-day-today",
