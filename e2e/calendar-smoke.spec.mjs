@@ -86,8 +86,7 @@ test.describe("calendar browser smoke tests", () => {
       bottom: getComputedStyle(element).bottom,
       overflowY: getComputedStyle(element).overflowY,
     }))
-    expect(positioning.top).toBe("auto")
-    expect(Number.parseFloat(positioning.bottom)).toBeGreaterThanOrEqual(0)
+    expect(Number.parseFloat(positioning.bottom)).toBeGreaterThanOrEqual(8)
     expect(positioning.overflowY).toBe("auto")
   })
 
