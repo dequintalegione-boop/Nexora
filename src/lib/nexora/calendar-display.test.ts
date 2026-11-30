@@ -8,6 +8,7 @@ import {
   getCalendarKeyboardMoveTarget,
   getCalendarKeyboardDayMoveTarget,
   getCalendarKeyboardTaskMovePatch,
+  getCalendarEventColor,
   formatRange,
   isTaskOnDay,
   localTimeLabel,
@@ -254,4 +255,24 @@ test("selected calendar day is scrolled into view without hiding the sticky time
 
 test("calendar month labels use the Russian month name", () => {
   assert.equal(monthName(2026, 10), "ноябрь")
+})
+
+
+test("calendar event colors can be grouped by priority, status or project", () => {
+  const sample = { ...task, priority: "high", status: "planned" }
+
+  assert.equal(getCalendarEventColor(sample, "priority"), "#ff8a1f")
+  assert.equal(getCalendarEventColor(sample, "status"), "#60a5fa")
+  assert.equal(getCalendarEventColor({ ...sample, status: "done" }, "status"), "#34d399")
+  assert.equal(
+    getCalendarEventColor({ ...sample, status: "custom-review" }, "status"),
+    getCalendarEventColor({ ...sample, status: "custom-review" }, "status"),
+  )
+
+  const projectTask = { ...sample, projectId: "project-alpha" }
+  assert.equal(
+    getCalendarEventColor(projectTask, "project"),
+    getCalendarEventColor({ ...projectTask }, "project"),
+  )
+  assert.equal(getCalendarEventColor({ ...sample, projectId: undefined, projectIds: undefined }, "project"), "#94a3b8")
 })
