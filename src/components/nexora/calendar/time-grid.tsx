@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn"
 import {
   canDragCalendarTask,
   getCalendarKeyboardSlotTarget,
+  getCalendarKeyboardMoveTarget,
   formatRange,
   localTimeLabel,
   PRIORITY_COLOR,
@@ -91,6 +92,7 @@ type CalendarTimeGridProps = {
   onOpenContextMenu: (event: MouseEvent<HTMLButtonElement>, task: CalendarTask) => void
   onTaskClick: (event: MouseEvent<HTMLButtonElement>, task: CalendarTask) => void
   onTaskKeyboardResize: (task: CalendarTask, day: string, start: number, end: number) => void
+  onTaskKeyboardMove: (task: CalendarTask, day: string, start: number) => void
   renderTouchDragHandle: (task: CalendarTask) => ReactNode
   onResizeStart: (event: PointerEvent<HTMLSpanElement>, task: CalendarTask, day: string, range: TaskMinutes, edge: "start" | "end") => void
   onResizeMove: (event: PointerEvent<HTMLSpanElement>, taskId: string) => void
@@ -132,6 +134,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
     onOpenContextMenu,
     onTaskClick,
     onTaskKeyboardResize,
+    onTaskKeyboardMove,
     renderTouchDragHandle,
     onResizeStart,
     onResizeMove,
@@ -388,9 +391,18 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                         width: `calc(${layoutItem.widthPercent}% - 4px)`,
                         zIndex: 2 + layoutItem.column,
                       }}
-                      title={`${task.title} · ${formatRange(previewStart, previewEnd)}${task.virtualOccurrence ? " · повторение" : ""} · Shift+↑/↓: конец, Alt+Shift+↑/↓: начало`}
-                      aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown Alt+Shift+ArrowUp Alt+Shift+ArrowDown"
+                      title={`${task.title} · ${formatRange(previewStart, previewEnd)}${task.virtualOccurrence ? " · повторение" : ""} · Ctrl+стрелки: переместить, Shift+↑/↓: конец, Alt+Shift+↑/↓: начало`}
+                      aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight Control+ArrowUp Control+ArrowDown Shift+ArrowUp Shift+ArrowDown Alt+Shift+ArrowUp Alt+Shift+ArrowDown"
                       onKeyDown={(event) => {
+                        if (event.ctrlKey && !event.shiftKey && !event.altKey) {
+                          const target = getCalendarKeyboardMoveTarget(day, rawStart, rawEnd - rawStart, event.key, event.ctrlKey, event.shiftKey, event.altKey, snapMinutes)
+                          if (target) {
+                            event.preventDefault()
+                            event.stopPropagation()
+                            if (target.day !== day || target.minutes !== rawStart) onTaskKeyboardMove(task, target.day, target.minutes)
+                            return
+                          }
+                        }
                         const range = getCalendarKeyboardResizeRange(
                           rawStart,
                           rawEnd,

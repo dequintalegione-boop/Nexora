@@ -1,4 +1,4 @@
-import { format } from "date-fns"
+import { addDays, format } from "date-fns"
 import { ru } from "date-fns/locale"
 import { isCalendarTaskDueOnlyOnDay } from "./calendar.ts"
 import { dateTimeLocalDateKey } from "./dates.ts"
@@ -83,6 +83,36 @@ export function getCalendarQuickCreateRange(
     : 9 * 60
   const start = Math.max(firstSlot, Math.min(endOfRange - step, preferredStart))
   return { start, duration: Math.min(60, endOfRange - start) }
+}
+
+export type CalendarKeyboardMoveTarget = { day: string; minutes: number }
+
+/** Resolve Ctrl+Arrow task movement while preserving its duration and day bounds. */
+export function getCalendarKeyboardMoveTarget(
+  day: string,
+  startMinutes: number,
+  durationMinutes: number,
+  key: string,
+  ctrlKey: boolean,
+  shiftKey = false,
+  altKey = false,
+  stepMinutes = 15,
+): CalendarKeyboardMoveTarget | null {
+  if (!ctrlKey || shiftKey || altKey || stepMinutes <= 0) return null
+  if (!Number.isFinite(startMinutes) || !Number.isFinite(durationMinutes) || durationMinutes <= 0 || durationMinutes > MINUTES_PER_DAY) return null
+  const date = new Date(`${day}T12:00:00`)
+  if (!Number.isFinite(date.getTime()) || format(date, "yyyy-MM-dd") !== day) return null
+
+  if (key === "ArrowLeft" || key === "ArrowRight") {
+    const offset = key === "ArrowLeft" ? -1 : 1
+    return { day: format(addDays(date, offset), "yyyy-MM-dd"), minutes: startMinutes }
+  }
+  if (key === "ArrowUp" || key === "ArrowDown") {
+    const offset = key === "ArrowUp" ? -stepMinutes : stepMinutes
+    const latestStart = MINUTES_PER_DAY - durationMinutes
+    return { day, minutes: Math.max(0, Math.min(latestStart, startMinutes + offset)) }
+  }
+  return null
 }
 
 export type CalendarKeyboardSlot = { day: string; minutes: number }

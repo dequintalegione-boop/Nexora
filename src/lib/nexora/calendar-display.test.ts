@@ -5,6 +5,7 @@ import {
   getCalendarDayScrollLeft,
   getCalendarQuickCreateRange,
   getCalendarKeyboardSlotTarget,
+  getCalendarKeyboardMoveTarget,
   formatRange,
   isTaskOnDay,
   localTimeLabel,
@@ -124,6 +125,22 @@ test("quick-create defaults stay inside the configured calendar hours", () => {
     start: 9 * 60,
     duration: 60,
   })
+})
+
+test("keyboard task movement preserves duration and stays within the day", () => {
+  assert.deepEqual(getCalendarKeyboardMoveTarget("2026-11-27", 9 * 60, 90, "ArrowLeft", true),
+    { day: "2026-11-26", minutes: 9 * 60 })
+  assert.deepEqual(getCalendarKeyboardMoveTarget("2026-11-27", 9 * 60, 90, "ArrowRight", true),
+    { day: "2026-11-28", minutes: 9 * 60 })
+  assert.deepEqual(getCalendarKeyboardMoveTarget("2026-11-27", 9 * 60, 90, "ArrowUp", true),
+    { day: "2026-11-27", minutes: 8 * 60 + 45 })
+  assert.deepEqual(getCalendarKeyboardMoveTarget("2026-11-27", 9 * 60, 90, "ArrowDown", true),
+    { day: "2026-11-27", minutes: 9 * 60 + 15 })
+  assert.deepEqual(getCalendarKeyboardMoveTarget("2026-11-27", 23 * 60, 90, "ArrowDown", true),
+    { day: "2026-11-27", minutes: 22 * 60 + 30 })
+  assert.equal(getCalendarKeyboardMoveTarget("2026-11-27", 9 * 60, 90, "ArrowDown", false), null)
+  assert.equal(getCalendarKeyboardMoveTarget("2026-11-27", 9 * 60, 90, "ArrowDown", true, true), null)
+  assert.equal(getCalendarKeyboardMoveTarget("2026-02-31", 9 * 60, 90, "ArrowRight", true), null)
 })
 
 test("keyboard navigation moves through time slots and adjacent days", () => {
