@@ -438,6 +438,7 @@ export type NexoraModuleId =
   | "journal"
   | "timer"
   | "analytics"
+  | "finance"
 
 /** User-authored focus and capacity settings for one calendar week. */
 export interface WeeklyPlanningPreferences {
