@@ -216,8 +216,10 @@ export function getCalendarKeyboardResizeRange(
   shiftKey: boolean,
   altKey: boolean,
   stepMinutes = 15,
+  ctrlKey = false,
+  metaKey = false,
 ): { start: number; end: number } | null {
-  if (!shiftKey || (key !== "ArrowUp" && key !== "ArrowDown")) return null
+  if (!shiftKey || ctrlKey || metaKey || (key !== "ArrowUp" && key !== "ArrowDown")) return null
   const edge = altKey ? "start" : "end"
   const deltaSteps = key === "ArrowUp" ? -1 : 1
   return getCalendarResizeRange(startMinutes, endMinutes, edge, deltaSteps, stepMinutes)
