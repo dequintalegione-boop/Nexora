@@ -975,7 +975,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
     setDraft("")
     if (restoreFocus) {
       window.requestAnimationFrame(() => {
-        if (trigger?.isConnected && !("disabled" in trigger && trigger.disabled)) trigger.focus()
+        if (trigger?.isConnected && !(trigger instanceof HTMLButtonElement && trigger.disabled)) trigger.focus()
         else newTaskButtonRef.current?.focus()
       })
     }
