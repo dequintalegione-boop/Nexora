@@ -2,7 +2,7 @@
 
 Документ фиксирует фактическое состояние кода. Требования из `TASK_MANAGEMENT_PLAN.md` не считаются реализованными только потому, что описаны в спецификации.
 
-Последнее обновление: 2026-11-30 (клавиатурная навигация календаря)
+Последнее обновление: 2026-11-30 (E2E-проверка клавиатурной навигации временной сетки)
 Основная ветка: `main`
 
 ## Реализовано в main
@@ -76,6 +76,8 @@
 Покрыты: TaskRepository / TaskService / TaskEvents (repository ID validation, post-commit events, committed-change publishing, dedupe, nested dispatch, handler isolation, safe snapshots, custom completed statuses, no-op updates, single moved event, CRUD lifecycle, relation integrity, timer/Pomodoro event contract), шаблоны, автоматизации (AND/OR, `task.due`, `task.due_soon`), миграции схемы, каталог статусов (в т.ч. select options и fallback), напоминания, фильтры, Kanban, календарь (пересечения, диапазон мышью, time sessions, фильтры, создание/resize/перенос и all-day, повторения/override), быстрый ввод (weekdays/estimate/project/status/custom status id), повторения, Pomodoro (длительности и последовательность циклов), корректировка time sessions, JSON-бэкап (новый и старый формат, round-trip UI и данных, отказ на некорректном/дублированном/будущем формате).
 
 CI: unit-тесты, TypeScript typecheck, production build.
+
+Playwright дополнительно проверяет клавиатурный сценарий временной сетки: переход стрелками между слотами и днями, открытие быстрого создания клавишей Enter и возврат фокуса после Escape.
 
 ## Частично реализовано
 

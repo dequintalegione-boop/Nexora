@@ -621,6 +621,64 @@ test.describe("calendar browser smoke tests", () => {
     await expect(page.locator("[data-calendar-task-id]").filter({ hasText: title })).toBeVisible()
   })
 
+  test("navigates the weekly time grid with arrow keys and opens quick create", async ({ page }) => {
+    await page.getByRole("button", { name: "Неделя", exact: true }).click()
+
+    const grid = page.locator(".nexora-calendar-time-grid")
+    await expect(grid).toBeVisible()
+    const firstSlot = grid.locator('[data-calendar-drop-minutes][tabindex="0"]')
+    await expect(firstSlot).toBeVisible()
+
+    const first = await firstSlot.evaluate((element) => {
+      const day = element.getAttribute("data-calendar-drop-day")
+      const minutes = Number(element.getAttribute("data-calendar-drop-minutes"))
+      const slots = Array.from(
+        element.closest(".nexora-calendar-time-grid").querySelectorAll(
+          '[data-calendar-drop-day="' + day + '"][data-calendar-drop-minutes]',
+        ),
+      )
+      const next = slots[slots.indexOf(element) + 1]
+      return {
+        day,
+        minutes,
+        nextMinutes: next ? Number(next.getAttribute("data-calendar-drop-minutes")) : null,
+      }
+    })
+    expect(first.day).not.toBeNull()
+    expect(first.nextMinutes).not.toBeNull()
+    expect(first.nextMinutes).toBeGreaterThan(first.minutes)
+
+    await firstSlot.focus()
+    await page.keyboard.press("ArrowDown")
+
+    const nextVerticalSlot = grid.locator(
+      '[data-calendar-drop-day="' + first.day + '"][data-calendar-drop-minutes="' + first.nextMinutes + '"]',
+    )
+    await expect(nextVerticalSlot).toBeFocused()
+
+    const nextDay = await grid.locator('[data-calendar-drop-grid="true"]').evaluateAll((columns, currentDay) => {
+      const days = columns.map((column) => column.getAttribute("data-calendar-drop-day"))
+      return days[days.indexOf(currentDay) + 1] ?? null
+    }, first.day)
+    expect(nextDay).not.toBeNull()
+
+    await page.keyboard.press("ArrowRight")
+    const nextDaySlot = grid.locator(
+      '[data-calendar-drop-day="' + nextDay + '"][data-calendar-drop-minutes="' + first.nextMinutes + '"]',
+    )
+    await expect(nextDaySlot).toBeFocused()
+
+    await page.keyboard.press("Enter")
+    const composer = page.locator(".nexora-quick")
+    const titleInput = composer.getByPlaceholder("Название задачи")
+    await expect(composer).toBeVisible()
+    await expect(titleInput).toBeFocused()
+
+    await page.keyboard.press("Escape")
+    await expect(composer).toHaveCount(0)
+    await expect(nextDaySlot).toBeFocused()
+  })
+
   test("moves keyboard focus to the next date in the month grid", async ({ page }) => {
     await page.getByRole("button", { name: "Месяц" }).click()
 
