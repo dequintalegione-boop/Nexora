@@ -1857,9 +1857,13 @@
   }
 
   .nexora-quick {
+    top: auto !important;
     right: .5rem;
+    bottom: max(.5rem, env(safe-area-inset-bottom));
     left: .5rem !important;
     width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 1rem);
   }
 }
 
