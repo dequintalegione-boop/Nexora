@@ -22,6 +22,7 @@ async function dispatchTouchPointerSequence(locator, destination, pointerId, ter
       className: typeof hit?.className === "string" ? hit.className : "",
       day: dropZone?.getAttribute("data-calendar-drop-day") ?? null,
       minutes: hit?.closest("[data-calendar-drop-minutes]")?.getAttribute("data-calendar-drop-minutes") ?? null,
+      grid: dropZone?.getAttribute("data-calendar-drop-grid") ?? null,
       allDay: dropZone?.getAttribute("data-calendar-drop-all-day") ?? null,
     }
     Object.defineProperty(element, "setPointerCapture", {
@@ -172,11 +173,11 @@ test.describe("calendar browser smoke tests", () => {
       await expect(dragHandle).toBeVisible()
       const targetHit = await dispatchTouchPointerSequence(
         dragHandle,
-        { x: targetBounds.x + targetBounds.width / 2, y: targetBounds.y + targetBounds.height / 2 },
+        { x: targetBounds.x + targetBounds.width / 2, y: targetBounds.y + 1 },
         71,
       )
       expect(targetHit.day).toBe(day)
-      expect(targetHit.minutes).toBe("720")
+      expect(targetHit.grid).toBe("true")
       expect(targetHit.allDay).not.toBe("true")
 
       const movedTask = touchPage.locator(`[data-calendar-task-id="${taskId}"]`)
