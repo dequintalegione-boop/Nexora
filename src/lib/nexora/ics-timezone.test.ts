@@ -24,7 +24,9 @@ test("builds VTIMEZONE with standard and daylight transitions for an IANA zone",
   assert.match(definition!, /TZOFFSETFROM:\+0200/)
   assert.match(definition!, /TZOFFSETTO:\+0100/)
   assert.match(definition!, /RDATE:/)
+  assert.match(definition!, /DTSTART:19700101T000000/)
   assert.match(definition!, /END:VTIMEZONE/)
+  assert.equal(buildIcsVTimezone("Europe/Amsterdam"), definition)
 })
 
 test("fixed-offset IANA zones receive a STANDARD observance", () => {
