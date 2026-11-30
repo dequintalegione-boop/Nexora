@@ -1174,6 +1174,7 @@ export function CalendarPage() {
   const handleGridTaskKeyboardMove = (task: CalendarTask, day: string, start: number) => {
     const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
     if (taskId) updateTask(taskId, getCalendarDropPatch(task, day, start))
+    return taskId
   }
 
   const renderTimeGrid = (days: string[]) => (
