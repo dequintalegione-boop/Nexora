@@ -1,6 +1,7 @@
 import { useEffect } from "react"
 import { useNexora } from "@/lib/nexora/store"
-import { getDueTaskReminders } from "@/lib/nexora/reminders"
+import { getDueHabitReminders, getDueTaskReminders } from "@/lib/nexora/reminders"
+import { isDoneLog, logKey, logMap } from "@/lib/nexora/logic"
 import { appendReminderDeliveryKey, buildReminders, getTaskReminderKind, isReminderKindEnabled, reminderDeliveryKey } from "@/lib/nexora/reminders-logic"
 import { isoDate } from "@/lib/nexora/dates"
 import { replayPendingTaskEvents } from "@/lib/nexora/task-events"
@@ -57,8 +58,13 @@ export function ReminderScheduler() {
         const latest = useNexora.getState()
         if (latest.settings.deliveredReminderKeys?.includes(key)) continue
 
-        // An explicitly configured task reminder takes precedence over the generic
-        // due-date suggestion, avoiding two browser notifications for one task.
+        // An explicitly configured task or habit reminder takes precedence over
+        // the generic suggestion, avoiding duplicate notifications.
+        if (item.kind === "habit_today") {
+          const habitId = item.id.slice("habit:".length)
+          const habit = latest.habits.find((candidate) => candidate.id === habitId)
+          if (habit?.reminderTime) continue
+        }
         if (item.kind === "task_due" || item.kind === "task_overdue") {
           const taskId = item.id.slice(item.id.indexOf(":") + 1)
           const task = latest.tasks.find((candidate) => candidate.id === taskId)
@@ -80,6 +86,38 @@ export function ReminderScheduler() {
           })
         } catch (error) {
           console.error("Не удалось показать системное напоминание Nexora:", error)
+        }
+      }
+
+      const dueHabits = getDueHabitReminders(useNexora.getState().habits, now)
+      for (const item of dueHabits) {
+        const latest = useNexora.getState()
+        const currentHabit = latest.habits.find((habit) => habit.id === item.habit.id)
+        if (!currentHabit || !currentHabit.reminderTime) continue
+        if (!isReminderKindEnabled(latest.settings.reminderPreferences, "habit_today")) continue
+
+        const key = reminderDeliveryKey(today, `habit:${currentHabit.id}`)
+        if (latest.settings.deliveredReminderKeys?.includes(key)) continue
+
+        const logs = logMap(latest.habitLogs)
+        const log = logs.get(logKey(currentHabit.id, today))
+        if (log?.skipped || isDoneLog(currentHabit, log)) continue
+
+        try {
+          const notification = new Notification(currentHabit.title, {
+            body: "Время выполнить привычку",
+            tag: `nexora-habit-reminder-${currentHabit.id}-${today}`,
+          })
+          notification.onclick = () => {
+            window.focus()
+            notification.close()
+          }
+          const latestSettings = useNexora.getState().settings
+          useNexora.getState().updateSettings({
+            deliveredReminderKeys: appendReminderDeliveryKey(latestSettings.deliveredReminderKeys, key),
+          })
+        } catch (error) {
+          console.error("Не удалось показать напоминание о привычке Nexora:", error)
         }
       }
 
