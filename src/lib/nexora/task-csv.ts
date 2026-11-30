@@ -433,7 +433,7 @@ function validateImportedTask(task: Record<string, unknown>): void {
     if (value.weekStart !== undefined && (!Number.isInteger(value.weekStart) || (value.weekStart as number) < 0 || (value.weekStart as number) > 6)) {
       throw new Error("WKST в правиле повторения должен быть числом от 0 до 6.")
     }
-    for (const field of ["weekdays", "byMonthDay", "byMonth"] as const) {
+    for (const field of ["weekdays", "byMonthDay", "byMonth", "bySetPos"] as const) {
       const items = value[field]
       if (items !== undefined && (!Array.isArray(items) || !items.every(Number.isInteger))) {
         throw new Error(`Поле «${field}» правила повторения должно быть массивом целых чисел.`)
@@ -448,6 +448,9 @@ function validateImportedTask(task: Record<string, unknown>): void {
     if (value.byMonthDay !== undefined && !(value.byMonthDay as number[]).every((day) => day !== 0 && Math.abs(day) <= 31)) {
       throw new Error("BYMONTHDAY должен содержать значения от -31 до -1 или от 1 до 31.")
     }
+    if (value.bySetPos !== undefined && !(value.bySetPos as number[]).every((position) => position !== 0 && Math.abs(position) <= 366)) {
+      throw new Error("BYSETPOS должен содержать позиции от -366 до -1 или от 1 до 366.")
+    }
     if (value.byDay !== undefined) {
       if (!Array.isArray(value.byDay) || !value.byDay.every((item) =>
         typeof item === "object" && item !== null && !Array.isArray(item) &&
@@ -461,6 +464,15 @@ function validateImportedTask(task: Record<string, unknown>): void {
       )) {
         throw new Error("BYDAY содержит некорректный день недели или порядковый номер.")
       }
+    }
+    if ((value.bySetPos as number[] | undefined)?.length) {
+      const hasBySelector = Boolean(
+        (value.byDay as unknown[] | undefined)?.length ||
+        (value.frequency === "weekly" && (value.weekdays as number[] | undefined)?.length) ||
+        (value.byMonthDay as number[] | undefined)?.length ||
+        (value.byMonth as number[] | undefined)?.length
+      )
+      if (!hasBySelector) throw new Error("BYSETPOS должен использоваться вместе с другим селектором BY.")
     }
     if (value.excludeDates !== undefined &&
         (!Array.isArray(value.excludeDates) || !value.excludeDates.every((item) => typeof item === "string" && isValidDateOnly(item)))) {

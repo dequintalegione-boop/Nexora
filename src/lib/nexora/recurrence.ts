@@ -128,7 +128,7 @@ function matchesByMonthDay(value: number, monthDays: number[]): boolean {
   })
 }
 
-function matchesRuleDate(value: number, startValue: number, rule: RecurrenceRule): boolean {
+function matchesRuleDateWithoutSetPos(value: number, startValue: number, rule: RecurrenceRule): boolean {
   if (value === startValue) return true
   if (value < startValue) return false
 
@@ -178,6 +178,62 @@ function matchesRuleDate(value: number, startValue: number, rule: RecurrenceRule
   return true
 }
 
+
+function recurrencePeriodBounds(value: number, rule: RecurrenceRule): { start: number; end: number } {
+  const date = new Date(value * DAY_MS)
+  const year = date.getUTCFullYear()
+  const month = date.getUTCMonth()
+
+  if (rule.frequency === "daily") {
+    return { start: value, end: value }
+  }
+  if (rule.frequency === "weekly") {
+    const weekStart = Number.isInteger(rule.weekStart) && rule.weekStart! >= 0 && rule.weekStart! <= 6
+      ? rule.weekStart!
+      : 1
+    const start = value - ((weekdayAt(value) - weekStart + 7) % 7)
+    return { start, end: start + 6 }
+  }
+  if (rule.frequency === "monthly") {
+    const start = Math.floor(Date.UTC(year, month, 1) / DAY_MS)
+    const end = Math.floor(Date.UTC(year, month + 1, 1) / DAY_MS) - 1
+    return { start, end }
+  }
+
+  const start = Math.floor(Date.UTC(year, 0, 1) / DAY_MS)
+  const end = Math.floor(Date.UTC(year + 1, 0, 1) / DAY_MS) - 1
+  return { start, end }
+}
+
+/** Apply BYSETPOS to the ordered candidate dates within one FREQ interval. */
+function matchesRuleDate(
+  value: number,
+  startValue: number,
+  rule: RecurrenceRule,
+  setPositionCache: Map<number, Set<number>>,
+): boolean {
+  if (!matchesRuleDateWithoutSetPos(value, startValue, rule)) return false
+  if (!rule.bySetPos?.length) return true
+
+  const bounds = recurrencePeriodBounds(value, rule)
+  let selectedDates = setPositionCache.get(bounds.start)
+  if (!selectedDates) {
+    const candidates: number[] = []
+    for (let cursor = bounds.start; cursor <= bounds.end; cursor += 1) {
+      if (matchesRuleDateWithoutSetPos(cursor, startValue, rule)) candidates.push(cursor)
+    }
+
+    selectedDates = new Set<number>()
+    for (const position of rule.bySetPos) {
+      if (!Number.isInteger(position) || position === 0 || Math.abs(position) > 366) continue
+      const index = position > 0 ? position - 1 : candidates.length + position
+      if (index >= 0 && index < candidates.length) selectedDates.add(candidates[index])
+    }
+    setPositionCache.set(bounds.start, selectedDates)
+  }
+  return selectedDates.has(value)
+}
+
 function validUntil(rule: RecurrenceRule): number | null {
   if (!rule.until) return null
   return dateOrdinal(rule.until)
@@ -206,9 +262,10 @@ export function getRecurrenceOccurrences(
   const lastDay = Math.min(to, start + MAX_SCAN_DAYS, until ?? Number.MAX_SAFE_INTEGER)
   const results: RecurrenceOccurrence[] = []
   let occurrenceNumber = 0
+  const setPositionCache = new Map<number, Set<number>>()
 
   for (let cursor = start; cursor <= lastDay; cursor += 1) {
-    if (!matchesRuleDate(cursor, start, rule)) continue
+    if (!matchesRuleDate(cursor, start, rule, setPositionCache)) continue
     occurrenceNumber += 1
     if (rule.count != null && occurrenceNumber > rule.count) break
     if (cursor < from) continue
@@ -236,9 +293,10 @@ export function getNextRecurrenceOccurrence(
   if (rule.until && until === null) return null
   const lastDay = Math.min(start + MAX_SCAN_DAYS, until ?? Number.MAX_SAFE_INTEGER)
   let occurrenceNumber = 0
+  const setPositionCache = new Map<number, Set<number>>()
 
   for (let cursor = start; cursor <= lastDay; cursor += 1) {
-    if (!matchesRuleDate(cursor, start, rule)) continue
+    if (!matchesRuleDate(cursor, start, rule, setPositionCache)) continue
     occurrenceNumber += 1
     if (rule.count != null && occurrenceNumber > rule.count) return null
     if (cursor <= after) continue
@@ -444,6 +502,16 @@ export function formatICalendarRecurrence(rule: RecurrenceRule, startDate: strin
   if (interval !== 1) fields.push("INTERVAL=" + interval)
   if (rule.byMonth?.length) fields.push("BYMONTH=" + [...new Set(rule.byMonth)].join(","))
   if (rule.byMonthDay?.length) fields.push("BYMONTHDAY=" + [...new Set(rule.byMonthDay)].join(","))
+  if (rule.bySetPos?.length) {
+    const positions = [...new Set(rule.bySetPos)]
+    if (!positions.every((value) => Number.isInteger(value) && value !== 0 && Math.abs(value) <= 366)) {
+      throw new Error("BYSETPOS должен содержать целые позиции от -366 до -1 или от 1 до 366.")
+    }
+    if (!rule.byMonth?.length && !rule.byMonthDay?.length && effectiveByDays(rule).length === 0) {
+      throw new Error("BYSETPOS должен использоваться вместе с другим селектором BY.")
+    }
+    fields.push("BYSETPOS=" + positions.join(","))
+  }
   const byDays = effectiveByDays(rule)
   if (byDays.length) {
     const values = byDays.map((item) => {
@@ -509,7 +577,7 @@ export function parseICalendarRecurrence(source: string): ParsedICalendarRecurre
   if (frequency !== "daily" && frequency !== "weekly" && frequency !== "monthly" && frequency !== "yearly") {
     throw new Error("Поддерживаются только DAILY, WEEKLY, MONTHLY и YEARLY.")
   }
-  const supported = new Set(["FREQ", "INTERVAL", "COUNT", "UNTIL", "BYDAY", "BYMONTHDAY", "BYMONTH", "WKST"])
+  const supported = new Set(["FREQ", "INTERVAL", "COUNT", "UNTIL", "BYDAY", "BYMONTHDAY", "BYMONTH", "BYSETPOS", "WKST"])
   for (const key of values.keys()) {
     if (!supported.has(key)) throw new Error("Параметр RRULE пока не поддерживается: " + key)
   }
@@ -543,6 +611,7 @@ export function parseICalendarRecurrence(source: string): ParsedICalendarRecurre
   const until = values.has("UNTIL") ? dateFromIcal(values.get("UNTIL")!) : undefined
   const byMonth = numberList("BYMONTH", 1, 12)
   const byMonthDay = numberList("BYMONTHDAY", 1, 31, true)
+  const bySetPos = numberList("BYSETPOS", 1, 366, true)
   let byDay: Array<{ weekday: number; ordinal?: number }> | undefined
   if (values.has("BYDAY")) {
     byDay = values.get("BYDAY")!.split(",").map((token) => {
@@ -561,6 +630,10 @@ export function parseICalendarRecurrence(source: string): ParsedICalendarRecurre
       }
     })
   }
+  if (bySetPos && !byMonth?.length && !byMonthDay?.length && !byDay?.length) {
+    throw new Error("BYSETPOS должен использоваться вместе с другим селектором BY.")
+  }
+
   const weekStartCode = values.get("WKST")
   const weekStart = weekStartCode
     ? WEEKDAY_BY_CODE.get(weekStartCode as typeof WEEKDAY_CODES[number])
@@ -582,6 +655,7 @@ export function parseICalendarRecurrence(source: string): ParsedICalendarRecurre
       until,
       byMonth,
       byMonthDay,
+      bySetPos,
       byDay,
       weekStart,
       excludeDates: excludeDates.length ? [...new Set(excludeDates)].sort() : undefined,

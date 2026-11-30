@@ -109,6 +109,8 @@ export interface RecurrenceRule {
   byMonthDay?: number[]
   /** RFC 5545 BYMONTH values (1..12). */
   byMonth?: number[]
+  /** RFC 5545 BYSETPOS positions within the FREQ interval (1..366 or -366..-1). */
+  bySetPos?: number[]
   /** RFC 5545 WKST; Sunday = 0, Monday = 1, ... Saturday = 6. */
   weekStart?: number
   /** RFC 5545 EXDATE values, stored as date-only YYYY-MM-DD strings. */

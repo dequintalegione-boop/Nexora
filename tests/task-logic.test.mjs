@@ -332,7 +332,7 @@ test("iCalendar RRULE and EXDATE format round-trip", () => {
 
 test("iCalendar parser rejects unsupported RRULE fields instead of silently dropping them", () => {
   assert.throws(
-    () => parseICalendarRecurrence("RRULE:FREQ=MONTHLY;BYSETPOS=1"),
+    () => parseICalendarRecurrence("RRULE:FREQ=MONTHLY;BYHOUR=10"),
     /не поддерживается/,
   )
 })

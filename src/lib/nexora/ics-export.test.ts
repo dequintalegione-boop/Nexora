@@ -64,12 +64,13 @@ test("all-day recurrence exports RRULE and combines configured exclusions with s
     ...base,
     id: "series",
     title: "Read",
-    scheduledDate: "2026-11-29",
+    scheduledDate: "2026-11-30",
     allDay: true,
     recurrenceRule: {
       frequency: "weekly",
       interval: 1,
       byDay: [{ weekday: 1 }, { weekday: 3 }],
+      bySetPos: [1],
       excludeDates: ["2026-12-02"],
     },
     skippedOccurrences: ["2026-12-07"],
@@ -77,7 +78,7 @@ test("all-day recurrence exports RRULE and combines configured exclusions with s
   const ics = serializeTasksIcs([root], { now: () => new Date("2026-11-29T00:00:00.000Z") })
   assert.equal((ics.match(/BEGIN:VEVENT/g) ?? []).length, 1)
   assert.match(ics, /UID:series@nexora\.local/)
-  assert.match(ics, /RRULE:FREQ=WEEKLY;BYDAY=MO,WE/)
+  assert.match(ics, /RRULE:FREQ=WEEKLY;BYSETPOS=1;BYDAY=MO,WE/)
   assert.match(ics, /EXDATE;VALUE=DATE:20261202,20261207/)
 })
 

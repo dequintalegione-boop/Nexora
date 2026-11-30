@@ -720,4 +720,40 @@ test.describe("calendar browser smoke tests", () => {
   })
 
 
+
+
+  test("edits and restores BYSETPOS in the recurrence editor", async ({ page }) => {
+    const title = `BYSETPOS editor task ${Date.now()}`
+    await page.locator(".nexora-calendar-toolbar")
+      .getByRole("button", { name: "Новый", exact: true }).click()
+
+    const composer = page.locator(".nexora-quick")
+    await composer.getByPlaceholder("Название задачи").fill(title)
+    await composer.getByRole("button", { name: "На весь день" }).click()
+    await composer.getByRole("button", { name: "Создать" }).click()
+    await expect(composer).toHaveCount(0)
+
+    const event = page.locator("[data-calendar-task-id]").filter({ hasText: title }).first()
+    await expect(event).toBeVisible()
+    await event.click()
+
+    const frequency = page.getByLabel("Частота повторения")
+    await expect(frequency).toBeVisible()
+    await frequency.selectOption("monthly")
+    await page.getByLabel("День недели повторения").selectOption("1")
+    await page.getByLabel("Порядок дня недели").selectOption("-1")
+
+    const setPosition = page.getByLabel("Позиции совпадений BYSETPOS")
+    await expect(setPosition).toBeEnabled()
+    await setPosition.fill("-1")
+    await expect(setPosition).toHaveValue("-1")
+
+    await page.getByRole("button", { name: "✕" }).click()
+    await expect(setPosition).toHaveCount(0)
+
+    await event.click()
+    await expect(page.getByLabel("Частота повторения")).toHaveValue("monthly")
+    await expect(page.getByLabel("Позиции совпадений BYSETPOS")).toHaveValue("-1")
+  })
+
 })
