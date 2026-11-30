@@ -242,6 +242,11 @@ function stableCalendarColorIndex(value: string): number {
   return hash % CALENDAR_EVENT_PALETTE.length
 }
 
+/** Normalize persisted calendar color preferences; unknown values fall back safely. */
+export function normalizeCalendarEventColorMode(value: unknown): CalendarEventColorMode {
+  return value === "status" || value === "project" ? value : "priority"
+}
+
 /** Stable event color for the selected calendar display mode. */
 export function getCalendarEventColor(
   task: Pick<Task, "priority" | "status" | "projectId" | "projectIds">,
