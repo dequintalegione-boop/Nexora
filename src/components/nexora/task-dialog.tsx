@@ -2,10 +2,20 @@ import { useNexora } from "@/lib/nexora/store"
 import { dateTimeLocalDateKey, dateTimeLocalInputValue, dateTimeLocalNextDayStartValue, localDateTimeInputToISO, shiftDateTimeByCalendarDays } from "@/lib/nexora/dates"
 import { useUI } from "@/lib/nexora/ui-store"
 import { getStatusSelectOptions, getPrioritySelectOptions, getTaskStatusDefinitions } from "@/lib/nexora/copy"
-import type { RecurrenceFrequency } from "@/lib/nexora/types"
+import type { RecurrenceFrequency, RecurrenceRule } from "@/lib/nexora/types"
 import type { TaskStatus, Priority, Task } from "@/lib/nexora/types"
 import { Button, Card, Input, Select, Textarea } from "./ui"
 import { getDependencyState, getTaskChildren } from "@/lib/nexora/task-logic"
+
+function preserveValidBySetPos(rule: RecurrenceRule): RecurrenceRule {
+  const hasBySelector = Boolean(
+    rule.byDay?.length ||
+    (rule.frequency === "weekly" && rule.weekdays?.length) ||
+    rule.byMonthDay?.length ||
+    rule.byMonth?.length
+  )
+  return hasBySelector ? rule : { ...rule, bySetPos: undefined }
+}
 
 export function TaskDialog() {
   const taskId = useUI((s) => s.taskId)
@@ -451,7 +461,7 @@ export function TaskDialog() {
                       : task.endAt
                     : task.recurrenceStartEndAt,
                   recurrenceRule: frequency
-                    ? {
+                    ? preserveValidBySetPos({
                         ...task.recurrenceRule,
                         frequency,
                         interval: task.recurrenceRule?.interval ?? 1,
@@ -461,7 +471,7 @@ export function TaskDialog() {
                         byDay: frequency === "monthly" || frequency === "yearly" ? task.recurrenceRule?.byDay : undefined,
                         byMonthDay: frequency === "monthly" || frequency === "yearly" ? task.recurrenceRule?.byMonthDay : undefined,
                         byMonth: frequency === "yearly" ? task.recurrenceRule?.byMonth : undefined,
-                      }
+                      })
                     : undefined,
                 })
               }}
@@ -514,10 +524,10 @@ export function TaskDialog() {
                             ? [...selected, day.value].sort((a, b) => a - b)
                             : selected.filter((value) => value !== day.value)
                           updateTask(task.id, {
-                            recurrenceRule: {
+                            recurrenceRule: preserveValidBySetPos({
                               ...task.recurrenceRule!,
                               weekdays: weekdays.length ? weekdays : undefined,
-                            },
+                            }),
                           })
                         }}
                       />
@@ -544,10 +554,10 @@ export function TaskDialog() {
                       .map((value) => Number(value.trim()))
                       .filter((value) => Number.isInteger(value) && value !== 0 && Math.abs(value) <= 31)
                     updateTask(task.id, {
-                      recurrenceRule: {
+                      recurrenceRule: preserveValidBySetPos({
                         ...task.recurrenceRule!,
                         byMonthDay: values.length ? [...new Set(values)] : undefined,
-                      },
+                      }),
                     })
                   }}
                 />
@@ -560,12 +570,12 @@ export function TaskDialog() {
                     onChange={(e) => {
                       const weekday = e.target.value === "" ? undefined : Number(e.target.value)
                       updateTask(task.id, {
-                        recurrenceRule: {
+                        recurrenceRule: preserveValidBySetPos({
                           ...task.recurrenceRule!,
                           byDay: weekday === undefined
                             ? undefined
                             : [{ weekday, ordinal: task.recurrenceRule?.byDay?.[0]?.ordinal ?? 1 }],
-                        },
+                        }),
                       })
                     }}
                   >
@@ -582,12 +592,12 @@ export function TaskDialog() {
                     value={String(task.recurrenceRule.byDay?.[0]?.ordinal ?? 1)}
                     disabled={!task.recurrenceRule.byDay?.[0]}
                     onChange={(e) => updateTask(task.id, {
-                      recurrenceRule: {
+                      recurrenceRule: preserveValidBySetPos({
                         ...task.recurrenceRule!,
                         byDay: task.recurrenceRule?.byDay?.[0]
                           ? [{ ...task.recurrenceRule.byDay[0], ordinal: Number(e.target.value) }]
                           : undefined,
-                      },
+                      }),
                     })}
                   >
                     <option value="1">Первый</option>
@@ -612,16 +622,45 @@ export function TaskDialog() {
                         .map((value) => Number(value.trim()))
                         .filter((value) => Number.isInteger(value) && value >= 1 && value <= 12)
                       updateTask(task.id, {
-                        recurrenceRule: {
+                        recurrenceRule: preserveValidBySetPos({
                           ...task.recurrenceRule!,
                           byMonth: values.length ? [...new Set(values)] : undefined,
-                        },
+                        }),
                       })
                     }}
                   />
                 </div>
               )}
             </div>
+            {task.recurrenceRule && (
+              <div>
+                <label className="text-xs text-muted">Позиции совпадений (BYSETPOS; через запятую)</label>
+                <Input
+                  className="w-full"
+                  value={(task.recurrenceRule.bySetPos ?? []).join(", ")}
+                  placeholder="Например: 1 или -1"
+                  disabled={!(
+                    task.recurrenceRule.byDay?.length ||
+                    (task.recurrenceRule.frequency === "weekly" && task.recurrenceRule.weekdays?.length) ||
+                    task.recurrenceRule.byMonthDay?.length ||
+                    task.recurrenceRule.byMonth?.length
+                  )}
+                  onChange={(e) => {
+                    const values = e.target.value
+                      .split(",")
+                      .map((value) => Number(value.trim()))
+                      .filter((value) => Number.isInteger(value) && value !== 0 && Math.abs(value) <= 366)
+                    updateTask(task.id, {
+                      recurrenceRule: preserveValidBySetPos({
+                        ...task.recurrenceRule!,
+                        bySetPos: values.length ? [...new Set(values)] : undefined,
+                      }),
+                    })
+                  }}
+                />
+                <p className="mt-1 text-[11px] text-muted">1 — первое совпадение, −1 — последнее, 2 — второе. Работает внутри выбранного периода повторения.</p>
+              </div>
+            )}
           )}
 
           {(task.recurrenceRule || task.recurrenceParentId) && (
