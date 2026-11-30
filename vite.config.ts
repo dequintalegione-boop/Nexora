@@ -10,6 +10,11 @@ const base = process.env.GITHUB_PAGES === 'true' ? '/Nexora/' : '/'
 const githubPagesSpaFallback = {
   name: 'github-pages-spa-fallback',
   apply: 'build' as const,
+  configResolved(config: { base: string }) {
+    if (process.env.GITHUB_PAGES === 'true' && config.base !== '/Nexora/') {
+      throw new Error(`GitHub Pages build must use /Nexora/ as its Vite base; received: ${config.base}`)
+    }
+  },
   generateBundle(this: { emitFile: (asset: { type: 'asset'; fileName: string; source: string }) => void }, _options: unknown, bundle: Record<string, unknown>) {
     const index = bundle['index.html'] as { type?: string; source?: string | Uint8Array } | undefined
     if (!index || index.type !== 'asset' || index.source == null) return
