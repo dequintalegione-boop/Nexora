@@ -1723,7 +1723,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
             <Plus size={14} />
             Новый
           </button>
-        </div
+        </div>
         <div className="nexora-calendar-navigation">
           <button type="button" className="nexora-calendar-icon-button" aria-label="Предыдущий период" onClick={() => shift(-1)}>
             <ChevronLeft size={17} />
