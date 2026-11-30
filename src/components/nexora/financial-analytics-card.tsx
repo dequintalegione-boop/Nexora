@@ -15,7 +15,7 @@ export function FinancialAnalyticsCard() {
       const rows = transactions.filter((item) => item.currency === currency)
       const income = rows.filter((item) => item.kind === "income").reduce((sum, item) => sum + item.amount, 0)
       const expense = rows.filter((item) => item.kind === "expense").reduce((sum, item) => sum + item.amount, 0)
-      const group = (key: "projectId" | "directionId", source: typeof projects | typeof directions) => source.map((entity) => {
+      const group = (key: "projectId" | "directionId", source: Array<{ id: string; title: string }>) => source.map((entity) => {
         const related = rows.filter((item) => key === "directionId"
           ? item.directionId === entity.id || Boolean(item.projectId && projects.some((project) => project.id === item.projectId && project.directionId === entity.id))
           : item[key] === entity.id)
