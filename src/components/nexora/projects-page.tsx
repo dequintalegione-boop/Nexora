@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useNexora } from "@/lib/nexora/store"
 import { isoDate } from "@/lib/nexora/dates"
 import { canSetProjectParent, getProjectDescendantIds, listProjectsNeedingAttention } from "@/lib/nexora/projects-logic"
 import { buildDirectionActivity, DIRECTION_COLORS } from "@/lib/nexora/directions-logic"
 import { DEFAULT_PROJECT_PROGRESS_WEIGHTS, getProjectProgressMode, projectProgress } from "@/lib/nexora/project-progress"
 import { getActiveTaskPriorities, getTaskPriorityLabels, isCancelledStatus as isCancelledTaskStatus, isDoneStatus as isDoneTaskStatus } from "@/lib/nexora/copy"
-import type { DirectionColor, ProjectStatus, ProjectProgressMode, ProjectProgressWeights, Priority, Project, Milestone } from "@/lib/nexora/types"
+import type { DirectionColor, ProjectStatus, ProjectProgressMode, ProjectProgressWeights, Priority, Project, Milestone, ProjectJournalEntry } from "@/lib/nexora/types"
 import { Button, Card, Input, Badge, Select, Meter, Textarea } from "./ui"
 
 const STATUS_LABEL: Record<ProjectStatus, string> = {
@@ -28,6 +28,7 @@ const KIND_BADGE: Record<string, string> = {
 export function ProjectsPage() {
   const projects = useNexora((s) => s.projects)
   const tasks = useNexora((s) => s.tasks)
+  const sessions = useNexora((s) => s.sessions)
   const directions = useNexora((s) => s.directions)
   const settings = useNexora((s) => s.settings)
   const addProject = useNexora((s) => s.addProject)
@@ -56,11 +57,33 @@ export function ProjectsPage() {
   const [parentProjectId, setParentProjectId] = useState("")
   const [historyOpenId, setHistoryOpenId] = useState<string | null>(null)
   const [formError, setFormError] = useState("")
+  const [selectedEntity, setSelectedEntity] = useState<{ type: "project" | "direction"; id: string } | null>(null)
+  const [journalDraft, setJournalDraft] = useState("")
+  const [directionEditMode, setDirectionEditMode] = useState(false)
+  const [directionFormOpen, setDirectionFormOpen] = useState(false)
 
   const [dirTitle, setDirTitle] = useState("")
   const [dirDescription, setDirDescription] = useState("")
   const [dirColor, setDirColor] = useState<DirectionColor>("accent")
   const today = isoDate()
+
+  useEffect(() => {
+    const openFromHash = () => {
+      const match = window.location.hash.match(/^#project-(.+)$/)
+      if (match) setSelectedEntity({ type: "project", id: decodeURIComponent(match[1]) })
+    }
+    openFromHash()
+    window.addEventListener("hashchange", openFromHash)
+    return () => window.removeEventListener("hashchange", openFromHash)
+  }, [])
+  const openEntity = (entity: { type: "project" | "direction"; id: string }) => {
+    setSelectedEntity(entity); setJournalDraft(""); setDirectionEditMode(false)
+    if (entity.type === "project") window.history.replaceState(null, "", window.location.pathname + window.location.search + "#project-" + encodeURIComponent(entity.id))
+  }
+  const closeEntity = () => {
+    setSelectedEntity(null); setDirectionEditMode(false)
+    if (window.location.hash.startsWith("#project-")) window.history.replaceState(null, "", window.location.pathname + window.location.search)
+  }
 
   const active = projects.filter((p) => !p.archived && p.status === "active")
   const closed = projects.filter((p) => !p.archived && (p.status === "completed" || p.status === "cancelled"))
@@ -259,6 +282,22 @@ export function ProjectsPage() {
   }
 
   const openProjects = active.length
+  const selectedProject = selectedEntity?.type === "project" ? projects.find((item) => item.id === selectedEntity.id) : undefined
+  const selectedDirection = selectedEntity?.type === "direction" ? directions.find((item) => item.id === selectedEntity.id) : undefined
+  const selectedDirectionStats = selectedDirection ? directionStats.find((item) => item.direction.id === selectedDirection.id) : undefined
+  const selectedProjectTasks = selectedProject ? tasks.filter((task) => !task.archived && (task.projectId === selectedProject.id || task.projectIds?.includes(selectedProject.id))) : []
+  const selectedDirectionProjects = selectedDirection ? projects.filter((project) => project.directionId === selectedDirection.id && !project.archived) : []
+  const selectedEntityTaskIds = new Set((selectedProject ? selectedProjectTasks : selectedDirectionProjects.flatMap((project) => tasks.filter((task) => task.projectId === project.id || task.projectIds?.includes(project.id)))).map((task) => task.id))
+  const selectedTimeMinutes = sessions.filter((session) => session.kind !== "break" && session.taskId && selectedEntityTaskIds.has(session.taskId)).reduce((sum, session) => sum + session.durationMinutes, 0)
+  const selectedEntityJournal = selectedProject?.journal ?? selectedDirection?.journal ?? []
+  const addJournalEntry = () => {
+    const text = journalDraft.trim()
+    if (!text || !selectedEntity) return
+    const entry: ProjectJournalEntry = { id: "journal_" + Date.now().toString(36), date: today, text, createdAt: new Date().toISOString() }
+    if (selectedEntity.type === "project" && selectedProject) updateProject(selectedProject.id, { journal: [...(selectedProject.journal ?? []), entry] })
+    if (selectedEntity.type === "direction" && selectedDirection) updateDirection(selectedDirection.id, { journal: [...(selectedDirection.journal ?? []), entry] })
+    setJournalDraft("")
+  }
 
   return (
     <div className="space-y-6 p-4 md:p-6">
@@ -269,7 +308,7 @@ export function ProjectsPage() {
             Направления → проекты → задачи. Неактивные проекты не архивируются сами.
           </p>
         </div>
-        <Button onClick={openNewProject}>Новый проект</Button>
+        <div className="flex flex-wrap gap-2"><Button onClick={openNewProject}>Новый проект</Button><Button size="sm" variant="secondary" className="bg-[#20252b] text-white/85 hover:bg-[#292f36]" onClick={() => setDirectionFormOpen((value) => !value)}>{directionFormOpen ? "Скрыть форму" : "Добавить направление"}</Button></div>
       </div>
 
       {formOpen && (
@@ -457,7 +496,7 @@ export function ProjectsPage() {
             <h2 className="text-[15px] font-medium tracking-tight">Направления</h2>
             <p className="text-xs text-muted">Крупные сферы деятельности и их активность</p>
           </div>
-          <div className="grid w-full gap-2 sm:max-w-3xl sm:grid-cols-[1fr_1.2fr_auto_auto]">
+          {directionFormOpen && <div className="grid w-full min-w-0 gap-2 rounded-xl border border-white/10 bg-[#151a20] p-3 sm:max-w-3xl sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto_auto]">
             <Input value={dirTitle} onChange={(e) => setDirTitle(e.target.value)} placeholder="Новое направление..." />
             <Input value={dirDescription} onChange={(e) => setDirDescription(e.target.value)} placeholder="Описание (необязательно)" />
             <Select value={dirColor} onChange={(e) => setDirColor(e.target.value as DirectionColor)}>
@@ -465,8 +504,8 @@ export function ProjectsPage() {
                 <option key={color.id} value={color.id}>{color.label}</option>
               ))}
             </Select>
-            <Button size="sm" onClick={handleAddDirection}>Добавить</Button>
-          </div>
+            <Button size="sm" onClick={() => { handleAddDirection(); setDirectionFormOpen(false) }}>Добавить</Button>
+          </div>}
         </div>
 
         {directionStats.length === 0 ? (
@@ -474,34 +513,9 @@ export function ProjectsPage() {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {directionStats.map(({ direction, projectCount, openTaskCount, doneTaskCount, taskProgress, projectProgressAvg }) => (
-              <Card key={direction.id} className="space-y-3 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <Input
-                    className="font-medium"
-                    defaultValue={direction.title}
-                    onBlur={(e) => {
-                      const next = e.target.value.trim()
-                      if (next && next !== direction.title) updateDirection(direction.id, { title: next })
-                    }}
-                  />
-                  <Select
-                    value={direction.color}
-                    onChange={(e) => updateDirection(direction.id, { color: e.target.value as DirectionColor })}
-                    className="w-28 shrink-0"
-                  >
-                    {DIRECTION_COLORS.map((color) => (
-                      <option key={color.id} value={color.id}>{color.label}</option>
-                    ))}
-                  </Select>
-                </div>
-                <Input
-                  defaultValue={direction.description ?? ""}
-                  placeholder="Описание направления"
-                  onBlur={(e) => {
-                    const next = e.target.value.trim()
-                    if (next !== (direction.description ?? "")) updateDirection(direction.id, { description: next || undefined })
-                  }}
-                />
+              <Card key={direction.id} role="button" tabIndex={0} onClick={() => openEntity({ type: "direction", id: direction.id })} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openEntity({ type: "direction", id: direction.id }) } }} className="min-w-0 cursor-pointer space-y-3 overflow-hidden p-4 transition-colors hover:border-white/20 hover:bg-white/[0.035]">
+                <div className="flex min-w-0 items-center justify-between gap-2"><div className="min-w-0 truncate font-medium">{direction.title}</div><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: direction.color === "ok" ? "#4ade80" : direction.color === "warn" ? "#fbbf24" : "var(--color-accent)" }} /></div>
+                {direction.description && <p className="line-clamp-2 break-words text-xs text-muted">{direction.description}</p>}
                 <div className="grid grid-cols-3 gap-2 text-center text-[11px] text-white/50">
                   <div><div className="text-sm font-medium tabular-nums text-white/80">{projectCount}</div><div>проекты</div></div>
                   <div><div className="text-sm font-medium tabular-nums text-white/80">{openTaskCount}</div><div>открыто</div></div>
@@ -536,11 +550,11 @@ export function ProjectsPage() {
                 </div>
                 <p className="text-xs text-muted">{reason}</p>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="ghost" onClick={() => beginEdit(project)}>Редактировать</Button>
+                  <Button size="sm" variant="ghost" onClick={(event) => { event.stopPropagation(); beginEdit(project) }}>Редактировать</Button>
                   {project.status === "on_hold" ? (
                     <Button size="sm" onClick={() => updateProject(project.id, { status: "active" })}>Возобновить</Button>
                   ) : (
-                    <Button size="sm" variant="secondary" onClick={() => updateProject(project.id, { status: "on_hold" })}>Пауза</Button>
+                    <Button size="sm" variant="secondary" onClick={(event) => { event.stopPropagation(); updateProject(project.id, { status: "on_hold" }) }}>Пауза</Button>
                   )}
                   <Button
                     size="sm"
@@ -571,7 +585,7 @@ export function ProjectsPage() {
               isCancelledStatus: (status) => isCancelledTaskStatus(status, settings),
             })
             return (
-              <Card key={project.id} className="space-y-3 p-4">
+              <Card key={project.id} role="button" tabIndex={0} onClick={() => openEntity({ type: "project", id: project.id })} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openEntity({ type: "project", id: project.id }) } }} className="min-w-0 cursor-pointer space-y-3 overflow-hidden p-4 transition-colors hover:border-white/20 hover:bg-white/[0.025]">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="font-medium">{project.title}</div>
@@ -603,7 +617,7 @@ export function ProjectsPage() {
                           <button
                             type="button"
                             className="rounded bg-white/5 px-2 py-0.5 text-[10px] text-muted hover:text-white"
-                            onClick={() => beginEdit(child)}
+                            onClick={(event) => { event.stopPropagation(); beginEdit(child) }}
                           >
                             {child.title}
                           </button>
@@ -676,13 +690,13 @@ export function ProjectsPage() {
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="secondary" onClick={() => beginEdit(project)}>Редактировать</Button>
                   {project.history && project.history.length > 0 && (
-                    <Button size="sm" variant="ghost" onClick={() => setHistoryOpenId(historyOpenId === project.id ? null : project.id)}>
+                    <Button size="sm" variant="ghost" onClick={(event) => { event.stopPropagation(); setHistoryOpenId(historyOpenId === project.id ? null : project.id) }}>
                       {historyOpenId === project.id ? "Скрыть историю" : "История"}
                     </Button>
                   )}
-                  <Button size="sm" variant="secondary" onClick={() => updateProject(project.id, { status: "completed" })}>Завершить</Button>
+                  <Button size="sm" variant="secondary" onClick={(event) => { event.stopPropagation(); updateProject(project.id, { status: "completed" }) }}>Завершить</Button>
                   <Button size="sm" variant="ghost" onClick={() => updateProject(project.id, { status: "on_hold" })}>Пауза</Button>
-                  <Button size="sm" variant="ghost" onClick={() => updateProject(project.id, { archived: true })}>Архивировать</Button>
+                  <Button size="sm" variant="ghost" onClick={(event) => { event.stopPropagation(); updateProject(project.id, { archived: true }) }}>Архивировать</Button>
                 </div>
               </Card>
             )
@@ -711,6 +725,22 @@ export function ProjectsPage() {
         </section>
       )}
 
+
+      {selectedEntity && (selectedProject || selectedDirection) && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-black/90 p-3 backdrop-blur-none md:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEntity() }}>
+          <section role="dialog" aria-modal="true" aria-label={selectedProject?.title ?? selectedDirection?.title} className="my-auto max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-white/12 bg-[#11171d] p-4 text-white shadow-2xl md:p-6">
+            <div className="mb-5 flex items-start justify-between gap-3"><div className="min-w-0"><p className="mb-1 text-[10px] uppercase tracking-[.16em] text-white/40">{selectedProject ? "Проект" : "Направление"}</p><h2 className="break-words text-xl font-semibold tracking-tight md:text-2xl">{selectedProject?.title ?? selectedDirection?.title}</h2><p className="mt-1 text-xs text-white/45">{selectedProject ? STATUS_LABEL[selectedProject.status] : selectedDirection?.description || "Сфера деятельности"}</p></div><div className="flex shrink-0 items-center gap-2">{selectedProject ? <Button size="sm" variant="secondary" onClick={() => { closeEntity(); beginEdit(selectedProject) }}>Редактировать</Button> : <Button size="sm" variant={directionEditMode ? "primary" : "secondary"} onClick={() => setDirectionEditMode((value) => !value)}>{directionEditMode ? "Готово" : "Режим редактирования"}</Button>}<Button size="sm" variant="ghost" onClick={closeEntity}>Закрыть</Button></div></div>
+            {selectedDirection && directionEditMode && <div className="mb-5 grid gap-2 rounded-xl border border-white/10 bg-[#1a2027] p-3 sm:grid-cols-2"><label className="space-y-1 text-xs text-white/55">Название<Input value={selectedDirection.title} onChange={(event) => updateDirection(selectedDirection.id, { title: event.target.value })} /></label><label className="space-y-1 text-xs text-white/55">Цвет<Select value={selectedDirection.color} onChange={(event) => updateDirection(selectedDirection.id, { color: event.target.value as DirectionColor })}>{DIRECTION_COLORS.map((color) => <option key={color.id} value={color.id}>{color.label}</option>)}</Select></label><label className="space-y-1 text-xs text-white/55 sm:col-span-2">Описание<Textarea rows={2} value={selectedDirection.description ?? ""} onChange={(event) => updateDirection(selectedDirection.id, { description: event.target.value })} /></label></div>}
+            <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-white/10 bg-[#1a2027] p-3"><p className="text-[11px] text-white/45">Проекты</p><p className="mt-1 text-2xl font-semibold tabular-nums">{selectedProject ? 1 : selectedDirectionProjects.length}</p></div><div className="rounded-xl border border-white/10 bg-[#1a2027] p-3"><p className="text-[11px] text-white/45">Задачи · открыто / всего</p><p className="mt-1 text-2xl font-semibold tabular-nums">{selectedProject ? selectedProjectTasks.filter((task) => !isDoneTaskStatus(task.status, settings)).length : selectedDirectionStats?.openTaskCount ?? 0}<span className="text-sm font-normal text-white/40"> / {selectedProject ? selectedProjectTasks.length : (selectedDirectionStats?.openTaskCount ?? 0) + (selectedDirectionStats?.doneTaskCount ?? 0)}</span></p></div><div className="rounded-xl border border-white/10 bg-[#1a2027] p-3"><p className="text-[11px] text-white/45">Уделено времени</p><p className="mt-1 text-2xl font-semibold tabular-nums">{Math.floor(selectedTimeMinutes / 60)} ч {selectedTimeMinutes % 60} м</p></div></div>
+            {selectedProject?.description && <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-white/65">{selectedProject.description}</p>}
+            {selectedProject?.nextStep && <div className="mt-4 rounded-xl border border-[var(--color-accent)]/20 bg-[var(--color-accent)]/[0.06] p-3"><p className="text-[10px] uppercase tracking-wider text-white/40">Следующий шаг</p><p className="mt-1 text-sm">{selectedProject.nextStep}</p></div>}
+            {selectedProject && <div className="mt-4 flex flex-wrap gap-2 text-xs text-white/50">{selectedProject.startDate && <span>Начало: {selectedProject.startDate}</span>}{selectedProject.dueDate && <span>Дедлайн: {selectedProject.dueDate}</span>}{selectedProject.priority && <span>Приоритет: {priorityLabels[selectedProject.priority] ?? selectedProject.priority}</span>}</div>}
+            {selectedDirection && <div className="mt-4"><p className="mb-2 text-xs text-white/45">Проекты направления</p><div className="flex flex-wrap gap-2">{selectedDirectionProjects.map((project) => <button key={project.id} type="button" className="rounded-lg border border-white/10 bg-[#1a2027] px-3 py-2 text-xs hover:bg-[#252d35]" onClick={() => openEntity({ type: "project", id: project.id })}>{project.title}</button>)}</div></div>}
+            <div className="mt-6 border-t border-white/10 pt-5"><div className="mb-3"><h3 className="text-sm font-semibold">Журнал работы</h3><p className="mt-1 text-xs text-white/40">Записывай результаты, идеи, решения и мысли по ходу работы</p></div><div className="space-y-2"><Textarea value={journalDraft} onChange={(event) => setJournalDraft(event.target.value)} rows={3} placeholder="Что сегодня сделал, к чему пришёл, что заметил…" /><div className="flex justify-end"><Button size="sm" onClick={addJournalEntry} disabled={!journalDraft.trim()}>Добавить запись</Button></div></div>{selectedEntityJournal.length ? <ol className="mt-4 space-y-3">{[...selectedEntityJournal].sort((a,b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).map((entry) => <li key={entry.id} className="rounded-xl border border-white/10 bg-[#1a2027] p-3"><p className="mb-1 text-[10px] tabular-nums text-white/40">{new Date(entry.date + "T12:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}</p><p className="whitespace-pre-wrap text-sm leading-relaxed text-white/80">{entry.text}</p></li>)}</ol> : <p className="mt-4 rounded-xl border border-dashed border-white/10 p-4 text-center text-xs text-white/35">Записей пока нет — добавь первую заметку.</p>}</div>
+            <div className="mt-6 border-t border-white/10 pt-5"><h3 className="mb-2 text-sm font-semibold">Связанные задачи</h3>{(selectedProject ? selectedProjectTasks : tasks.filter((task) => selectedDirectionProjects.some((project) => task.projectId === project.id || project.id && task.projectIds?.includes(project.id)))).slice(0,8).map((task) => <div key={task.id} className="flex items-center justify-between gap-3 border-b border-white/[0.06] py-2 text-xs"><span className="min-w-0 truncate">{task.title}</span><span className="shrink-0 text-white/40">{task.status}</span></div>)}</div>
+          </section>
+        </div>
+      )}
       {archived.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-[15px] font-medium tracking-tight">Архив проектов</h2>
