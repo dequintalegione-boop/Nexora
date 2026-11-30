@@ -46,3 +46,23 @@ export function normalizeCalendarTimeRange(
     ? { startHour, endHour }
     : { startHour: 6, endHour: 22 }
 }
+
+/** Visibility filters are enabled by default for profiles created before they were persisted. */
+export function normalizeCalendarVisibilityPreferences(value: {
+  calendarShowDue?: unknown
+  calendarShowScheduled?: unknown
+  calendarShowWeekends?: unknown
+  calendarShowTimeEntries?: unknown
+} | null | undefined): {
+  showDue: boolean
+  showScheduled: boolean
+  showWeekends: boolean
+  showTimeEntries: boolean
+} {
+  return {
+    showDue: typeof value?.calendarShowDue === "boolean" ? value.calendarShowDue : true,
+    showScheduled: typeof value?.calendarShowScheduled === "boolean" ? value.calendarShowScheduled : true,
+    showWeekends: typeof value?.calendarShowWeekends === "boolean" ? value.calendarShowWeekends : true,
+    showTimeEntries: typeof value?.calendarShowTimeEntries === "boolean" ? value.calendarShowTimeEntries : true,
+  }
+}
