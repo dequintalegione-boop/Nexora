@@ -91,7 +91,7 @@ type CalendarTimeGridProps = {
   onTaskDragEnd: () => void
   onOpenContextMenu: (event: MouseEvent<HTMLButtonElement>, task: CalendarTask) => void
   onTaskClick: (event: MouseEvent<HTMLButtonElement>, task: CalendarTask) => void
-  onTaskKeyboardResize: (task: CalendarTask, day: string, start: number, end: number) => void
+  onTaskKeyboardResize: (task: CalendarTask, day: string, start: number, end: number) => boolean
   onTaskKeyboardMove: (task: CalendarTask, day: string, start: number) => string | null
   renderTouchDragHandle: (task: CalendarTask) => ReactNode
   onResizeStart: (event: PointerEvent<HTMLSpanElement>, task: CalendarTask, day: string, range: TaskMinutes, edge: "start" | "end") => void
@@ -145,7 +145,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
   const slotStart = slotStartHour * 60
   const slotEnd = slotEndHour * 60
   const [focusedSlot, setFocusedSlot] = useState<{ day: string; minutes: number } | null>(null)
-  const [keyboardMoveAnnouncement, setKeyboardMoveAnnouncement] = useState("")
+  const [keyboardActionAnnouncement, setKeyboardActionAnnouncement] = useState("")
   const pendingTaskFocusId = useRef<string | null>(null)
 
   useEffect(() => {
@@ -172,7 +172,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
 
     return (
       <>
-        <span className="sr-only" aria-live="polite" aria-atomic="true">{keyboardMoveAnnouncement}</span>
+        <span className="sr-only" aria-live="polite" aria-atomic="true">{keyboardActionAnnouncement}</span>
         <div
           className="nexora-calendar-all-day-row grid min-w-full"
           style={{ gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(9.5rem, 1fr))` }}
@@ -417,7 +417,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                               pendingTaskFocusId.current = movedTaskId
                               if (movedTaskId) {
                                 const [year, month, date] = target.day.split("-")
-                                setKeyboardMoveAnnouncement(`${task.title}: перемещена на ${date}.${month}.${year} в ${localTimeLabel(target.minutes)}.`)
+                                setKeyboardActionAnnouncement(`${task.title}: перемещена на ${date}.${month}.${year} в ${localTimeLabel(target.minutes)}.`)
                               }
                             }
                             return
@@ -430,12 +430,16 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                           event.shiftKey,
                           event.altKey,
                           snapMinutes,
+                          event.ctrlKey,
+                          event.metaKey,
                         )
                         if (!range) return
                         event.preventDefault()
                         event.stopPropagation()
                         if (range.start === rawStart && range.end === rawEnd) return
-                        onTaskKeyboardResize(task, day, range.start, range.end)
+                        if (onTaskKeyboardResize(task, day, range.start, range.end)) {
+                          setKeyboardActionAnnouncement(`${task.title}: время изменено на ${formatRange(range.start, range.end)}.`)
+                        }
                       }}
                     >
                       {renderTouchDragHandle(task)}
