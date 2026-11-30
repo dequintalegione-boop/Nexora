@@ -15,6 +15,15 @@ async function dispatchTouchPointerSequence(locator, destination, pointerId, ter
   await locator.evaluate((element, options) => {
     const rect = element.getBoundingClientRect()
     const start = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+    const hit = document.elementFromPoint(options.destination.x, options.destination.y)
+    const dropZone = hit?.closest("[data-calendar-drop-day]")
+    const hitInfo = {
+      tagName: hit?.tagName ?? null,
+      className: typeof hit?.className === "string" ? hit.className : "",
+      day: dropZone?.getAttribute("data-calendar-drop-day") ?? null,
+      minutes: hit?.closest("[data-calendar-drop-minutes]")?.getAttribute("data-calendar-drop-minutes") ?? null,
+      allDay: dropZone?.getAttribute("data-calendar-drop-all-day") ?? null,
+    }
     Object.defineProperty(element, "setPointerCapture", {
       configurable: true,
       value: () => {},
@@ -33,6 +42,7 @@ async function dispatchTouchPointerSequence(locator, destination, pointerId, ter
     dispatch("pointerdown", start)
     dispatch("pointermove", options.destination)
     dispatch(options.terminalEvent, options.destination)
+    return hitInfo
   }, { destination, pointerId, terminalEvent })
 }
 
@@ -153,16 +163,27 @@ test.describe("calendar browser smoke tests", () => {
       const targetBounds = await targetSlot.boundingBox()
       expect(targetBounds).not.toBeNull()
 
+      expect(targetBounds.x).toBeGreaterThanOrEqual(0)
+      expect(targetBounds.x + targetBounds.width).toBeLessThanOrEqual(390)
+      const taskId = await task.getAttribute("data-calendar-task-id")
+      expect(taskId).toBeTruthy()
+
       const dragHandle = task.locator(".nexora-calendar-drag-handle")
       await expect(dragHandle).toBeVisible()
-      await dispatchTouchPointerSequence(
+      const targetHit = await dispatchTouchPointerSequence(
         dragHandle,
         { x: targetBounds.x + targetBounds.width / 2, y: targetBounds.y + targetBounds.height / 2 },
         71,
       )
-      await expect(task.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:00")
+      expect(targetHit.day).toBe(day)
+      expect(targetHit.minutes).toBe("720")
+      expect(targetHit.allDay).not.toBe("true")
 
-      const resizeHandle = task.locator(".nexora-calendar-resize-handle-end")
+      const movedTask = touchPage.locator(`[data-calendar-task-id="${taskId}"]`)
+      await expect(movedTask).toHaveCount(1)
+      await expect(movedTask.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:00")
+
+      const resizeHandle = movedTask.locator(".nexora-calendar-resize-handle-end")
       const resizeBounds = await resizeHandle.boundingBox()
       expect(resizeBounds).not.toBeNull()
       const slotHeight = targetBounds.height
@@ -171,7 +192,7 @@ test.describe("calendar browser smoke tests", () => {
         { x: resizeBounds.x + resizeBounds.width / 2, y: resizeBounds.y + resizeBounds.height / 2 + slotHeight },
         72,
       )
-      await expect(task.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:15")
+      await expect(movedTask.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:15")
 
       const cancelBounds = await resizeHandle.boundingBox()
       expect(cancelBounds).not.toBeNull()
@@ -181,7 +202,7 @@ test.describe("calendar browser smoke tests", () => {
         73,
         "pointercancel",
       )
-      await expect(task.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:15")
+      await expect(movedTask.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:15")
     } finally {
       await context.close()
     }
