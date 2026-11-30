@@ -147,19 +147,22 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
   const slotEnd = slotEndHour * 60
   const [focusedSlot, setFocusedSlot] = useState<{ day: string; minutes: number } | null>(null)
   const [keyboardActionAnnouncement, setKeyboardActionAnnouncement] = useState("")
-  const pendingTaskFocusId = useRef<string | null>(null)
+  const pendingTaskFocus = useRef<{ taskId: string; day: string } | null>(null)
   const focusPendingTask = () => {
-    const taskId = pendingTaskFocusId.current
-    if (!taskId) return
+    const pending = pendingTaskFocus.current
+    if (!pending) return
     const movedTask = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-calendar-task-id]"))
-      .find((element) => element.dataset.calendarTaskId === taskId)
+      .find((element) =>
+        element.dataset.calendarTaskId === pending.taskId &&
+        element.closest<HTMLElement>("[data-calendar-drop-grid]")?.dataset.calendarDropDay === pending.day,
+      )
     if (!movedTask) return
     movedTask.focus()
-    if (document.activeElement === movedTask) pendingTaskFocusId.current = null
+    if (document.activeElement === movedTask) pendingTaskFocus.current = null
   }
 
   useEffect(() => {
-    if (!pendingTaskFocusId.current) return
+    if (!pendingTaskFocus.current) return
     const frame = window.requestAnimationFrame(focusPendingTask)
     return () => window.cancelAnimationFrame(frame)
   }, [tasks])
@@ -433,7 +436,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                             event.stopPropagation()
                             if (target.day !== day || target.minutes !== rawStart) {
                               const movedTaskId = onTaskKeyboardMove(task, target.day, target.minutes)
-                              pendingTaskFocusId.current = movedTaskId
+                              pendingTaskFocus.current = movedTaskId ? { taskId: movedTaskId, day: target.day } : null
                               if (movedTaskId) {
                                 window.requestAnimationFrame(focusPendingTask)
                                 const [year, month, date] = target.day.split("-")
