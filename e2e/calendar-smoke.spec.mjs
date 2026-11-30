@@ -64,6 +64,11 @@ test.describe("calendar browser smoke tests", () => {
     await expect(page.locator(".nexora-calendar-page-title")).toContainText("Календарь")
   })
 
+  test("shows the calendar through the 24:00 day boundary", async ({ page }) => {
+    await expect(page.locator("[data-calendar-end-time='true']")).toHaveText("24:00")
+    await expect(page.locator(".nexora-calendar-time-grid [data-calendar-drop-minutes='0']").first()).toBeVisible()
+  })
+
   test("filters calendar tasks by direction inherited from their projects", async ({ page }) => {
     await page.evaluate(() => {
       const storageKey = "nexora-v1"
