@@ -334,6 +334,69 @@ test.describe("calendar browser smoke tests", () => {
     }
   })
 
+  test("keeps list-view task details readable without overlapping the mobile drag grip", async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 740 },
+      isMobile: true,
+      hasTouch: true,
+    })
+
+    try {
+      const touchPage = await context.newPage()
+      await touchPage.goto("http://127.0.0.1:8080/calendar")
+      await expect(touchPage.locator(".nexora-calendar-page")).toBeVisible()
+
+      const title = `Narrow list view task ${Date.now()}`
+      await touchPage.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true }).click()
+      const composer = touchPage.locator(".nexora-quick")
+      await composer.getByPlaceholder("Название задачи").fill(title)
+      await composer.getByLabel("Начало").fill("10:00")
+      await composer.getByLabel("Конец").fill("11:00")
+      await composer.getByRole("button", { name: "Создать" }).click()
+      await expect(composer).toHaveCount(0)
+
+      await touchPage.getByRole("button", { name: "Список", exact: true }).click()
+      const task = touchPage.locator(".nexora-calendar-list-event").filter({ hasText: title })
+      await expect(task).toBeVisible()
+
+      const geometry = await task.evaluate((element) => {
+        const rect = (selector) => {
+          const bounds = element.querySelector(selector).getBoundingClientRect()
+          return { left: bounds.left, right: bounds.right, width: bounds.width }
+        }
+        const titleElement = element.querySelector(".nexora-calendar-list-title")
+        const priorityElement = element.querySelector(".nexora-calendar-list-priority")
+        const grip = element.querySelector(".nexora-calendar-drag-handle")
+        const row = element.getBoundingClientRect()
+        const card = element.closest(".nexora-calendar-card").getBoundingClientRect()
+        return {
+          row: { left: row.left, right: row.right },
+          card: { left: card.left, right: card.right },
+          time: rect(".nexora-calendar-list-time"),
+          title: rect(".nexora-calendar-list-title"),
+          priority: rect(".nexora-calendar-list-priority"),
+          grip: grip.getBoundingClientRect().toJSON(),
+          titleOverflow: getComputedStyle(titleElement).textOverflow,
+          titleWhiteSpace: getComputedStyle(titleElement).whiteSpace,
+          priorityOverflow: getComputedStyle(priorityElement).textOverflow,
+        }
+      })
+
+      expect(geometry.row.left).toBeGreaterThanOrEqual(geometry.card.left)
+      expect(geometry.row.right).toBeLessThanOrEqual(geometry.card.right)
+      expect(geometry.time.right).toBeLessThanOrEqual(geometry.title.left + 1)
+      expect(geometry.title.left).toBeGreaterThanOrEqual(geometry.time.right - 1)
+      expect(geometry.title.right).toBeLessThanOrEqual(geometry.priority.left + 1)
+      expect(geometry.priority.right).toBeLessThanOrEqual(geometry.grip.left + 1)
+      expect(geometry.titleOverflow).toBe("ellipsis")
+      expect(geometry.titleWhiteSpace).toBe("nowrap")
+      expect(geometry.priorityOverflow).toBe("ellipsis")
+      expect(geometry.title.width).toBeGreaterThan(24)
+    } finally {
+      await context.close()
+    }
+  })
+
   test("opens quick create with the N shortcut and restores focus after Escape", async ({ page }) => {
     const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true })
     await trigger.focus()
