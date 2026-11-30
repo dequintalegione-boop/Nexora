@@ -711,7 +711,7 @@ test.describe("calendar browser smoke tests", () => {
       range: element.querySelector(".nexora-calendar-event-time")?.textContent?.trim() ?? "",
     }))
     expect(before.day).toBe(slot.day)
-    expect(before.range).toMatch(/^\\d{2}:\\d{2}\\s*[–-]\\s*\\d{2}:\\d{2}$/)
+    expect(before.range).toMatch(/^\d{2}:\d{2}\s*[–-]\s*\d{2}:\d{2}$/)
 
     await page.keyboard.press("Control+ArrowRight")
     await expect(event).toBeFocused()
@@ -729,7 +729,7 @@ test.describe("calendar browser smoke tests", () => {
     const resized = await event.locator(".nexora-calendar-event-time").textContent()
     expect(resized).not.toBeNull()
     const parseRange = (value) => {
-      const match = value.match(/(\\d{2}):(\\d{2})\\s*[–-]\\s*(\\d{2}):(\\d{2})/)
+      const match = value.match(/(\d{2}):(\d{2})\s*[–-]\s*(\d{2}):(\d{2})/)
       if (!match) return null
       return {
         start: Number(match[1]) * 60 + Number(match[2]),
