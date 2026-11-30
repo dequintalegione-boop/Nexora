@@ -4,6 +4,7 @@ const DAY_MS = 86_400_000
 const THREE_DAYS_MS = 3 * DAY_MS
 const RANGE_START = Date.UTC(1970, 0, 1)
 const RANGE_END = Date.UTC(2101, 0, 1)
+const vTimezoneCache = new Map<string, string | null>()
 
 type DateTimeParts = {
   year: number
@@ -162,6 +163,8 @@ export function formatIcsDateTimeInZone(value: string | Date, timeZone: string):
 export function buildIcsVTimezone(timeZone: string): string | null {
   const normalized = normalizeIanaTimeZone(timeZone)
   if (!normalized) return null
+  const cached = vTimezoneCache.get(normalized)
+  if (cached !== undefined) return cached
 
   const transitions = collectTransitions(normalized)
   const groups = new Map<string, { from: number; to: number; dates: string[] }>()
@@ -210,5 +213,7 @@ export function buildIcsVTimezone(timeZone: string): string | null {
   }
 
   lines.push("END:VTIMEZONE")
-  return lines.join("\r\n")
+  const result = lines.join("\r\n")
+  vTimezoneCache.set(normalized, result)
+  return result
 }
