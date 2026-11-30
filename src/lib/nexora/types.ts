@@ -253,6 +253,8 @@ export interface Habit {
   directionId?: string
   startDate?: string
   endDate?: string
+  /** Optional local time (HH:mm) for a daily browser reminder. */
+  reminderTime?: string
   archived?: boolean
 }
 
