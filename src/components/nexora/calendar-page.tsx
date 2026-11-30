@@ -687,7 +687,7 @@ export function CalendarPage() {
         data-calendar-task-id={task.id}
         draggable={canDragCalendarTask(task)}
 onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
-        aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight"
+        aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight Meta+ArrowLeft Meta+ArrowRight"
         onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
         onContextMenu={(event) => openContextMenu(event, task)}
         onClick={(event) => {
@@ -702,7 +702,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
         }}
         onDragEnd={() => { draggedTaskRef.current = null }}
         className={eventChipClass(task, isDue ? "due" : "scheduled")}
-        title={`${task.title}${time ? ` · ${time}` : ""}${isDue ? " · срок" : ""}${task.virtualOccurrence ? " · повторение" : ""} · Ctrl+←/→: переместить на день`}
+        title={`${task.title}${time ? ` · ${time}` : ""}${isDue ? " · срок" : ""}${task.virtualOccurrence ? " · повторение" : ""} · Ctrl/Cmd+←/→: переместить на день`}
       >
         {renderTouchDragHandle(task)}
         {time ? <span className="mr-1 tabular-nums opacity-80">{time}</span> : null}
@@ -1964,8 +1964,8 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                           <button
                             type="button"
                             data-calendar-task-id={task.id}
-                            aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight"
-                            title="Ctrl+←/→: переместить на соседний день"
+                            aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight Meta+ArrowLeft Meta+ArrowRight"
+                            title="Ctrl/Cmd+←/→: переместить на соседний день"
                             onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                             className={cn("nexora-calendar-agenda-task min-w-0 flex-1", PRIORITY_COLOR[task.priority] ?? PRIORITY_COLOR.none, isDoneStatus(task.status, settings) && "opacity-55 line-through", task.virtualOccurrence && "border-dashed")}
                             onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
@@ -2013,8 +2013,8 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                             <button
                               type="button"
                               data-calendar-task-id={task.id}
-                              aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight"
-                              title="Ctrl+←/→: переместить на соседний день"
+                              aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight Meta+ArrowLeft Meta+ArrowRight"
+                              title="Ctrl/Cmd+←/→: переместить на соседний день"
                               onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                               className={cn("nexora-calendar-agenda-task min-w-0 flex-1", PRIORITY_COLOR[task.priority] ?? PRIORITY_COLOR.none, isCompleted && "opacity-55 line-through", (isDueOnly || task.virtualOccurrence) && "border-dashed")}
                               onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
@@ -2130,8 +2130,8 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                             key={task.id}
                             type="button"
                             data-calendar-task-id={task.id}
-                            aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight"
-                            title="Ctrl+←/→: переместить на соседний день"
+                            aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight Meta+ArrowLeft Meta+ArrowRight"
+                            title="Ctrl/Cmd+←/→: переместить на соседний день"
                             onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                             className={cn(
                               "nexora-calendar-list-event flex w-full items-center gap-3 rounded-md border px-3 py-2 text-left text-sm transition hover:bg-white/[0.04]",
