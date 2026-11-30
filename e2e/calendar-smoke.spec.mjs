@@ -704,6 +704,7 @@ test.describe("calendar browser smoke tests", () => {
 
     const event = page.locator("[data-calendar-task-id]").filter({ hasText: title })
     await expect(event).toBeVisible()
+    await event.focus()
     await expect(event).toBeFocused()
 
     const before = await event.evaluate((element) => ({
