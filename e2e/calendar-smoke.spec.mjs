@@ -645,7 +645,8 @@ test.describe("calendar browser smoke tests", () => {
       }
     })
     expect(first.day).not.toBeNull()
-    expect(first.nextMinutes).toBe(first.minutes + (first.nextMinutes - first.minutes))
+    expect(first.nextMinutes).not.toBeNull()
+    expect(first.nextMinutes).toBeGreaterThan(first.minutes)
 
     await firstSlot.focus()
     await page.keyboard.press("ArrowDown")
