@@ -369,7 +369,7 @@ export function HabitsPage() {
                         Пропуск
                       </Button>
                       {log && (
-                        <Button size="sm" variant="ghost" onClick={() => clearHabitLog(habit.id, today)}>
+                        <Button size="sm" variant="ghost" onClick={() => { if (window.confirm(`Снять отметку о привычке «${habit.title}» за сегодня?`)) clearHabitLog(habit.id, today) }}>
                           Сброс
                         </Button>
                       )}
