@@ -51,7 +51,7 @@ import {
   taskMinutes,
 } from "@/lib/nexora/calendar-display"
 import type { CalendarTask, TaskMinutes } from "@/lib/nexora/calendar-display"
-import { normalizeCalendarDayCount, normalizeCalendarTimeRange, normalizeCalendarView } from "@/lib/nexora/calendar-preferences"
+import { normalizeCalendarDayCount, normalizeCalendarTimeRange, normalizeCalendarView, normalizeCalendarVisibilityPreferences } from "@/lib/nexora/calendar-preferences"
 import { expandTaskOccurrences } from "@/lib/nexora/recurrence"
 import { getTaskStatusDefinitions, getTaskPriorityDefinitions, isDoneStatus, getTaskPriorityLabels } from "@/lib/nexora/copy"
 import { useNexora } from "@/lib/nexora/store"
@@ -88,9 +88,7 @@ export function CalendarPage() {
   const [draft, setDraft] = useState("")
   const [calendarKeyboardAnnouncement, setCalendarKeyboardAnnouncement] = useState("")
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null)
-  const [showDue, setShowDue] = useState(true)
-  const [showScheduled, setShowScheduled] = useState(true)
-  const [showWeekends, setShowWeekends] = useState(true)
+  const { showDue, showScheduled, showWeekends, showTimeEntries } = normalizeCalendarVisibilityPreferences(settings)
   const [dayCount, setDayCount] = useState(() => normalizeCalendarDayCount(settings.calendarDayCount))
   const [agendaDayCount, setAgendaDayCount] = useState(7)
   const [agendaStartDate, setAgendaStartDate] = useState(today)
@@ -126,7 +124,6 @@ export function CalendarPage() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [ctxMenu, setCtxMenu] = useState<{ task: CalendarTask; x: number; y: number } | null>(null)
   const ctxMenuTriggerRef = useRef<HTMLButtonElement | null>(null)
-  const [showTimeEntries, setShowTimeEntries] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
   const [filterProjectId, setFilterProjectId] = useState("")
   const [filterPriority, setFilterPriority] = useState("")
@@ -1573,19 +1570,19 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
             {panel === "properties" ? (
               <div id="nexora-calendar-properties-panel" className="nexora-calendar-menu nexora-calendar-menu-wide" role="dialog" aria-label="Свойства календаря">
                 <label className="nexora-calendar-menu-check">
-                  <input type="checkbox" checked={showScheduled} onChange={(event) => setShowScheduled(event.target.checked)} />
+                  <input type="checkbox" checked={showScheduled} onChange={(event) => updateSettings({ calendarShowScheduled: event.target.checked })} />
                   Запланировано
                 </label>
                 <label className="nexora-calendar-menu-check">
-                  <input type="checkbox" checked={showDue} onChange={(event) => setShowDue(event.target.checked)} />
+                  <input type="checkbox" checked={showDue} onChange={(event) => updateSettings({ calendarShowDue: event.target.checked })} />
                   Дедлайны
                 </label>
                 <label className="nexora-calendar-menu-check">
-                  <input type="checkbox" checked={showTimeEntries} onChange={(event) => setShowTimeEntries(event.target.checked)} />
+                  <input type="checkbox" checked={showTimeEntries} onChange={(event) => updateSettings({ calendarShowTimeEntries: event.target.checked })} />
                   Фактическое время
                 </label>
                 <label className="nexora-calendar-menu-check">
-                  <input type="checkbox" checked={showWeekends} onChange={(event) => setShowWeekends(event.target.checked)} />
+                  <input type="checkbox" checked={showWeekends} onChange={(event) => updateSettings({ calendarShowWeekends: event.target.checked })} />
                   Выходные
                 </label>
                 <label className="nexora-calendar-menu-row">
