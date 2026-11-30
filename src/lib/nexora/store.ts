@@ -71,6 +71,10 @@ export function defaultSettings(): Settings {
     calendarEndHour: 22,
     calendarView: "week",
     calendarDayCount: 3,
+    calendarShowDue: true,
+    calendarShowScheduled: true,
+    calendarShowWeekends: true,
+    calendarShowTimeEntries: true,
     dashboardLayouts: [
       {
         id: "layout_default",

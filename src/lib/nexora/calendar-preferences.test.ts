@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { normalizeCalendarDayCount, normalizeCalendarTimeRange, normalizeCalendarView } from "./calendar-preferences.ts"
+import { normalizeCalendarDayCount, normalizeCalendarTimeRange, normalizeCalendarView, normalizeCalendarVisibilityPreferences } from "./calendar-preferences.ts"
 
 test("restores every supported calendar view", () => {
   for (const view of ["year", "month", "week", "days", "day", "list", "agenda"]) {
@@ -38,4 +38,38 @@ test("uses a safe default calendar time range for missing or invalid values", ()
   assert.deepEqual(normalizeCalendarTimeRange(8, 25), { startHour: 8, endHour: 22 })
   assert.deepEqual(normalizeCalendarTimeRange(18, 8), { startHour: 6, endHour: 22 })
   assert.deepEqual(normalizeCalendarTimeRange(7.5, 20), { startHour: 6, endHour: 20 })
+})
+
+test("restores persisted visibility filters and defaults older profiles to all visible", () => {
+  assert.deepEqual(normalizeCalendarVisibilityPreferences(undefined), {
+    showDue: true,
+    showScheduled: true,
+    showWeekends: true,
+    showTimeEntries: true,
+  })
+  assert.deepEqual(normalizeCalendarVisibilityPreferences({
+    calendarShowDue: false,
+    calendarShowScheduled: true,
+    calendarShowWeekends: false,
+    calendarShowTimeEntries: false,
+  }), {
+    showDue: false,
+    showScheduled: true,
+    showWeekends: false,
+    showTimeEntries: false,
+  })
+})
+
+test("normalizes invalid visibility filter values to safe enabled defaults", () => {
+  assert.deepEqual(normalizeCalendarVisibilityPreferences({
+    calendarShowDue: "false",
+    calendarShowScheduled: 0,
+    calendarShowWeekends: null,
+    calendarShowTimeEntries: false,
+  }), {
+    showDue: true,
+    showScheduled: true,
+    showWeekends: true,
+    showTimeEntries: false,
+  })
 })

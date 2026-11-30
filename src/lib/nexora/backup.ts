@@ -195,6 +195,11 @@ function validateSettings(value: unknown): Settings {
   if (value.calendarView !== undefined && !["year", "month", "week", "days", "day", "list", "agenda"].includes(String(value.calendarView))) {
     fail("Настройка представления календаря содержит неизвестный режим.")
   }
+  for (const field of ["calendarShowDue", "calendarShowScheduled", "calendarShowWeekends", "calendarShowTimeEntries"]) {
+    if (value[field] !== undefined && typeof value[field] !== "boolean") {
+      fail("Фильтры видимости календаря должны содержать логические значения.")
+    }
+  }
   if (value.calendarDayCount !== undefined && (
     !Number.isInteger(value.calendarDayCount) ||
     (value.calendarDayCount as number) < 2 ||

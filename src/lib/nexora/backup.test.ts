@@ -304,3 +304,29 @@ test("rejects malformed calendar preferences in a backup before restore", () => 
   })
   assert.throws(() => parseNexoraBackup(JSON.stringify(invalidHourRange)), /конечный час календаря/i)
 })
+
+test("round-trips persisted calendar visibility preferences", () => {
+  const backup = createNexoraBackup({
+    ...sampleData,
+    settings: {
+      ...sampleData.settings,
+      calendarShowDue: false,
+      calendarShowScheduled: true,
+      calendarShowWeekends: false,
+      calendarShowTimeEntries: false,
+    },
+  })
+  const parsed = parseNexoraBackup(serializeNexoraBackup(backup))
+  assert.equal(parsed.data.settings.calendarShowDue, false)
+  assert.equal(parsed.data.settings.calendarShowScheduled, true)
+  assert.equal(parsed.data.settings.calendarShowWeekends, false)
+  assert.equal(parsed.data.settings.calendarShowTimeEntries, false)
+})
+
+test("rejects malformed persisted calendar visibility preferences in a backup", () => {
+  const backup = createNexoraBackup({
+    ...sampleData,
+    settings: { ...sampleData.settings, calendarShowDue: "false" as never },
+  })
+  assert.throws(() => parseNexoraBackup(JSON.stringify(backup)), /фильтры видимости календаря/i)
+})
