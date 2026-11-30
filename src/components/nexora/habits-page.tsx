@@ -43,6 +43,7 @@ export function HabitsPage() {
   const [scheduleDays, setScheduleDays] = useState<number[]>([1, 2, 3, 4, 5, 6, 0])
   const [startDate, setStartDate] = useState("")
   const [endDate, setEndDate] = useState("")
+  const [reminderTime, setReminderTime] = useState("")
   const [editingId, setEditingId] = useState<string | null>(null)
   const [formError, setFormError] = useState("")
   const [windowDays, setWindowDays] = useState<30 | 90 | 365>(30)
@@ -59,6 +60,7 @@ export function HabitsPage() {
     setScheduleDays([1, 2, 3, 4, 5, 6, 0])
     setStartDate("")
     setEndDate("")
+    setReminderTime("")
     setEditingId(null)
     setFormError("")
   }
@@ -95,6 +97,7 @@ export function HabitsPage() {
       schedule: { days: [...scheduleDays].sort((a, b) => a - b) },
       startDate: startDate || undefined,
       endDate: endDate || undefined,
+      reminderTime: reminderTime || undefined,
     }
 
     if (editingId) {
@@ -115,6 +118,7 @@ export function HabitsPage() {
     setScheduleDays([...habit.schedule.days])
     setStartDate(habit.startDate ?? "")
     setEndDate(habit.endDate ?? "")
+    setReminderTime(habit.reminderTime ?? "")
     setFormError("")
   }
 
@@ -206,6 +210,16 @@ export function HabitsPage() {
             <label className="mb-1 block text-xs text-muted">Окончание активности</label>
             <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
           </div>
+          <div>
+            <label className="mb-1 block text-xs text-muted">Время напоминания</label>
+            <Input
+              type="time"
+              value={reminderTime}
+              onChange={(e) => setReminderTime(e.target.value)}
+              aria-label="Время напоминания"
+            />
+            <p className="mt-1 text-[11px] text-muted">Системное уведомление в выбранное время, пока Nexora открыта.</p>
+          </div>
         </div>
 
         <div>
@@ -290,6 +304,7 @@ export function HabitsPage() {
                     {habit.measurementType === "boolean"
                       ? "Отметка"
                       : `${habit.unit || "значение"}${habit.targetValue != null ? ` · цель ${habit.targetValue}` : ""}`}
+                    {habit.reminderTime ? ` · напомнить в ${habit.reminderTime}` : ""}
                   </div>
                 </div>
                 {scheduled && (
