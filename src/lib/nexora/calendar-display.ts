@@ -247,21 +247,33 @@ export function normalizeCalendarEventColorMode(value: unknown): CalendarEventCo
   return value === "status" || value === "project" ? value : "priority"
 }
 
+/** Stable color for a priority, status or project identifier. */
+export function getCalendarEventValueColor(value: string, mode: CalendarEventColorMode): string {
+  if (mode === "priority") {
+    return Object.prototype.hasOwnProperty.call(CALENDAR_PRIORITY_HEX, value)
+      ? CALENDAR_PRIORITY_HEX[value]
+      : CALENDAR_EVENT_PALETTE[stableCalendarColorIndex(value)]
+  }
+
+  if (mode === "status") {
+    return Object.prototype.hasOwnProperty.call(CALENDAR_STATUS_HEX, value)
+      ? CALENDAR_STATUS_HEX[value]
+      : CALENDAR_EVENT_PALETTE[stableCalendarColorIndex(value)]
+  }
+
+  return CALENDAR_EVENT_PALETTE[stableCalendarColorIndex(value)]
+}
+
 /** Stable event color for the selected calendar display mode. */
 export function getCalendarEventColor(
   task: Pick<Task, "priority" | "status" | "projectId" | "projectIds">,
   mode: CalendarEventColorMode = "priority",
 ): string {
-  if (mode === "priority") return CALENDAR_PRIORITY_HEX[task.priority] ?? CALENDAR_PRIORITY_HEX.none
-
-  if (mode === "status") {
-    return CALENDAR_STATUS_HEX[task.status] ?? CALENDAR_EVENT_PALETTE[stableCalendarColorIndex(task.status)]
-  }
+  if (mode === "priority") return getCalendarEventValueColor(task.priority, mode)
+  if (mode === "status") return getCalendarEventValueColor(task.status, mode)
 
   const projectId = task.projectId ?? task.projectIds?.[0]
-  return projectId
-    ? CALENDAR_EVENT_PALETTE[stableCalendarColorIndex(projectId)]
-    : "#94a3b8"
+  return projectId ? getCalendarEventValueColor(projectId, mode) : "#94a3b8"
 }
 
 /** Shared priority class names used by calendar event chips and time blocks. */
