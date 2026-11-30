@@ -209,6 +209,7 @@ test.describe("calendar browser smoke tests", () => {
         resizeHandle,
         { x: cancelBounds.x + cancelBounds.width / 2, y: cancelBounds.y + cancelBounds.height / 2 + slotHeight * 2 },
         73,
+        null,
         "pointercancel",
       )
       await expect(movedTask.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:15")
