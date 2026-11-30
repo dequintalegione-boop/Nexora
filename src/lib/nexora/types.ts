@@ -377,6 +377,7 @@ export interface TimeSession {
   startedAt: string
   endedAt: string
   taskId?: ID
+  projectId?: ID
   title?: string
   durationMinutes: number
 }
@@ -390,6 +391,7 @@ export interface ActiveTimer {
   startedAt: string
   sessionStartedAt?: string
   taskId?: ID
+  projectId?: ID
   label?: string
   accumulatedMs?: number
   pausedAt?: string
