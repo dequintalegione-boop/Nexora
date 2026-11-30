@@ -182,6 +182,13 @@ export interface Task {
   history?: HistoryNote[]
 }
 
+export interface ProjectJournalEntry {
+  id: ID
+  date: string
+  text: string
+  createdAt: string
+}
+
 export interface Direction {
   id: ID
   createdAt: string
@@ -190,6 +197,7 @@ export interface Direction {
   color: DirectionColor
   order: number
   description?: string
+  journal?: ProjectJournalEntry[]
 }
 
 /** Reusable milestone item for a project stage or goal checkpoint. */
@@ -237,6 +245,7 @@ export interface Project {
   history?: HistoryNote[]
   archived?: boolean
   tags?: string[]
+  journal?: ProjectJournalEntry[]
 }
 
 export interface Habit {
