@@ -2643,3 +2643,14 @@
     white-space: nowrap;
   }
 }
+
+/* Make the current hour easy to locate in the sticky time axis. */
+.nexora-calendar-page .nexora-calendar-time-label-current {
+  z-index: 2;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 48%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-accent) 15%, var(--nc-bg));
+  color: var(--color-accent-hover);
+  padding: .08rem .24rem;
+  font-weight: 700;
+}
