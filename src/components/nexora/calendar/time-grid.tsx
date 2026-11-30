@@ -77,6 +77,7 @@ type CalendarTimeGridProps = {
   tasksForDay: (day: string) => CalendarTask[]
   onAllDayDrop: (day: string) => (event: DragEvent<HTMLDivElement>) => void
   onSelectSlot: (day: string, minutes: number | null, anchor?: { x: number; y: number }) => void
+  onShowDay: (day: string) => void
   renderEventChip: (task: CalendarTask, day: string) => ReactNode
   renderDailyMarkers: (day: string) => ReactNode
   onBeginTimeSelection: (event: PointerEvent<HTMLElement>, day: string, minutes: number, slotStart: number, slotEnd: number) => void
@@ -117,6 +118,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
     tasksForDay,
     onAllDayDrop,
     onSelectSlot,
+    onShowDay,
     renderEventChip,
     renderDailyMarkers,
     onBeginTimeSelection,
@@ -182,7 +184,17 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
               >
                 {visible.map((task) => renderEventChip(task, day))}
                 {allDay.length > visible.length && (
-                  <span className="block px-1 text-[10px] text-white/45">+{allDay.length - visible.length} ещё</span>
+                  <button
+                    type="button"
+                    className="block rounded px-1 text-left text-[10px] text-white/55 underline-offset-2 hover:text-white/85 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent"
+                    aria-label={`Показать все задачи за ${day}`}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onShowDay(day)
+                    }}
+                  >
+                    +{allDay.length - visible.length} ещё
+                  </button>
                 )}
                 {renderDailyMarkers(day)}
                 <div className="flex justify-end">
