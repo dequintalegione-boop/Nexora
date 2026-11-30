@@ -207,6 +207,7 @@ export const useNexora = create<Store>()(
   persist(
     (set, get) => ({
       ...emptyData(),
+      transactions: [],
       hydrated: false,
       markHydrated: () => set({ hydrated: true }),
       timerIntent: null,
