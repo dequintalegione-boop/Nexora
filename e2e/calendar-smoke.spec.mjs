@@ -154,17 +154,18 @@ test.describe("calendar browser smoke tests", () => {
     await page.locator(".nexora-calendar-mini-toggle").click()
     await page.locator(`.nexora-calendar-mini-popover [data-mini-day="${targetDay}"]`).click()
 
+    const targetHeader = page.locator(`.nexora-calendar-day-header [data-calendar-day="${targetDay}"]`)
+    const timeGutter = page.locator(".nexora-calendar-time-grid .nexora-calendar-time-gutter")
+    await expect.poll(async () => {
+      const containerBounds = await scrollRegion.boundingBox()
+      const targetBounds = await targetHeader.boundingBox()
+      const gutterBounds = await timeGutter.boundingBox()
+      if (!containerBounds || !targetBounds || !gutterBounds) return false
+      return scrollRegion && targetBounds.x >= containerBounds.x + gutterBounds.width - 2 &&
+        targetBounds.x + targetBounds.width <= containerBounds.x + containerBounds.width + 2 &&
+        Math.abs(gutterBounds.x - containerBounds.x) <= 2
+    }).toBe(true)
     await expect.poll(() => scrollRegion.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
-
-    const containerBounds = await scrollRegion.boundingBox()
-    const targetBounds = await page.locator(`.nexora-calendar-day-header [data-calendar-day="${targetDay}"]`).boundingBox()
-    const gutterBounds = await page.locator(".nexora-calendar-time-grid .nexora-calendar-time-gutter").boundingBox()
-    expect(containerBounds).not.toBeNull()
-    expect(targetBounds).not.toBeNull()
-    expect(gutterBounds).not.toBeNull()
-    expect(targetBounds.x).toBeGreaterThanOrEqual(containerBounds.x + gutterBounds.width - 2)
-    expect(targetBounds.x + targetBounds.width).toBeLessThanOrEqual(containerBounds.x + containerBounds.width + 2)
-    expect(Math.abs(gutterBounds.x - containerBounds.x)).toBeLessThanOrEqual(2)
   })
 
   test("moves and resizes timed events with touch pointers and discards canceled resize", async ({ browser }) => {
