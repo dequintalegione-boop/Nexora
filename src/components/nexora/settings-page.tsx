@@ -173,7 +173,7 @@ function StatusCatalogEditor() {
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => removeStatus(status.id)}
+              onClick={() => { if (window.confirm(`Удалить статус «${status.label}»?`)) removeStatus(status.id) }}
               title="Задачи с этим статусом будут переведены на запасной статус"
             >
               Удалить
@@ -275,7 +275,7 @@ function PriorityCatalogEditor() {
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => removePriority(priority.id)}
+              onClick={() => { if (window.confirm(`Удалить приоритет «${priority.label}»?`)) removePriority(priority.id) }}
               title="Задачи с этим приоритетом будут переведены на запасной приоритет"
             >
               Удалить
