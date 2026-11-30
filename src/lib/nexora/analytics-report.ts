@@ -106,7 +106,7 @@ export function serializeAnalyticsReportCsv(data: AnalyticsReportData): string {
   addSummary("Среднее выполнение привычек", data.averageHabitRate + "%", "Активных привычек: " + data.activeHabitCount)
   addSummary(
     "Настроение / энергия",
-    (data.averageMood ?? "—") + " / " + (data.averageEnergy ?? "—"),
+    String(data.averageMood ?? "—") + " / " + String(data.averageEnergy ?? "—"),
     "Записей дневника: " + data.journalEntryCount,
   )
   addSummary(
