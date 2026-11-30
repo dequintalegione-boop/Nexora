@@ -1883,12 +1883,12 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                         type="button"
                         data-month-day={day}
                         tabIndex={day === monthFocusDay ? 0 : -1}
-                        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space"
+                        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End PageUp PageDown Shift+PageUp Shift+PageDown Enter Space"
                         className={cn(
                           "nexora-calendar-month-date inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-xs text-inherit transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                           isToday && "bg-accent font-semibold text-slate-950 hover:bg-accent",
                         )}
-                        aria-label={`Открыть ${format(parseISODate(day), "EEEE, d MMMM yyyy", { locale: ru })}. Стрелки перемещают фокус по дням и неделям; Home и End — к границам недели.`}
+                        aria-label={`Открыть ${format(parseISODate(day), "EEEE, d MMMM yyyy", { locale: ru })}. Стрелки перемещают фокус по дням и неделям; Home и End — к границам недели; PageUp и PageDown — по месяцам, Shift+PageUp и Shift+PageDown — по годам.`}
                         title="Открыть этот день"
                         onFocus={() => setMonthFocusDay(day)}
                         onKeyDown={(event) => handleMonthDayKeyDown(event, day)}
