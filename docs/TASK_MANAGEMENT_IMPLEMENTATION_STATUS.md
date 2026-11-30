@@ -18,6 +18,7 @@
 
 - **Расширенные шаблоны задач:** категории, relative due/scheduled offsets, status/notes, export/import JSON pack (format nexora-task-templates v1), merge modes skip/replace/rename, UI фильтр по категории и импорт/экспорт на странице задач; recurrence (серии) уже в шаблоне.
 - **Pomodoro phase-end sound/notification:** Web Audio chime + browser Notification on phase boundary (app open); settings soundEnabled / notifyOnPhaseEnd; dedupe per phase; toggles on Timer page.
+- **Индивидуальные напоминания привычек:** опциональное локальное время `HH:mm` в настройках привычки; планировщик доставляет системное уведомление в этот момент при открытом приложении, использует общий дневной ledger для дедупликации, пропускает уже выполненные/пропущенные привычки и уважает категорию `habit_today`.
 - **Dashboard widget span sizes (PRODUCT_SPECIFICATION §3.2):** cycle 1/2/3 columns in edit mode; spans stored in settings.widgetSpans and inside saved layouts.
 - **Dashboard layout presets (PRODUCT_SPECIFICATION §3.2):** именованные раскладки панели (dashboardLayouts / activeLayoutId), сохранение/обновление/переименование/удаление, сброс к стандартной, миграция схемы v2→v3, UI в режиме «Виджеты», возврат скрытых виджетов.
 
