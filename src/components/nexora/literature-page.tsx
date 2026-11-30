@@ -124,7 +124,7 @@ export function LiteraturePage() {
                 Открыть конспект
               </a>
             )}
-            <Button size="sm" variant="ghost" onClick={() => removeLiterature(book.id)}>
+            <Button size="sm" variant="ghost" onClick={() => { if (window.confirm(`Удалить книгу «${book.title}» из списка?`)) removeLiterature(book.id) }}>
               Удалить
             </Button>
           </Card>
