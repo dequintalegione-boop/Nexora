@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactElement } from "react"
-import { format } from "date-fns"
+import { endOfWeek, format, startOfWeek } from "date-fns"
 import { ru } from "date-fns/locale"
 import { useNexora } from "@/lib/nexora/store"
 import { useUI } from "@/lib/nexora/ui-store"
@@ -67,7 +67,15 @@ export function Dashboard() {
     skip: skipIds,
     projects,
   })
-  const todayTasks = tasks.filter((t) => isTodayTask(t, today) && t.status !== "done")
+  const todayTasks = tasks.filter((t) => isTodayTask(t, today) && t.status !== "done" && t.status !== "cancelled")
+  const weekStart = format(startOfWeek(parseISODate(today), { weekStartsOn: settings.weekStartsOn ?? 1 }), "yyyy-MM-dd")
+  const weekEnd = format(endOfWeek(parseISODate(today), { weekStartsOn: settings.weekStartsOn ?? 1 }), "yyyy-MM-dd")
+  const weekTasks = tasks.filter((task) => {
+    if (task.archived || task.status === "done" || task.status === "cancelled") return false
+    const scheduledThisWeek = !!task.scheduledDate && task.scheduledDate >= weekStart && task.scheduledDate <= weekEnd
+    const dueThisWeek = !!task.dueDate && task.dueDate >= weekStart && task.dueDate <= weekEnd
+    return scheduledThisWeek || dueThisWeek
+  })
   const activeProjects = projects.filter((p) => p.status === "active" && !p.archived).slice(0, 4)
   const dateLabel = format(parseISODate(today), "EEEE, d MMMM", { locale: ru })
   const hidden = new Set(settings.hiddenWidgets)
@@ -149,11 +157,11 @@ export function Dashboard() {
     },
     tasks: {
       node: (
-        <Card key="tasks" className="p-5 md:p-6">
+        <Card key="tasks" className="min-h-[280px] p-5 md:p-6">
           <CardTitle title="Задачи на сегодня" sub={todayTasks.length ? `Осталось ${todayTasks.length}` : undefined} />
           {todayTasks.length === 0 && <p className="text-sm text-muted">Всё сделано</p>}
           <ul className="-mx-2 space-y-0.5">
-            {todayTasks.slice(0, 5).map((t) => (
+            {todayTasks.slice(0, 8).map((t) => (
               <li key={t.id}>
                 <div
                   role="button"
@@ -177,6 +185,47 @@ export function Dashboard() {
                 </div>
               </li>
             ))}
+          </ul>
+        </Card>
+      ),
+    },
+    weekTasks: {
+      node: (
+        <Card key="weekTasks" className="min-h-[280px] p-5 md:p-6">
+          <CardTitle
+            title="Задачи на неделю"
+            sub={weekTasks.length ? `${weekTasks.length} запланировано · ${format(parseISODate(weekStart), "d MMM", { locale: ru })}–${format(parseISODate(weekEnd), "d MMM", { locale: ru })}` : "На эту неделю задач нет"}
+          />
+          {weekTasks.length === 0 && <p className="text-sm text-muted">Добавь задачи с датой на эту неделю</p>}
+          <ul className="-mx-2 space-y-0.5">
+            {weekTasks.slice(0, 8).map((task) => {
+              const taskDate = task.scheduledDate ?? task.dueDate
+              return (
+                <li key={task.id}>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="group flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-white/[0.045]"
+                    onClick={() => setTaskId(task.id)}
+                    onKeyDown={(event) => event.key === "Enter" && setTaskId(task.id)}
+                  >
+                    <button
+                      type="button"
+                      aria-label={`Отметить: ${task.title}`}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        setTaskStatus(task.id, "done")
+                      }}
+                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/25 text-transparent hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+                    >
+                      <IconCheck width={12} height={12} strokeWidth={2.4} />
+                    </button>
+                    <span className="min-w-0 flex-1 truncate text-sm">{task.title}</span>
+                    {taskDate && <span className="shrink-0 text-[11px] tabular-nums text-white/35">{format(parseISODate(taskDate), "EEE, d MMM", { locale: ru })}</span>}
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         </Card>
       ),
@@ -249,7 +298,7 @@ export function Dashboard() {
     capture: {
       node: (
         <Card key="capture" className="p-5 md:p-6">
-          <CardTitle title="Быстрый захват" sub="Сразу во входящие" />
+          <CardTitle title="Быстрая задача" sub="Добавить во входящие" />
           <div className="flex gap-2">
             <Input
               value={capture}
@@ -258,8 +307,9 @@ export function Dashboard() {
               className="min-w-0 flex-1"
               onKeyDown={(e) => e.key === "Enter" && createCapture()}
             />
-            <Button onClick={createCapture} aria-label="Добавить" className="!px-3.5">
+            <Button onClick={createCapture} aria-label="Добавить задачу" className="shrink-0 !px-3.5">
               <IconPlus width={16} height={16} />
+              <span>Добавить</span>
             </Button>
           </div>
         </Card>
@@ -267,9 +317,14 @@ export function Dashboard() {
     },
   }
 
+  const defaultWidgetOrder = WIDGETS.filter((widget) => blocks[widget.id]).map((widget) => widget.id)
+  const legacyDefaultOrder = ["week", "progress", "next", "tasks", "habits", "projects", "capture"]
+  const hasLegacyDefaultOrder =
+    settings.widgetOrder.length === legacyDefaultOrder.length &&
+    settings.widgetOrder.every((id, index) => id === legacyDefaultOrder[index])
   const order = normalizeDashboardWidgetOrder(
-    settings.widgetOrder,
-    WIDGETS.filter((widget) => blocks[widget.id]).map((widget) => widget.id),
+    hasLegacyDefaultOrder ? defaultWidgetOrder : settings.widgetOrder,
+    defaultWidgetOrder,
   )
   const visible = order.filter((id) => !hidden.has(id) && blocks[id])
 
