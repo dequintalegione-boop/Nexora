@@ -763,19 +763,21 @@ test.describe("calendar browser smoke tests", () => {
     await expect(event).toBeFocused()
 
     const previousDay = await event.evaluate((element) =>
-      element.closest(".nexora-calendar-month-cell")?.getAttribute("data-calendar-drop-day") ?? null,
+      element.closest("[data-calendar-drop-day]")?.getAttribute("data-calendar-drop-day") ?? null,
     )
     expect(previousDay).not.toBeNull()
 
-    await page.keyboard.press("Control+ArrowRight")
+    await event.press("Control+ArrowRight")
+
+    const announcement = page.locator(".nexora-calendar-page > span[aria-live='polite']")
+    await expect(announcement).toContainText("перемещена на")
 
     const expectedDay = new Date(`${previousDay}T12:00:00`)
     expectedDay.setDate(expectedDay.getDate() + 1)
     await expect.poll(() => event.evaluate((element) =>
-      element.closest(".nexora-calendar-month-cell")?.getAttribute("data-calendar-drop-day"),
+      element.closest("[data-calendar-drop-day]")?.getAttribute("data-calendar-drop-day"),
     )).toBe(expectedDay.toISOString().slice(0, 10))
     await expect(event).toBeFocused()
-    await expect(page.locator(".nexora-calendar-page > span[aria-live='polite']")).toContainText("перемещена на")
   })
 
   test("moves keyboard focus to the next date in the month grid", async ({ page }) => {
