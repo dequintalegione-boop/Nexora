@@ -2123,9 +2123,33 @@ export function CalendarPage() {
             style={{
               left: Math.max(8, Math.min(ctxMenu.x, (typeof window === "undefined" ? 1200 : window.innerWidth) - 232)),
               top: Math.max(8, Math.min(ctxMenu.y, (typeof window === "undefined" ? 800 : window.innerHeight) - 250)),
+              maxHeight: "calc(100vh - 16px)",
+              overflowY: "auto",
+              overscrollBehavior: "contain",
             }}
             onKeyDown={(event) => {
-              if (event.key === "Escape") setCtxMenu(null)
+              if (event.key === "Escape") {
+                event.preventDefault()
+                setCtxMenu(null)
+                return
+              }
+
+              const items = Array.from(
+                event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'),
+              )
+              if (items.length === 0) return
+
+              const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement)
+              let nextIndex: number | null = null
+              if (event.key === "ArrowDown") nextIndex = (currentIndex + 1) % items.length
+              if (event.key === "ArrowUp") nextIndex = (currentIndex <= 0 ? items.length : currentIndex) - 1
+              if (event.key === "Home") nextIndex = 0
+              if (event.key === "End") nextIndex = items.length - 1
+
+              if (nextIndex !== null) {
+                event.preventDefault()
+                items[nextIndex]?.focus()
+              }
             }}
           >
             <p className="nexora-calendar-ctx-title">{ctxMenu.task.title}</p>
