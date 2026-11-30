@@ -61,7 +61,7 @@ test.describe("calendar browser smoke tests", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/calendar")
     await expect(page.locator(".nexora-calendar-page")).toBeVisible()
-    await expect(page.locator(".nexora-calendar-toolbar-title")).toContainText("Календарь")
+    await expect(page.locator(".nexora-calendar-page-title")).toContainText("Календарь")
   })
 
   test("filters calendar tasks by direction inherited from their projects", async ({ page }) => {
@@ -94,7 +94,7 @@ test.describe("calendar browser smoke tests", () => {
     await page.reload()
     await expect(page.locator(".nexora-calendar-page")).toBeVisible()
     await page.getByRole("button", { name: "Месяц", exact: true }).click()
-    const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Фильтр", exact: true })
+    const trigger = page.locator(".nexora-calendar-period-bar").getByRole("button", { name: "Фильтр", exact: true })
     await trigger.click()
 
     const panel = page.getByRole("dialog", { name: "Фильтр" })
@@ -117,7 +117,7 @@ test.describe("calendar browser smoke tests", () => {
   })
 
   test("opens the filter panel and closes it with Escape, restoring focus", async ({ page }) => {
-    const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Фильтр", exact: true })
+    const trigger = page.locator(".nexora-calendar-period-bar").getByRole("button", { name: "Фильтр", exact: true })
     await trigger.click()
 
     const panel = page.getByRole("dialog", { name: "Фильтр" })
@@ -134,7 +134,7 @@ test.describe("calendar browser smoke tests", () => {
   })
 
   test("dismisses the properties panel from the backdrop and restores focus", async ({ page }) => {
-    const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Свойства" })
+    const trigger = page.locator(".nexora-calendar-period-bar").getByRole("button", { name: "Свойства" })
     await trigger.click()
 
     const panel = page.getByRole("dialog", { name: "Свойства календаря" })
@@ -151,7 +151,7 @@ test.describe("calendar browser smoke tests", () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.reload()
 
-    const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Свойства" })
+    const trigger = page.locator(".nexora-calendar-period-bar").getByRole("button", { name: "Свойства" })
     await trigger.click()
     const panel = page.getByRole("dialog", { name: "Свойства календаря" })
     await expect(panel).toBeVisible()
@@ -166,7 +166,7 @@ test.describe("calendar browser smoke tests", () => {
     await page.setViewportSize({ width: 390, height: 320 })
     await page.reload()
 
-    const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true })
+    const trigger = page.locator(".nexora-calendar-period-bar").getByRole("button", { name: "Новый", exact: true })
     await trigger.click()
 
     const composer = page.locator(".nexora-quick")
@@ -642,7 +642,7 @@ test.describe("calendar browser smoke tests", () => {
   })
 
   test("opens quick create with the N shortcut and restores focus after Escape", async ({ page }) => {
-    const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true })
+    const trigger = page.locator(".nexora-calendar-period-bar").getByRole("button", { name: "Новый", exact: true })
     await trigger.focus()
 
     await page.keyboard.press("N")
@@ -660,7 +660,7 @@ test.describe("calendar browser smoke tests", () => {
 
   test("creates an all-day task from quick create and displays it in the month", async ({ page }) => {
     await page.getByRole("button", { name: "Месяц" }).click()
-    await page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true }).click()
+    await page.locator(".nexora-calendar-period-bar").getByRole("button", { name: "Новый", exact: true }).click()
 
     const composer = page.locator(".nexora-quick")
     const title = `E2E calendar task ${Date.now()}`
@@ -830,7 +830,7 @@ test.describe("calendar browser smoke tests", () => {
 
   test("moves an all-day task to the next date with keyboard shortcuts", async ({ page }) => {
     await page.getByRole("button", { name: "Месяц", exact: true }).click()
-    await page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true }).click()
+    await page.locator(".nexora-calendar-period-bar").getByRole("button", { name: "Новый", exact: true }).click()
 
     const composer = page.locator(".nexora-quick")
     const title = `E2E month keyboard task ${Date.now()}`
@@ -979,7 +979,7 @@ test.describe("calendar browser smoke tests", () => {
 
   test("edits and restores BYSETPOS in the recurrence editor", async ({ page }) => {
     const title = `BYSETPOS editor task ${Date.now()}`
-    await page.locator(".nexora-calendar-toolbar")
+    await page.locator(".nexora-calendar-period-bar")
       .getByRole("button", { name: "Новый", exact: true }).click()
 
     const composer = page.locator(".nexora-quick")
