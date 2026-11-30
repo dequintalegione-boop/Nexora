@@ -317,6 +317,7 @@ export function SettingsPage() {
   const [csvError, setCsvError] = useState("")
   const [csvNotice, setCsvNotice] = useState("")
   const [csvConflictMode, setCsvConflictMode] = useState<TaskCsvConflictMode>("skip")
+  const [activeSettingsTab, setActiveSettingsTab] = useState<"general" | "tasks" | "reminders" | "automation" | "data" | "personal">("general")
   const existingTaskIds = new Set(tasks.map((task) => task.id))
   const csvConflictCount = csvPreview?.tasks.filter((task) => existingTaskIds.has(task.id)).length ?? 0
 
@@ -443,7 +444,13 @@ export function SettingsPage() {
   return (
     <div className="space-y-6 p-4 md:p-6 max-w-xl">
       <h1 className="text-2xl font-semibold">Настройки</h1>
+      <nav aria-label="Разделы настроек" className="flex gap-2 overflow-x-auto border-b border-border pb-2">
+        {([
+          ["general", "Основные"], ["tasks", "Задачи"], ["reminders", "Напоминания"], ["automation", "Автоматизация"], ["personal", "Персонализация"], ["data", "Данные"],
+        ] as const).map(([id, label]) => <button key={id} type="button" onClick={() => setActiveSettingsTab(id)} className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${activeSettingsTab === id ? "bg-white/10 text-foreground" : "text-muted hover:bg-white/5 hover:text-foreground"}`}>{label}</button>)}
+      </nav>
 
+      {activeSettingsTab === "general" && <>
       <Card className="p-4 space-y-4">
         <div>
           <label className="text-sm text-muted">Имя</label>
@@ -505,6 +512,9 @@ export function SettingsPage() {
         </div>
       </Card>
 
+      </>}
+
+      {activeSettingsTab === "tasks" && <>
       <Card className="p-4 space-y-4">
         <div>
           <h2 className="font-medium">Статусы и приоритеты задач</h2>
@@ -519,8 +529,11 @@ export function SettingsPage() {
         <PriorityCatalogEditor />
       </Card>
 
-      <AutomationSettingsCard />
+      </>}
 
+      {activeSettingsTab === "automation" && <AutomationSettingsCard />}
+
+      {activeSettingsTab === "reminders" && <>
       <Card className="p-4 space-y-4">
         <div>
           <h2 className="font-medium">Напоминания и уведомления</h2>
@@ -589,6 +602,9 @@ export function SettingsPage() {
         </p>
       </Card>
 
+      </>}
+
+      {activeSettingsTab === "data" && <>
       <Card className="p-4 space-y-3">
         <div>
           <h2 className="font-medium">Данные</h2>
@@ -721,11 +737,16 @@ export function SettingsPage() {
         )}
       </Card>
 
+      </>}
+
+      {activeSettingsTab === "personal" && <>
       <KanbanWipSettingsCard />
       <CsvExportSettingsCard />
       <ProductivitySettingsCard />
       <WellbeingSettingsCard />
       <ModulesSettingsCard />
+      </>}
+
     </div>
   )
 }
