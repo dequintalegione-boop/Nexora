@@ -529,17 +529,35 @@ export function CalendarPage() {
   useEffect(() => {
     const pendingFocus = pendingCalendarChipFocusRef.current
     if (!pendingFocus) return
-    const frame = window.requestAnimationFrame(() => {
-      const target = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-calendar-task-id]"))
-        .find((button) =>
-          button.dataset.calendarTaskId === pendingFocus.taskId &&
-          button.closest<HTMLElement>("[data-calendar-drop-day]")?.dataset.calendarDropDay === pendingFocus.day,
-        )
-      pendingCalendarChipFocusRef.current = null
-      target?.focus()
-    })
+
+    let attempts = 0
+    let successfulFocuses = 0
+    let frame = 0
+    const tryFocus = () => {
+      const candidates = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-calendar-task-id]"))
+        .filter((button) => button.dataset.calendarTaskId === pendingFocus.taskId)
+      const target = candidates.find((button) =>
+        button.closest<HTMLElement>("[data-calendar-drop-day]")?.dataset.calendarDropDay === pendingFocus.day,
+      ) ?? candidates[0]
+
+      if (target) {
+        target.focus()
+        successfulFocuses = document.activeElement === target ? successfulFocuses + 1 : 0
+      } else {
+        successfulFocuses = 0
+      }
+
+      attempts += 1
+      if (successfulFocuses >= 2 || attempts >= 16) {
+        pendingCalendarChipFocusRef.current = null
+        return
+      }
+      frame = window.requestAnimationFrame(tryFocus)
+    }
+
+    frame = window.requestAnimationFrame(tryFocus)
     return () => window.cancelAnimationFrame(frame)
-  }, [tasks])
+  }, [tasks, view, cursor.year, cursor.month])
 
   const tasksForDay = (day: string) =>
     filteredCalendarTasks.filter((task) => {
@@ -712,6 +730,10 @@ export function CalendarPage() {
     const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
     if (!taskId) return
     pendingCalendarChipFocusRef.current = { taskId, day: targetDay }
+    const targetLabel = format(parseISODate(targetDay), "d MMMM", { locale: ru })
+    setCalendarKeyboardAnnouncement(
+      `${task.title}: ${isCalendarTaskDueOnlyOnDay(task, day) ? "срок перенесён" : "перемещена"} на ${targetLabel}.`,
+    )
     updateTask(taskId, getCalendarKeyboardTaskMovePatch(task, day, targetDay))
     if (view === "month") {
       const targetDate = parseISODate(targetDay)
@@ -721,10 +743,6 @@ export function CalendarPage() {
         setMonthFocusDay(targetDay)
       }
     }
-    const targetLabel = format(parseISODate(targetDay), "d MMMM", { locale: ru })
-    setCalendarKeyboardAnnouncement(
-      `${task.title}: ${isCalendarTaskDueOnlyOnDay(task, day) ? "срок перенесён" : "перемещена"} на ${targetLabel}.`,
-    )
   }
 
   const eventChipClass = (task: CalendarTask, kind: "scheduled" | "due") =>
@@ -1874,7 +1892,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
 
         {view === "month" ? (
           <div className="p-2">
-            <div className="nexora-calendar-month-weekdays grid grid-cols-7 border-b border-white/10 text-center text-[11px] font-medium text-white/45">
+            <div className="grid grid-cols-7 border-b border-white/10 text-center text-[11px] font-medium text-white/45">
               {CALENDAR_WEEKDAY_LABELS[weekStartsOn].map((label) => <div key={label} className="py-2">{label}</div>)}
             </div>
             <div ref={monthGridRef} className="nexora-calendar-month-grid grid grid-cols-7">
@@ -1893,8 +1911,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                     className={cn(
                       "nexora-calendar-month-cell min-h-[7.5rem] border-b border-r border-white/[0.07] p-1.5 transition hover:bg-white/[0.025]",
                       !inMonth && "opacity-35",
-                      isToday && "nexora-calendar-month-cell-today",
-                      isSelected && "nexora-calendar-month-cell-selected ring-1 ring-inset ring-accent/55",
+                      isSelected && "ring-1 ring-inset ring-accent/55",
                       touchTaskDrag?.active && touchTaskDrag.target?.day === day && "nexora-calendar-drop-target",
                     )}
                     onDragOver={(event) => event.preventDefault()}
