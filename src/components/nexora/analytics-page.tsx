@@ -17,13 +17,17 @@ import { useNexora } from "@/lib/nexora/store"
 import { useUI } from "@/lib/nexora/ui-store"
 import { achievementSummary, evaluateAchievements } from "@/lib/nexora/achievements"
 import { buildTimeline, groupTimelineByDay, timelineKindLabel } from "@/lib/nexora/timeline"
-import { Card, PageHeader, Meter, Button, Input, Textarea } from "./ui"
+import { Card, PageHeader, Meter, Button, Input, Select, Textarea } from "./ui"
 import { TimeDistributionCard } from "./time-distribution-card"
+import { getAnalyticsPeriodRange, shiftAnalyticsPeriod, type AnalyticsPeriod } from "@/lib/nexora/analytics-period"
 
 export function AnalyticsPage() {
   const today = isoDate()
   const weekStartsOn = useNexora((s) => s.settings.weekStartsOn)
-  const [weekAnchor, setWeekAnchor] = useState(() => startOfWeek(today, weekStartsOn))
+  const [period, setPeriod] = useState<AnalyticsPeriod>("week")
+  const [periodAnchor, setPeriodAnchor] = useState(today)
+  const [customStart, setCustomStart] = useState(() => startOfWeek(today, weekStartsOn))
+  const [customEnd, setCustomEnd] = useState(today)
 
   const tasks = useNexora((s) => s.tasks)
   const habits = useNexora((s) => s.habits)
@@ -35,41 +39,45 @@ export function AnalyticsPage() {
 
   const logs = useMemo(() => logMap(habitLogs), [habitLogs])
 
-  const weekDays = useMemo(
-    () => Array.from({ length: 7 }, (_, i) => addDays(weekAnchor, i)),
-    [weekAnchor]
+  const range = useMemo(
+    () => getAnalyticsPeriodRange(period, periodAnchor, weekStartsOn, customStart, customEnd),
+    [period, periodAnchor, weekStartsOn, customStart, customEnd],
   )
-  const weekEnd = weekDays[6]
-  const prevAnchor = addDays(weekAnchor, -7)
+  const weekAnchor = range.start
+  const weekEnd = range.end
+  const prevAnchor = range.previousStart
+  const periodDays = useMemo(
+    () => Array.from({ length: range.days }, (_, i) => addDays(weekAnchor, i)),
+    [range.days, weekAnchor],
+  )
 
-  const label = `${format(parseISODate(weekAnchor), "d MMM", { locale: ru })} – ${format(
-    parseISODate(weekEnd),
-    "d MMM yyyy",
-    { locale: ru }
-  )}`
+  const label = weekAnchor === weekEnd
+    ? format(parseISODate(weekAnchor), "d MMM yyyy", { locale: ru })
+    : format(parseISODate(weekAnchor), "d MMM", { locale: ru }) + " – " +
+      format(parseISODate(weekEnd), "d MMM yyyy", { locale: ru })
 
-  const weekTasks = tasks.filter((t) => {
+  const periodTasks = tasks.filter((t) => {
     if (t.archived) return false
     const d = t.dueDate || t.scheduledDate || dateTimeLocalDateKey(t.updatedAt)
     return d && d >= weekAnchor && d <= weekEnd
   })
-  const doneTasks = weekTasks.filter((t) => t.status === "done")
-  const openTasks = weekTasks.filter((t) => isOpenTask(t))
-  const taskRate = weekTasks.length ? Math.round((doneTasks.length / weekTasks.length) * 100) : 0
+  const doneTasks = periodTasks.filter((t) => t.status === "done")
+  const openTasks = periodTasks.filter((t) => isOpenTask(t))
+  const taskRate = periodTasks.length ? Math.round((doneTasks.length / periodTasks.length) * 100) : 0
 
-  const prevWeekTasks = tasks.filter((t) => {
+  const previousTasks = tasks.filter((t) => {
     if (t.archived) return false
     const d = t.dueDate || t.scheduledDate || dateTimeLocalDateKey(t.updatedAt)
-    return d && d >= prevAnchor && d < weekAnchor
+    return d && d >= prevAnchor && d <= range.previousEnd
   })
-  const prevDone = prevWeekTasks.filter((t) => t.status === "done").length
-  const prevRate = prevWeekTasks.length ? Math.round((prevDone / prevWeekTasks.length) * 100) : 0
+  const prevDone = previousTasks.filter((t) => t.status === "done").length
+  const prevRate = previousTasks.length ? Math.round((prevDone / previousTasks.length) * 100) : 0
 
   const activeHabits = habits.filter((h) => h.active && !h.archived)
   const habitStats = activeHabits.map((h) => {
     let scheduled = 0
     let done = 0
-    for (const day of weekDays) {
+    for (const day of periodDays) {
       if (isScheduled(h, day)) {
         scheduled++
         if (isDoneLog(h, logs.get(logKey(h.id, day)))) done++
@@ -90,9 +98,9 @@ export function AnalyticsPage() {
       ? 0
       : Math.round(habitStats.reduce((s, x) => s + x.rate, 0) / habitStats.length)
 
-  const weekEntries = entries.filter((e) => e.date >= weekAnchor && e.date <= weekEnd)
-  const moods = weekEntries.map((e) => e.mood).filter((v): v is number => v != null)
-  const energies = weekEntries.map((e) => e.energy).filter((v): v is number => v != null)
+  const periodEntries = entries.filter((e) => e.date >= weekAnchor && e.date <= weekEnd)
+  const moods = periodEntries.map((e) => e.mood).filter((v): v is number => v != null)
+  const energies = periodEntries.map((e) => e.energy).filter((v): v is number => v != null)
   const avgMood = moods.length ? +(moods.reduce((a, b) => a + b, 0) / moods.length).toFixed(1) : null
   const avgEnergy = energies.length
     ? +(energies.reduce((a, b) => a + b, 0) / energies.length).toFixed(1)
@@ -106,11 +114,11 @@ export function AnalyticsPage() {
 
   const activeGoals = goals.filter((g) => g.status === "active" && !g.archived)
 
-  const weekSessions = sessions.filter((s) => {
+  const periodSessions = sessions.filter((s) => {
     const d = dateTimeLocalDateKey(s.startedAt)
     return d && d >= weekAnchor && d <= weekEnd
   })
-  const totalMinutes = weekSessions.reduce((s, x) => s + (x.durationMinutes || 0), 0)
+  const totalMinutes = periodSessions.reduce((s, x) => s + (x.durationMinutes || 0), 0)
 
   const timelineNotes = useUI((s) => s.timelineNotes)
   const addTimelineNote = useUI((s) => s.addTimelineNote)
@@ -134,6 +142,44 @@ export function AnalyticsPage() {
   )
   const achievementStats = achievementSummary(achievements)
 
+  const moodTrend = useMemo(() => {
+    if (range.days <= 62) {
+      return periodDays.map((day) => {
+        const entry = entries.find((item) => item.date === day)
+        return {
+          key: day,
+          label: format(parseISODate(day), period === "day" ? "d MMM" : "d", { locale: ru }),
+          mood: entry?.mood ?? null,
+          energy: entry?.energy ?? null,
+        }
+      })
+    }
+
+    const months: string[] = []
+    const first = parseISODate(weekAnchor)
+    let cursor = isoDate(new Date(first.getFullYear(), first.getMonth(), 1))
+    while (cursor <= weekEnd && months.length < 12) {
+      months.push(cursor)
+      const current = parseISODate(cursor)
+      cursor = isoDate(new Date(current.getFullYear(), current.getMonth() + 1, 1))
+    }
+    return months.map((month) => {
+      const current = parseISODate(month)
+      const nextMonth = isoDate(new Date(current.getFullYear(), current.getMonth() + 1, 1))
+      const bucketEntries = entries.filter((entry) =>
+        entry.date >= month && entry.date < nextMonth && entry.date >= weekAnchor && entry.date <= weekEnd
+      )
+      const monthMoods = bucketEntries.map((entry) => entry.mood).filter((value): value is number => value != null)
+      const monthEnergies = bucketEntries.map((entry) => entry.energy).filter((value): value is number => value != null)
+      return {
+        key: month,
+        label: format(parseISODate(month), "LLL", { locale: ru }),
+        mood: monthMoods.length ? +(monthMoods.reduce((sum, value) => sum + value, 0) / monthMoods.length).toFixed(1) : null,
+        energy: monthEnergies.length ? +(monthEnergies.reduce((sum, value) => sum + value, 0) / monthEnergies.length).toFixed(1) : null,
+      }
+    })
+  }, [entries, period, periodDays, range.days, weekAnchor, weekEnd])
+
   const timelineGroups = useMemo(() => {
     const habitTitles = Object.fromEntries(habits.map((h) => [h.id, h.title]))
     const items = buildTimeline({
@@ -152,29 +198,63 @@ export function AnalyticsPage() {
     return groupTimelineByDay(items)
   }, [tasks, projects, goals, sessions, entries, timelineNotes, habitLogs, habits, weekAnchor, weekEnd])
 
-  const shiftWeek = (dir: -1 | 1) => setWeekAnchor(addDays(weekAnchor, dir * 7))
+  const shiftPeriod = (dir: -1 | 1) => {
+    const shifted = shiftAnalyticsPeriod(period, periodAnchor, dir, weekStartsOn, customStart, customEnd)
+    setPeriodAnchor(shifted.anchorDate)
+    if (period === "custom") {
+      setCustomStart(shifted.customStart)
+      setCustomEnd(shifted.customEnd)
+    }
+  }
+
+  const changePeriod = (next: AnalyticsPeriod) => {
+    setPeriod(next)
+    setPeriodAnchor(today)
+    if (next === "custom") {
+      setCustomStart(startOfWeek(today, weekStartsOn))
+      setCustomEnd(today)
+    }
+  }
+
+  const resetPeriod = () => {
+    setPeriodAnchor(today)
+    if (period === "custom") {
+      setCustomStart(startOfWeek(today, weekStartsOn))
+      setCustomEnd(today)
+    }
+  }
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
         kicker="Аналитика"
-        title="Weekly Review"
-        text="Что планировалось, что сделано, как себя чувствовали и куда двигаться дальше."
+        title={period === "week" ? "Weekly Review" : "Обзор периода"}
+        text="Сравнивайте выполнение задач, привычки, самочувствие и время на любом временном отрезке."
       >
-        <div className="flex items-center gap-2">
-          <button type="button" className="icon-btn border border-line" onClick={() => shiftWeek(-1)}>
+        <div className="flex flex-wrap items-center justify-start gap-2">
+          <Select aria-label="Период аналитики" value={period} onChange={(event) => changePeriod(event.target.value as AnalyticsPeriod)}>
+            <option value="day">День</option>
+            <option value="week">Неделя</option>
+            <option value="month">Месяц</option>
+            <option value="quarter">Квартал</option>
+            <option value="year">Год</option>
+            <option value="custom">Свой период</option>
+          </Select>
+          {period === "custom" && (
+            <>
+              <Input aria-label="Начало периода" type="date" value={customStart} onChange={(event) => setCustomStart(event.target.value)} />
+              <Input aria-label="Конец периода" type="date" value={customEnd} min={customStart} onChange={(event) => setCustomEnd(event.target.value)} />
+            </>
+          )}
+          <button type="button" className="icon-btn border border-line" aria-label="Предыдущий период" onClick={() => shiftPeriod(-1)}>
             <ChevronLeft size={18} />
           </button>
-          <p className="min-w-44 text-center text-sm font-medium">{label}</p>
-          <button type="button" className="icon-btn border border-line" onClick={() => shiftWeek(1)}>
+          <p className="min-w-36 text-center text-sm font-medium">{label}</p>
+          <button type="button" className="icon-btn border border-line" aria-label="Следующий период" onClick={() => shiftPeriod(1)}>
             <ChevronRight size={18} />
           </button>
-          <button
-            type="button"
-            className="btn btn-ghost text-sm"
-            onClick={() => setWeekAnchor(startOfWeek(today, weekStartsOn))}
-          >
-            Эта неделя
+          <button type="button" className="btn btn-ghost text-sm" onClick={resetPeriod}>
+            Текущий
           </button>
         </div>
       </PageHeader>
@@ -184,11 +264,11 @@ export function AnalyticsPage() {
           <p className="text-xs text-muted">Задачи</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums">
             {doneTasks.length}
-            <span className="text-base text-muted font-normal"> / {weekTasks.length}</span>
+            <span className="text-base text-muted font-normal"> / {periodTasks.length}</span>
           </p>
           <div className="mt-2"><Meter value={taskRate} /></div>
           <p className="mt-1 text-xs text-muted">
-            {taskRate}% · прошл. нед. {prevRate}%
+            {taskRate}% · пред. период {prevRate}%
             {taskRate > prevRate ? " ↑" : taskRate < prevRate ? " ↓" : ""}
           </p>
         </Card>
@@ -206,7 +286,7 @@ export function AnalyticsPage() {
             {avgMood ?? "—"}
             <span className="text-base text-muted font-normal"> / {avgEnergy ?? "—"}</span>
           </p>
-          <p className="mt-2 text-xs text-muted">{weekEntries.length} записей за неделю</p>
+          <p className="mt-2 text-xs text-muted">{periodEntries.length} записей за период</p>
         </Card>
 
         <Card className="p-4">
@@ -214,7 +294,7 @@ export function AnalyticsPage() {
           <p className="mt-1 text-2xl font-semibold tabular-nums">
             {totalMinutes > 0 ? `${Math.round(totalMinutes / 60)}ч ${totalMinutes % 60}м` : "—"}
           </p>
-          <p className="mt-2 text-xs text-muted">{weekSessions.length} сессий</p>
+          <p className="mt-2 text-xs text-muted">{periodSessions.length} сессий</p>
         </Card>
       </div>
 
@@ -303,41 +383,41 @@ export function AnalyticsPage() {
       </div>
 
       <Card className="p-4">
-        <h2 className="font-semibold mb-3">Настроение по дням</h2>
-        <div className="grid grid-cols-7 gap-2">
-          {weekDays.map((day) => {
-            const entry = entries.find((e) => e.date === day)
-            const mood = entry?.mood
-            return (
-              <div key={day} className="text-center">
-                <p className="text-xs text-muted mb-1">
-                  {format(parseISODate(day), "EEEEE", { locale: ru })}
-                </p>
-                <div
-                  className="mx-auto h-10 w-10 rounded-lg flex items-center justify-center text-sm font-medium"
-                  style={{
-                    background:
-                      mood != null
-                        ? `color-mix(in oklch, var(--color-accent) ${mood * 10}%, transparent)`
-                        : "var(--color-line, #ffffff10)",
-                  }}
-                >
-                  {mood ?? "—"}
-                </div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">{range.days > 62 ? "Настроение и энергия по месяцам" : "Настроение и энергия по дням"}</h2>
+          <p className="text-xs text-muted">Средние значения за выбранный период</p>
+        </div>
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+          {moodTrend.map((item) => (
+            <div key={item.key} className="min-w-0 rounded-xl bg-white/[0.025] px-2 py-2 text-center">
+              <p className="mb-1 truncate text-[10px] uppercase text-muted">{item.label}</p>
+              <div
+                className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg text-sm font-medium"
+                style={{
+                  background: item.mood != null
+                    ? "color-mix(in oklch, var(--color-accent) " + item.mood * 10 + "%, transparent)"
+                    : "var(--color-line, #ffffff10)",
+                }}
+                title={item.mood == null ? "Нет данных о настроении" : "Настроение: " + item.mood}
+              >
+                {item.mood ?? "—"}
               </div>
-            )
-          })}
+              <p className="mt-1 text-[10px] tabular-nums text-muted" title={item.energy == null ? "Нет данных об энергии" : "Энергия: " + item.energy}>
+                Э {item.energy ?? "—"}
+              </p>
+            </div>
+          ))}
         </div>
       </Card>
 
       <Card className="p-4">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <TimeDistributionCard from={weekAnchor} to={weekEnd} title="Распределение времени за неделю" />
+            <TimeDistributionCard from={weekAnchor} to={weekEnd} title="Распределение времени за период" />
 
           <h2 className="font-semibold">Временная шкала</h2>
             <p className="mt-0.5 text-xs text-muted">
-              События недели из задач, проектов, фокуса, дневника и привычек
+              События выбранного периода из задач, проектов, фокуса, дневника и привычек
             </p>
           </div>
         </div>
@@ -360,7 +440,7 @@ export function AnalyticsPage() {
         </Button>
       </Card>
 {timelineGroups.length === 0 ? (
-          <p className="text-sm text-muted">За выбранную неделю событий пока нет</p>
+          <p className="text-sm text-muted">За выбранный период событий пока нет</p>
         ) : (
           <div className="space-y-4">
             {timelineGroups.map((group) => (
