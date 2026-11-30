@@ -2725,3 +2725,160 @@
   box-shadow: none !important;
 }
 
+
+
+/* Month calendar refinement: clearer day hierarchy, quieter grid lines and legible task chips. */
+.nexora-calendar-page .nexora-calendar-month-weekdays {
+  border-color: var(--color-border-strong);
+  background: color-mix(in srgb, var(--color-surface-solid) 94%, transparent);
+  color: var(--color-text-muted);
+}
+
+.nexora-calendar-page .nexora-calendar-month-weekdays > div {
+  padding: .58rem .2rem;
+  font-size: .64rem;
+  font-weight: 650;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.nexora-calendar-page .nexora-calendar-month-grid {
+  gap: 1px;
+  padding: 1px;
+  background: var(--color-border-strong);
+}
+
+.nexora-calendar-page .nexora-calendar-month-cell {
+  display: flex;
+  min-width: 0;
+  min-height: 8.25rem !important;
+  flex-direction: column;
+  gap: .28rem;
+  border: 0 !important;
+  background: var(--color-surface-solid);
+  padding: .55rem !important;
+  transition: background 140ms ease, box-shadow 140ms ease;
+}
+
+.nexora-calendar-page .nexora-calendar-month-cell:hover {
+  background: var(--color-surface-hover);
+}
+
+.nexora-calendar-page .nexora-calendar-month-cell-selected {
+  background: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface-solid));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 48%, transparent);
+}
+
+.nexora-calendar-page .nexora-calendar-month-cell-today {
+  background: color-mix(in srgb, var(--color-accent) 5%, var(--color-surface-solid));
+}
+
+.nexora-calendar-page .nexora-calendar-month-cell-selected.nexora-calendar-month-cell-today {
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface-solid));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 68%, transparent);
+}
+
+.nexora-calendar-page .nexora-calendar-month-cell > div:first-child {
+  min-height: 1.85rem;
+  margin-bottom: 0 !important;
+}
+
+.nexora-calendar-page .nexora-calendar-month-date {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  color: var(--color-text);
+  font-size: .75rem;
+  font-weight: 650;
+}
+
+.nexora-calendar-page .nexora-calendar-month-task-count {
+  min-width: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface-solid) 75%, transparent);
+  padding: .1rem .34rem;
+  color: var(--color-text-muted);
+  font-size: .62rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.nexora-calendar-page .nexora-calendar-month-event-list {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+}
+
+.nexora-calendar-page .nexora-calendar-month-event-list.space-y-1 > :not(:first-child) {
+  margin-top: 0;
+}
+
+.nexora-calendar-page .nexora-calendar-month-events .nexora-calendar-event-chip {
+  min-height: 1.55rem;
+  overflow: hidden;
+  border-radius: 5px;
+  padding: .24rem .42rem;
+  font-size: .68rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+}
+
+.nexora-calendar-page .nexora-calendar-month-more {
+  border-radius: 4px;
+  padding: .16rem .35rem;
+  color: var(--color-text-muted);
+  font-size: .64rem;
+  font-weight: 600;
+}
+
+.nexora-calendar-page .nexora-calendar-month-cell.opacity-35 {
+  background: color-mix(in srgb, var(--color-surface-solid) 58%, transparent);
+}
+
+@media (max-width: 640px) {
+  .nexora-calendar-page .nexora-calendar-month-weekdays > div {
+    padding: .48rem .08rem;
+    font-size: .56rem;
+    letter-spacing: .025em;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-cell {
+    min-height: 6.5rem !important;
+    gap: .2rem;
+    padding: .32rem !important;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-cell > div:first-child {
+    min-height: 1.5rem;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-date {
+    width: 1.5rem;
+    height: 1.5rem;
+    font-size: .66rem;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-task-count {
+    min-width: 1.05rem;
+    padding: .08rem .22rem;
+    font-size: .54rem;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-markers {
+    min-height: .65rem;
+    gap: .12rem;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-events .nexora-calendar-event-chip {
+    min-height: 1.22rem;
+    padding: .14rem .23rem;
+    font-size: .61rem;
+    line-height: 1.1;
+  }
+
+  .nexora-calendar-page .nexora-calendar-month-more {
+    padding: .1rem .2rem;
+    font-size: .56rem;
+  }
+}
