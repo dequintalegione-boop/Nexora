@@ -2725,3 +2725,64 @@
   box-shadow: none !important;
 }
 
+
+
+/* Full-day calendar hierarchy and live-time indicator. */
+.nexora-calendar-page-title {
+  margin: 0;
+  color: rgba(255, 255, 255, .94);
+  font-size: 1.75rem;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+
+.nexora-calendar-page .nexora-calendar-day-header {
+  border-bottom: 2px solid var(--nc-line-hour);
+}
+
+.nexora-calendar-page .nexora-calendar-day-link {
+  border-left-width: 2px;
+  border-left-color: var(--nc-line-hour);
+}
+
+.nexora-calendar-page .nexora-calendar-day-header .nexora-calendar-today-header {
+  background: color-mix(in srgb, var(--color-accent) 16%, #101619);
+  color: #fff;
+  font-weight: 750;
+  box-shadow: inset 0 -3px var(--color-accent), inset 2px 0 var(--nc-today-line), inset -2px 0 var(--nc-today-line);
+}
+
+.nexora-calendar-page .nexora-calendar-slot-hour {
+  border-top-width: 2px;
+  border-color: rgba(255, 255, 255, .24);
+}
+
+.nexora-calendar-page .nexora-calendar-slot-half {
+  border-top-width: 1px;
+  border-color: rgba(255, 255, 255, .13);
+}
+
+.nexora-calendar-page .nexora-calendar-slot-quarter {
+  border-top-width: 1px;
+  border-color: rgba(255, 255, 255, .045);
+}
+
+.nexora-calendar-page .nexora-calendar-now-marker {
+  height: 3px;
+  transform: translateY(-50%);
+}
+
+.nexora-calendar-page .nexora-calendar-now-marker span:first-child {
+  width: .7rem;
+  height: .7rem;
+  flex: 0 0 .7rem;
+  background: #ef4444;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, .18), 0 0 12px rgba(239, 68, 68, .75);
+}
+
+.nexora-calendar-page .nexora-calendar-now-marker span:last-child {
+  height: 3px;
+  background: #ef4444;
+  box-shadow: 0 0 10px rgba(239, 68, 68, .72);
+}
