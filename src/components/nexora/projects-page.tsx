@@ -59,6 +59,7 @@ export function ProjectsPage() {
   const [formError, setFormError] = useState("")
   const [selectedEntity, setSelectedEntity] = useState<{ type: "project" | "direction"; id: string } | null>(null)
   const [journalDraft, setJournalDraft] = useState("")
+  const [journalDate, setJournalDate] = useState(isoDate())
   const [directionEditMode, setDirectionEditMode] = useState(false)
   const [directionFormOpen, setDirectionFormOpen] = useState(false)
 
@@ -77,7 +78,7 @@ export function ProjectsPage() {
     return () => window.removeEventListener("hashchange", openFromHash)
   }, [])
   const openEntity = (entity: { type: "project" | "direction"; id: string }) => {
-    setSelectedEntity(entity); setJournalDraft(""); setDirectionEditMode(false)
+    setSelectedEntity(entity); setJournalDraft(""); setJournalDate(isoDate()); setDirectionEditMode(false)
     if (entity.type === "project") window.history.replaceState(null, "", window.location.pathname + window.location.search + "#project-" + encodeURIComponent(entity.id))
   }
   const closeEntity = () => {
@@ -293,7 +294,7 @@ export function ProjectsPage() {
   const addJournalEntry = () => {
     const text = journalDraft.trim()
     if (!text || !selectedEntity) return
-    const entry: ProjectJournalEntry = { id: "journal_" + Date.now().toString(36), date: today, text, createdAt: new Date().toISOString() }
+    const entry: ProjectJournalEntry = { id: "journal_" + Date.now().toString(36), date: journalDate || today, text, createdAt: new Date().toISOString() }
     if (selectedEntity.type === "project" && selectedProject) updateProject(selectedProject.id, { journal: [...(selectedProject.journal ?? []), entry] })
     if (selectedEntity.type === "direction" && selectedDirection) updateDirection(selectedDirection.id, { journal: [...(selectedDirection.journal ?? []), entry] })
     setJournalDraft("")
@@ -654,6 +655,7 @@ export function ProjectsPage() {
                         <li key={stage.id} className="flex items-center gap-2 text-xs">
                           <input
                             type="checkbox"
+                            onClick={(event) => event.stopPropagation()}
                             checked={stage.completed}
                             onChange={() => updateProject(project.id, {
                               stages: project.stages?.map((item) =>
@@ -710,14 +712,14 @@ export function ProjectsPage() {
           <h2 className="text-[15px] font-medium tracking-tight">Завершённые и отменённые</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {closed.map((project) => (
-              <Card key={project.id} className="flex items-center justify-between gap-3 p-3">
+              <Card key={project.id} role="button" tabIndex={0} onClick={() => openEntity({ type: "project", id: project.id })} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openEntity({ type: "project", id: project.id }) } }} className="min-w-0 cursor-pointer flex items-center justify-between gap-3 p-3 hover:border-white/20">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{project.title}</p>
                   <p className="text-xs text-muted">{STATUS_LABEL[project.status]}</p>
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  <Button size="sm" variant="ghost" onClick={() => beginEdit(project)}>Изменить</Button>
-                  <Button size="sm" variant="secondary" onClick={() => updateProject(project.id, { status: "active" })}>Открыть</Button>
+                  <Button size="sm" variant="ghost" onClick={(event) => { event.stopPropagation(); beginEdit(project) }}>Изменить</Button>
+                  <Button size="sm" variant="secondary" onClick={(event) => { event.stopPropagation(); updateProject(project.id, { status: "active" }); openEntity({ type: "project", id: project.id }) }}>Открыть</Button>
                 </div>
               </Card>
             ))}
@@ -736,7 +738,7 @@ export function ProjectsPage() {
             {selectedProject?.nextStep && <div className="mt-4 rounded-xl border border-[var(--color-accent)]/20 bg-[var(--color-accent)]/[0.06] p-3"><p className="text-[10px] uppercase tracking-wider text-white/40">Следующий шаг</p><p className="mt-1 text-sm">{selectedProject.nextStep}</p></div>}
             {selectedProject && <div className="mt-4 flex flex-wrap gap-2 text-xs text-white/50">{selectedProject.startDate && <span>Начало: {selectedProject.startDate}</span>}{selectedProject.dueDate && <span>Дедлайн: {selectedProject.dueDate}</span>}{selectedProject.priority && <span>Приоритет: {priorityLabels[selectedProject.priority] ?? selectedProject.priority}</span>}</div>}
             {selectedDirection && <div className="mt-4"><p className="mb-2 text-xs text-white/45">Проекты направления</p><div className="flex flex-wrap gap-2">{selectedDirectionProjects.map((project) => <button key={project.id} type="button" className="rounded-lg border border-white/10 bg-[#1a2027] px-3 py-2 text-xs hover:bg-[#252d35]" onClick={() => openEntity({ type: "project", id: project.id })}>{project.title}</button>)}</div></div>}
-            <div className="mt-6 border-t border-white/10 pt-5"><div className="mb-3"><h3 className="text-sm font-semibold">Журнал работы</h3><p className="mt-1 text-xs text-white/40">Записывай результаты, идеи, решения и мысли по ходу работы</p></div><div className="space-y-2"><Textarea value={journalDraft} onChange={(event) => setJournalDraft(event.target.value)} rows={3} placeholder="Что сегодня сделал, к чему пришёл, что заметил…" /><div className="flex justify-end"><Button size="sm" onClick={addJournalEntry} disabled={!journalDraft.trim()}>Добавить запись</Button></div></div>{selectedEntityJournal.length ? <ol className="mt-4 space-y-3">{[...selectedEntityJournal].sort((a,b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).map((entry) => <li key={entry.id} className="rounded-xl border border-white/10 bg-[#1a2027] p-3"><p className="mb-1 text-[10px] tabular-nums text-white/40">{new Date(entry.date + "T12:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}</p><p className="whitespace-pre-wrap text-sm leading-relaxed text-white/80">{entry.text}</p></li>)}</ol> : <p className="mt-4 rounded-xl border border-dashed border-white/10 p-4 text-center text-xs text-white/35">Записей пока нет — добавь первую заметку.</p>}</div>
+            <div className="mt-6 border-t border-white/10 pt-5"><div className="mb-3"><h3 className="text-sm font-semibold">Журнал работы</h3><p className="mt-1 text-xs text-white/40">Записывай результаты, идеи, решения и мысли по ходу работы</p></div><div className="space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><label className="text-xs text-white/45">Дата записи<Input type="date" value={journalDate} onChange={(event) => setJournalDate(event.target.value)} className="mt-1 w-44" /></label></div><Textarea value={journalDraft} onChange={(event) => setJournalDraft(event.target.value)} rows={3} placeholder="Что сделал, к чему пришёл, что заметил…" /><div className="flex justify-end"><Button size="sm" onClick={addJournalEntry} disabled={!journalDraft.trim()}>Добавить запись</Button></div></div>{selectedEntityJournal.length ? <ol className="mt-4 space-y-3">{[...selectedEntityJournal].sort((a,b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).map((entry) => <li key={entry.id} className="rounded-xl border border-white/10 bg-[#1a2027] p-3"><p className="mb-1 text-[10px] tabular-nums text-white/40">{new Date(entry.date + "T12:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}</p><p className="whitespace-pre-wrap text-sm leading-relaxed text-white/80">{entry.text}</p></li>)}</ol> : <p className="mt-4 rounded-xl border border-dashed border-white/10 p-4 text-center text-xs text-white/35">Записей пока нет — добавь первую заметку.</p>}</div>
             <div className="mt-6 border-t border-white/10 pt-5"><h3 className="mb-2 text-sm font-semibold">Связанные задачи</h3>{(selectedProject ? selectedProjectTasks : tasks.filter((task) => selectedDirectionProjects.some((project) => task.projectId === project.id || project.id && task.projectIds?.includes(project.id)))).slice(0,8).map((task) => <div key={task.id} className="flex items-center justify-between gap-3 border-b border-white/[0.06] py-2 text-xs"><span className="min-w-0 truncate">{task.title}</span><span className="shrink-0 text-white/40">{task.status}</span></div>)}</div>
           </section>
         </div>
@@ -746,9 +748,9 @@ export function ProjectsPage() {
           <h2 className="text-[15px] font-medium tracking-tight">Архив проектов</h2>
           <div className="grid gap-2 sm:grid-cols-2">
             {archived.map((project) => (
-              <div key={project.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2">
+              <div key={project.id} role="button" tabIndex={0} onClick={() => openEntity({ type: "project", id: project.id })} className="flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2 hover:border-white/20">
                 <span className="truncate text-sm text-white/60">{project.title}</span>
-                <Button size="sm" variant="ghost" onClick={() => updateProject(project.id, { archived: false, status: "active" })}>Восстановить</Button>
+                <Button size="sm" variant="ghost" onClick={(event) => { event.stopPropagation(); updateProject(project.id, { archived: false, status: "active" }); openEntity({ type: "project", id: project.id }) }}>Восстановить</Button>
               </div>
             ))}
           </div>
