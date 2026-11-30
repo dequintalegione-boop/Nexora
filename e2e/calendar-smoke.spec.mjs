@@ -64,6 +64,24 @@ test.describe("calendar browser smoke tests", () => {
     await expect(page.locator(".nexora-calendar-toolbar-title")).toContainText("Календарь")
   })
 
+  test("filters calendar tasks by direction inherited from their projects", async ({ page }) => {
+    await page.getByRole("button", { name: "Месяц", exact: true }).click()
+    const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Фильтр", exact: true })
+    await trigger.click()
+
+    const panel = page.getByRole("dialog", { name: "Фильтр" })
+    await expect(panel).toBeVisible()
+    const direction = panel.getByLabel("Направление")
+    await direction.selectOption({ label: "Работа" })
+
+    const monthTasks = page.locator(".nexora-calendar-month-grid [data-calendar-task-id]")
+    await expect(monthTasks.filter({ hasText: "Доделать дашборд" })).toBeVisible()
+    await expect(monthTasks.filter({ hasText: "Тренировка 30 мин" })).toHaveCount(0)
+
+    await panel.getByRole("button", { name: "Сбросить фильтры" }).click()
+    await expect(monthTasks.filter({ hasText: "Тренировка 30 мин" })).toBeVisible()
+  })
+
   test("opens the filter panel and closes it with Escape, restoring focus", async ({ page }) => {
     const trigger = page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Фильтр", exact: true })
     await trigger.click()
