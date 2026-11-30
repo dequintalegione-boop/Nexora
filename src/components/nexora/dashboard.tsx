@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactElement } from "react"
+import { useEffect, useMemo, useState, type ReactElement } from "react"
 import { endOfWeek, format, startOfWeek } from "date-fns"
 import { ru } from "date-fns/locale"
 import { useNexora } from "@/lib/nexora/store"
@@ -47,6 +47,12 @@ export function Dashboard() {
   const setTaskId = useUI((s) => s.setTaskId)
   const { done, total, progress, todayOpen } = useDayProgress()
 
+  const [clockNow, setClockNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(new Date()), 1_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  const clockLabel = clockNow.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
   const today = isoDate()
   const [skipIds, setSkipIds] = useState<string[]>([])
   const [minutes, setMinutes] = useState("")
@@ -332,7 +338,10 @@ export function Dashboard() {
     <div className="space-y-8 p-4 md:p-8">
       <section className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="eyebrow mb-3 capitalize">{dateLabel}</p>
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <p className="eyebrow capitalize">{dateLabel}</p>
+            <time className="rounded-full border border-white/10 bg-white/[0.045] px-2.5 py-1 text-xs font-semibold tabular-nums tracking-wide text-white/75" dateTime={clockNow.toISOString()}>{clockLabel}</time>
+          </div>
           <h1 className="text-[22px] font-medium tracking-tight text-white/70">{hello}</h1>
           <p className="mt-2 text-sm text-white/40">
             {done}/{total} · осталось {todayOpen} · привычки {habitsDone}/{habitsToday.length}
