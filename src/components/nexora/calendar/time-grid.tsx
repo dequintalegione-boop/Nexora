@@ -169,6 +169,8 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
       : null
 
     const timeSlots = Array.from({ length: (slotEnd - slotStart) / snapMinutes }, (_, i) => slotStart + i * snapMinutes)
+    const currentHour = Math.floor(nowMinutes / 60) * 60
+    const showCurrentHour = days.includes(today) && nowMinutes >= slotStart && nowMinutes <= slotEnd
     const gridHeight = timeSlots.length * gridSlotHeight
 
     return (
@@ -248,7 +250,11 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
             {timeSlots.map((minutes) => minutes % 60 === 0 ? (
               <div
                 key={minutes}
-                className="nexora-calendar-time-label absolute right-2 -translate-y-1/2 text-[10px] tabular-nums text-white/45"
+                className={cn(
+                  "nexora-calendar-time-label absolute right-2 -translate-y-1/2 text-[10px] tabular-nums text-white/45",
+                  showCurrentHour && minutes === currentHour && "nexora-calendar-time-label-current",
+                )}
+                data-calendar-current-hour={showCurrentHour && minutes === currentHour ? "true" : undefined}
                 style={{ top: ((minutes - slotStart) / snapMinutes) * gridSlotHeight }}
               >
                 {localTimeLabel(minutes)}
