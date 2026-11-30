@@ -2403,7 +2403,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                 type="button"
                 role="menuitem"
                 className="is-danger"
-                onClick={() => { removeTask(ctxMenu.task.id); setCtxMenu(null) }}
+                onClick={() => { if (window.confirm(`Переместить задачу «${ctxMenu.task.title}» в корзину?`)) removeTask(ctxMenu.task.id); setCtxMenu(null) }}
               >
                 Удалить
               </button>
