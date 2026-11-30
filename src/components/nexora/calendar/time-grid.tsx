@@ -145,6 +145,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
   const slotStart = slotStartHour * 60
   const slotEnd = slotEndHour * 60
   const [focusedSlot, setFocusedSlot] = useState<{ day: string; minutes: number } | null>(null)
+  const [keyboardMoveAnnouncement, setKeyboardMoveAnnouncement] = useState("")
   const pendingTaskFocusId = useRef<string | null>(null)
 
   useEffect(() => {
@@ -171,6 +172,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
 
     return (
       <>
+        <span className="sr-only" aria-live="polite" aria-atomic="true">{keyboardMoveAnnouncement}</span>
         <div
           className="nexora-calendar-all-day-row grid min-w-full"
           style={{ gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(9.5rem, 1fr))` }}
@@ -411,7 +413,12 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                             event.preventDefault()
                             event.stopPropagation()
                             if (target.day !== day || target.minutes !== rawStart) {
-                              pendingTaskFocusId.current = onTaskKeyboardMove(task, target.day, target.minutes) ?? null
+                              const movedTaskId = onTaskKeyboardMove(task, target.day, target.minutes)
+                              pendingTaskFocusId.current = movedTaskId
+                              if (movedTaskId) {
+                                const [year, month, date] = target.day.split("-")
+                                setKeyboardMoveAnnouncement(`${task.title}: перемещена на ${date}.${month}.${year} в ${localTimeLabel(target.minutes)}.`)
+                              }
                             }
                             return
                           }
