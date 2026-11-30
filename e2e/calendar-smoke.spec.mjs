@@ -746,6 +746,54 @@ test.describe("calendar browser smoke tests", () => {
     await expect(event).toBeFocused()
   })
 
+  test("moves an all-day task to the next date with keyboard shortcuts", async ({ page }) => {
+    await page.getByRole("button", { name: "Месяц", exact: true }).click()
+    await page.locator(".nexora-calendar-toolbar").getByRole("button", { name: "Новый", exact: true }).click()
+
+    const composer = page.locator(".nexora-quick")
+    const title = `E2E month keyboard task ${Date.now()}`
+    await composer.getByPlaceholder("Название задачи").fill(title)
+    await composer.getByRole("button", { name: "На весь день", exact: true }).click()
+    await expect(composer).toContainText("Весь день")
+    await composer.getByRole("button", { name: "Создать", exact: true }).click()
+
+    const event = page.locator(".nexora-calendar-month-grid [data-calendar-task-id]").filter({ hasText: title })
+    await expect(event).toBeVisible()
+    await event.focus()
+    await expect(event).toBeFocused()
+
+    const previousDay = await event.evaluate((element) =>
+      element.closest("[data-calendar-drop-day]")?.getAttribute("data-calendar-drop-day") ?? null,
+    )
+    expect(previousDay).not.toBeNull()
+
+    await event.press("Control+ArrowRight")
+
+    const announcement = page.locator(".nexora-calendar-page > span[aria-live='polite']")
+    await expect(announcement).toContainText("перемещена на")
+    const persistedTask = await page.evaluate((taskTitle) => {
+      const raw = localStorage.getItem("nexora-v1")
+      if (!raw) return null
+      const parsed = JSON.parse(raw)
+      const task = (parsed.state?.tasks ?? parsed.tasks ?? []).find((item) => item.title === taskTitle)
+      return task ? {
+        id: task.id,
+        scheduledDate: task.scheduledDate ?? null,
+        dueDate: task.dueDate ?? null,
+        startAt: task.startAt ?? null,
+        allDay: task.allDay ?? false,
+      } : null
+    }, title)
+    const expectedDay = new Date(`${previousDay}T12:00:00`)
+    expectedDay.setDate(expectedDay.getDate() + 1)
+    const targetDay = expectedDay.toISOString().slice(0, 10)
+    expect(persistedTask).toMatchObject({ scheduledDate: targetDay, allDay: true })
+    await expect(page.locator(".nexora-calendar-period-title")).toContainText(/декабрь/i)
+    const movedEvent = page.locator(`[data-calendar-drop-day="${targetDay}"] [data-calendar-task-id]`).filter({ hasText: title })
+    await expect(movedEvent).toBeVisible()
+    await expect(movedEvent).toBeFocused()
+  })
+
   test("moves keyboard focus to the next date in the month grid", async ({ page }) => {
     await page.getByRole("button", { name: "Месяц" }).click()
 

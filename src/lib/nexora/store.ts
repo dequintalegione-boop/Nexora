@@ -373,6 +373,7 @@ export const useNexora = create<Store>()(
           description: input.description,
           dueDate: input.dueDate,
           scheduledDate: input.scheduledDate,
+          allDay: input.allDay,
           startAt: input.startAt,
           endAt: input.endAt,
           projectId: input.projectId,
