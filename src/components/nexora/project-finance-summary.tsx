@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router"
 import { useFinanceStore, type FinanceCurrency } from "@/lib/nexora/finance-store"
-import { Card } from "./ui"
 
 const formatMoney = (value: number, currency: FinanceCurrency) => new Intl.NumberFormat("ru-RU", { style: "currency", currency, maximumFractionDigits: 0 }).format(value)
 
