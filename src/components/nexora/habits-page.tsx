@@ -387,7 +387,9 @@ export function HabitsPage() {
                         onBlur={(e) => {
                           const raw = e.target.value.trim()
                           if (!raw) {
-                            if (log) clearHabitLog(habit.id, today)
+                            if (log && window.confirm(`Удалить отметку о привычке «${habit.title}» за сегодня?`)) {
+                              clearHabitLog(habit.id, today)
+                            }
                             return
                           }
                           const value = Number(raw)
