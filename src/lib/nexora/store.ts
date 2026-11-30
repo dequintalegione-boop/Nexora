@@ -922,6 +922,7 @@ export const useNexora = create<Store>()(
               directionId: input.directionId,
               startDate: input.startDate,
               endDate: input.endDate,
+              reminderTime: input.reminderTime,
               archived: input.archived,
             },
             ...s.habits,
