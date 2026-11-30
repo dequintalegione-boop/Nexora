@@ -62,7 +62,9 @@ export function buildMetricsPatch(
     if (!raw) continue
     const n = Number(raw)
     if (!Number.isFinite(n)) continue
-    const clamped = metric.legacyKey === "mood" || metric.legacyKey === "energy"\n      ? Math.min(10, Math.max(0, n))\n      : clampMetric(n, metric)
+    const clamped = metric.legacyKey === "mood" || metric.legacyKey === "energy"
+      ? Math.min(10, Math.max(0, n))
+      : clampMetric(n, metric)
     map[metric.id] = clamped
     if (metric.legacyKey === "mood") mood = clamped
     if (metric.legacyKey === "energy") energy = clamped
