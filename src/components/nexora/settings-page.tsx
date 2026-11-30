@@ -528,6 +528,8 @@ export function SettingsPage() {
 
         <PriorityCatalogEditor />
       </Card>
+      <KanbanWipSettingsCard />
+      <CsvExportSettingsCard />
 
       </>}
 
@@ -740,8 +742,6 @@ export function SettingsPage() {
       </>}
 
       {activeSettingsTab === "personal" && <>
-      <KanbanWipSettingsCard />
-      <CsvExportSettingsCard />
       <ProductivitySettingsCard />
       <WellbeingSettingsCard />
       <ModulesSettingsCard />
