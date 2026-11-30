@@ -76,6 +76,7 @@ export function CalendarPage() {
   const monthGridRef = useRef<HTMLDivElement | null>(null)
   const pendingCalendarChipFocusRef = useRef<string | null>(null)
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null)
+  const quickCreateTriggerRef = useRef<HTMLElement | null>(null)
   const today = isoDate(now)
   const initial = parseISODate(today)
   const [view, setView] = useState<CalendarViewMode>(() => normalizeCalendarView(settings.calendarView))
@@ -955,7 +956,8 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
   }
 
   /** Open the floating quick-create form next to the clicked cell without moving the visible range. */
-  const selectSlot = (day: string, minutes: number | null, anchor?: { x: number; y: number }, duration = 60) => {
+  const selectSlot = (day: string, minutes: number | null, anchor?: { x: number; y: number }, trigger: HTMLElement | null = null, duration = 60) => {
+    quickCreateTriggerRef.current = trigger
     setQuickDay(day)
     setSelectedSlot(minutes)
     setSelectedDuration(duration)
@@ -967,10 +969,15 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
   }
 
   const closeComposer = (restoreFocus = true) => {
+    const trigger = quickCreateTriggerRef.current
+    quickCreateTriggerRef.current = null
     setShowComposer(false)
     setDraft("")
     if (restoreFocus) {
-      window.requestAnimationFrame(() => newTaskButtonRef.current?.focus())
+      window.requestAnimationFrame(() => {
+        if (trigger?.isConnected && !("disabled" in trigger && trigger.disabled)) trigger.focus()
+        else newTaskButtonRef.current?.focus()
+      })
     }
   }
 
@@ -1106,6 +1113,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
       current.day,
       range.start,
       { x: event.clientX, y: event.clientY },
+      event.currentTarget,
       deltaSteps === 0 ? 60 : range.end - range.start,
     )
   }
@@ -1306,7 +1314,11 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
       snapMinutes,
     )
     const anchor = rect ? { x: rect.right - 300, y: rect.bottom + 8 } : { x: 8, y: 64 }
-    selectSlot(day, start, anchor, duration)
+    const activeElement = document.activeElement
+    const trigger = activeElement instanceof HTMLElement && activeElement !== document.body
+      ? activeElement
+      : newTaskButtonRef.current
+    selectSlot(day, start, anchor, trigger, duration)
   }
 
   const openContextMenu = (event: ReactMouseEvent<HTMLButtonElement>, task: CalendarTask) => {
@@ -1771,7 +1783,12 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                     onDragOver={(event) => event.preventDefault()}
                     onDrop={handleDayDrop(day)}
                     title="Нажмите, чтобы добавить задачу"
-                    onClick={(event) => selectSlot(day, null, { x: event.clientX, y: event.clientY })}
+                    onClick={(event) => selectSlot(
+                      day,
+                      null,
+                      { x: event.clientX, y: event.clientY },
+                      event.currentTarget.querySelector<HTMLButtonElement>("[data-month-day]"),
+                    )}
                   >
                     <div className="mb-1 flex items-center justify-between px-0.5">
                       <button
