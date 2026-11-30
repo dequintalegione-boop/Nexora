@@ -707,6 +707,14 @@ export function CalendarPage() {
     if (!taskId) return
     pendingCalendarChipFocusRef.current = { taskId, day: targetDay }
     updateTask(taskId, getCalendarKeyboardTaskMovePatch(task, day, targetDay))
+    if (view === "month") {
+      const targetDate = parseISODate(targetDay)
+      if (targetDate.getFullYear() !== cursor.year || targetDate.getMonth() !== cursor.month) {
+        setCursor({ year: targetDate.getFullYear(), month: targetDate.getMonth() })
+        setSelected(targetDay)
+        setMonthFocusDay(targetDay)
+      }
+    }
     const targetLabel = format(parseISODate(targetDay), "d MMMM", { locale: ru })
     setCalendarKeyboardAnnouncement(
       `${task.title}: ${isCalendarTaskDueOnlyOnDay(task, day) ? "срок перенесён" : "перемещена"} на ${targetLabel}.`,
