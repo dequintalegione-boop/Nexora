@@ -1191,6 +1191,7 @@ export function CalendarPage() {
       tasksForDay={tasksForDay}
       onAllDayDrop={handleAllDayDrop}
       onSelectSlot={selectSlot}
+      onShowDay={openMonthDay}
       renderEventChip={renderEventChip}
       renderDailyMarkers={renderDailyMarkers}
       onBeginTimeSelection={beginTimeSelection}
