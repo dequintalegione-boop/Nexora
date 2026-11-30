@@ -105,6 +105,7 @@ test.describe("calendar browser smoke tests", () => {
     await page.reload()
     await expect(page.locator(".nexora-calendar-page")).toBeVisible()
     await page.getByRole("button", { name: "Месяц", exact: true }).click()
+    const monthTasks = page.locator(".nexora-calendar-month-grid [data-calendar-task-id]")
     await expect(monthTasks.filter({ hasText: "E2E задача работы" })).toBeVisible()
     await expect(monthTasks.filter({ hasText: "E2E задача здоровья" })).toHaveCount(0)
 
