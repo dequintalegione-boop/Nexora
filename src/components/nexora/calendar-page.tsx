@@ -111,6 +111,7 @@ export function CalendarPage() {
   const [panel, setPanel] = useState<"filter" | "properties" | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [ctxMenu, setCtxMenu] = useState<{ task: CalendarTask; x: number; y: number } | null>(null)
+  const ctxMenuTriggerRef = useRef<HTMLButtonElement | null>(null)
   const [showTimeEntries, setShowTimeEntries] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
   const [filterProjectId, setFilterProjectId] = useState("")
@@ -1302,9 +1303,10 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
     selectSlot(day, start, anchor, duration)
   }
 
-  const openContextMenu = (event: ReactMouseEvent, task: CalendarTask) => {
+  const openContextMenu = (event: ReactMouseEvent<HTMLButtonElement>, task: CalendarTask) => {
     event.preventDefault()
     event.stopPropagation()
+    ctxMenuTriggerRef.current = event.currentTarget
     setShowComposer(false)
     setPanel(null)
     setCtxMenu({ task, x: event.clientX, y: event.clientY })
@@ -2196,7 +2198,11 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
             onKeyDown={(event) => {
               if (event.key === "Escape") {
                 event.preventDefault()
+                const trigger = ctxMenuTriggerRef.current
                 setCtxMenu(null)
+                window.requestAnimationFrame(() => {
+                  if (trigger?.isConnected) trigger.focus()
+                })
                 return
               }
 
