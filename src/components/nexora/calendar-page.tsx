@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, t
 import { format } from "date-fns"
 import { useNavigate } from "@tanstack/react-router"
 import { ru } from "date-fns/locale"
-import { CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Filter, GripVertical, Play, Plus, RefreshCw, Search, SlidersHorizontal } from "lucide-react"
+import { CheckCircle2, ChevronLeft, ChevronRight, Clock3, Filter, GripVertical, Play, Plus, RefreshCw, Search, SlidersHorizontal } from "lucide-react"
 import {
   addDays,
   dateTimeLocalDateKey,
@@ -1494,7 +1494,8 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
       <span className="sr-only" aria-live="polite" aria-atomic="true">{calendarKeyboardAnnouncement}</span>
       <h1 className="nexora-calendar-page-title">Календарь</h1>
 
-      <div className="nexora-calendar-period-bar">\n        <div className="nexora-calendar-toolbar-actions">
+      <div className="nexora-calendar-period-bar">
+        <div className="nexora-calendar-toolbar-actions">
           <div className="nexora-calendar-menu-wrap">
             <button
               type="button"
