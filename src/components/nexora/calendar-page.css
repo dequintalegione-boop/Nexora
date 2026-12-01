@@ -2815,7 +2815,6 @@
 
 
 /* Calendar toolbar cleanup and add-to-calendar mode */
-.nexora-calendar-toolbar-actions { display: none !important; }
 .nexora-calendar-period-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; row-gap: .5rem; }
 .nexora-calendar-navigation { position: relative; z-index: 15; flex-wrap: wrap; }
 .nexora-calendar-period-title { pointer-events: none; z-index: 0; }
