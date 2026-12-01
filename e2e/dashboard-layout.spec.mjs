@@ -17,7 +17,7 @@ test.describe("Dashboard layout", () => {
 
     await expect.poll(async () => {
       const order = await readOrder()
-      return order.indexOf("progress") > order.indexOf("next")
+      return order.indexOf("progress") > order.indexOf("capture")
     }).toBe(true)
 
     const width = page.getByLabel("Ширина Прогресс дня")
