@@ -377,7 +377,7 @@ function FinanceSettingsEditor() {
     if (!/^[A-Z]{3}$/.test(code) || currencies.includes(code)) return
     updateSettings({
       financeCurrencies: [...currencies, code],
-      financeDefaultCurrency: settings.financeDefaultCurrency ?? currencies[0] ?? code,
+      financeDefaultCurrency: defaultCurrency ?? code,
     })
     setCurrencyDraft("")
   }
