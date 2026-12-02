@@ -305,12 +305,12 @@ export function buildDemoSeed(): Persisted {
     activeTimer: null,
     automationRules: [
       {
-        id: id("rule"),
-        name: "Помечать срочные задачи",
+        id: demoRuleId,
+        name: "Помечать завершённые задачи",
         enabled: true,
-        trigger: "task.created",
-        conditions: [{ field: "priority", operator: "is", value: "high" }],
-        action: { type: "add_tag", value: "важное" },
+        trigger: "task.completed",
+        conditions: [],
+        action: { type: "add_tag", value: "выполнено" },
         createdAt: stamp(dayAtOffset(140)),
         updatedAt: stamp(dayAtOffset(18)),
       },
