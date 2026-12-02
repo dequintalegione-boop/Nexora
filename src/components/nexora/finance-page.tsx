@@ -33,7 +33,7 @@ export function FinancePage() {
 
   const [kind, setKind] = useState<FinanceKind>("expense")
   const [amount, setAmount] = useState("")
-  const [currency, setCurrency] = useState<FinanceCurrency>("EUR")
+  const [currency, setCurrency] = useState<FinanceCurrency>(defaultCurrency ?? "EUR")
   const [category, setCategory] = useState("Продукты")
   const [date, setDate] = useState(today())
   const [projectId, setProjectId] = useState("")
