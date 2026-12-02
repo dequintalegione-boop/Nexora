@@ -1,6 +1,9 @@
 import { useRef, useState } from "react"
 import type { ChangeEvent } from "react"
-import { useNexora } from "@/lib/nexora/store"
+import { defaultSettings, useNexora } from "@/lib/nexora/store"
+import { DEFAULT_TASK_TABLE_COLUMNS, useUI } from "@/lib/nexora/ui-store"
+import { db } from "@/db"
+import { CURRENT_SCHEMA_VERSION } from "@/lib/nexora/migrate"
 import { useUI } from "@/lib/nexora/ui-store"
 import {
   createNexoraBackup,
@@ -318,6 +321,52 @@ export function SettingsPage() {
   const [csvNotice, setCsvNotice] = useState("")
   const [csvConflictMode, setCsvConflictMode] = useState<TaskCsvConflictMode>("skip")
   const [activeSettingsTab, setActiveSettingsTab] = useState<"general" | "tasks" | "reminders" | "automation" | "data" | "personal">("general")
+
+  const deleteAllData = async () => {
+    const confirmation = window.prompt(
+      "Это действие безвозвратно удалит все задачи, проекты, финансы, привычки, цели, книги, записи дневника, настройки и локальные данные Nexora. Перед продолжением введите УДАЛИТЬ.",
+    )
+    if (confirmation !== "УДАЛИТЬ") return
+
+    try {
+      await db.delete()
+    } catch (error) {
+      console.error("Не удалось удалить устаревшую локальную базу Nexora:", error)
+    }
+
+    useNexora.getState().replaceAll({
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      directions: [],
+      projects: [],
+      tasks: [],
+      habits: [],
+      habitLogs: [],
+      entries: [],
+      goals: [],
+      literature: [],
+      transactions: [],
+      sessions: [],
+      activeTimer: null,
+      settings: { ...defaultSettings(), initialized: true },
+      automationRules: [],
+      automationRuns: [],
+    })
+    useUI.setState({
+      taskId: null,
+      taskOccurrence: null,
+      savedTaskViews: [],
+      taskTableColumns: [...DEFAULT_TASK_TABLE_COLUMNS],
+      kanbanGroupBy: "status",
+      taskTemplates: [],
+      timelineNotes: [],
+    })
+    setImportPreview(null)
+    setImportError("")
+    setImportNotice("Все данные Nexora удалены. Приложение готово к работе с чистого профиля.")
+    setCsvPreview(null)
+    setCsvError("")
+    setCsvNotice("")
+  }
   const existingTaskIds = new Set(tasks.map((task) => task.id))
   const csvConflictCount = csvPreview?.tasks.filter((task) => existingTaskIds.has(task.id)).length ?? 0
 
@@ -631,6 +680,19 @@ export function SettingsPage() {
           </Button>
           <Button variant="secondary" onClick={() => loadSeed(true)}>
             Загрузить демо-данные
+          </Button>
+        </div>
+        <div className="mt-4 space-y-2 rounded-xl border border-red-500/30 bg-red-500/5 p-3">
+          <div>
+            <h3 className="text-sm font-medium text-red-400">Удаление всех данных</h3>
+            <p className="mt-1 text-xs text-muted">
+              Безвозвратно удаляет локальный профиль, включая задачи, проекты, финансы, книги, привычки,
+              дневник, настройки и сохранённые представления. Сначала экспортируйте JSON-бэкап, если хотите
+              иметь возможность восстановить данные.
+            </p>
+          </div>
+          <Button variant="danger" onClick={deleteAllData}>
+            Удалить все данные
           </Button>
         </div>
         <input
