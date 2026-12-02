@@ -11,7 +11,7 @@ import {
 import { addDays, dateTimeLocalDateKey, isoDate } from "@/lib/nexora/dates"
 import { expandTasksForView, getTaskOccurrenceViewRange, type TaskViewItem } from "@/lib/nexora/task-view-occurrences"
 import type { TaskStatus, Priority } from "@/lib/nexora/types"
-import { Button, Card, Input, Select, Badge } from "./ui"
+import { Button, Card, Input, Select, Badge, Textarea } from "./ui"
 import { getDependencyState, getTaskChildren } from "@/lib/nexora/task-logic"
 import { createTaskFilterGroup, matchesTaskFilterGroup, type TaskFilterGroup } from "@/lib/nexora/task-filters"
 import { TaskFilterBuilder } from "./task-filter-builder"
@@ -59,6 +59,7 @@ export function TasksPage() {
 
   const [view, setView] = useState<"active" | "archive" | "trash">("active")
   const [newTaskTitle, setNewTaskTitle] = useState("")
+  const [newTaskListText, setNewTaskListText] = useState("")
   const [layout, setLayout] = useState<"list" | "table" | "kanban">("list")
   const [quickFilter, setQuickFilter] = useState<"all" | "today" | "inbox" | "overdue" | "week" | "unblocked">("all")
   const [draggedTask, setDraggedTask] = useState<TaskViewItem | null>(null)
@@ -133,6 +134,16 @@ export function TasksPage() {
     setNewTaskTitle("")
     setTaskOccurrence(null)
     setTaskId(id)
+  }
+
+  const createTasksFromList = () => {
+    const titles = newTaskListText
+      .split(/\\r?\\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+    if (titles.length === 0) return
+    titles.forEach((title) => addTask({ title, status: "inbox", priority: "none" }))
+    setNewTaskListText("")
   }
 
   const isRecurrenceInstance = (task: TaskViewItem) => Boolean(task.recurrenceParentId && task.recurrenceParentId !== task.id && task.occurrenceDate)
@@ -446,6 +457,35 @@ export function TasksPage() {
             </>
           )}
           <Button size="sm" variant="ghost" onClick={clearSelection}>Снять выделение</Button>
+        </div>
+      )}
+
+      {view === "active" && layout === "list" && (
+        <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.025] p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="task-list-bulk-input" className="text-sm font-medium">Быстрое добавление задач</label>
+            <span className="text-xs text-muted">Каждая строка — отдельная задача</span>
+          </div>
+          <Textarea
+            id="task-list-bulk-input"
+            value={newTaskListText}
+            onChange={(event) => setNewTaskListText(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault()
+                createTasksFromList()
+              }
+            }}
+            placeholder={"Например:\\nПозвонить клиенту\\nПодготовить отчёт\\nКупить продукты"}
+            rows={3}
+            className="min-h-24"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-muted">Пустые строки будут пропущены · Ctrl+Enter для добавления</span>
+            <Button size="sm" onClick={createTasksFromList} disabled={!newTaskListText.split(/\\r?\\n/).some((line) => line.trim())}>
+              Добавить задачи
+            </Button>
+          </div>
         </div>
       )}
 
