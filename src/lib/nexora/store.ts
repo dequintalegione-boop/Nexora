@@ -2,7 +2,7 @@ import { create } from "zustand"
 import { dateTimeLocalDateKey } from "./dates"
 import { persist } from "zustand/middleware"
 import { STATUS_LABEL, WIDGETS, isDoneStatus } from "./copy"
-import { buildSeed } from "./seed"
+import { buildSeed, buildDemoSeed } from "./seed"
 import { DEFAULT_POMODORO_SETTINGS, getNextPomodoroPhase, getPomodoroPhaseDurationMs, normalizePomodoroSettings } from "./pomodoro"
 import { correctTimeSession } from "./time-tracking"
 import { createTaskDomainEvent, replayPendingTaskEvents, taskEventBus } from "./task-events"
@@ -121,6 +121,7 @@ type Store = Persisted & {
   markHydrated: () => void
   timerIntent: string | null
   loadSeed: (keepPrefs?: boolean) => void
+  loadDemoData: () => void
   replaceAll: (data: Persisted) => void
   updateSettings: (patch: Partial<Settings>) => void
   moveWidget: (id: string, dir: -1 | 1) => void
@@ -238,6 +239,19 @@ export const useNexora = create<Store>()(
             : { ...seed.settings, initialized: true },
           hydrated: true,
         }))
+      },
+
+      loadDemoData: () => {
+        const demo = buildDemoSeed()
+        set({
+          ...demo,
+          schemaVersion: CURRENT_SCHEMA_VERSION,
+          transactions: demo.transactions ?? [],
+          automationRules: demo.automationRules ?? [],
+          automationRuns: demo.automationRuns ?? [],
+          hydrated: true,
+          timerIntent: null,
+        })
       },
 
       replaceAll: (data) => {

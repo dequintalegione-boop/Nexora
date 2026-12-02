@@ -306,7 +306,7 @@ export function SettingsPage() {
   const settings = useNexora((s) => s.settings)
   const tasks = useNexora((s) => s.tasks)
   const updateSettings = useNexora((s) => s.updateSettings)
-  const loadSeed = useNexora((s) => s.loadSeed)
+  const loadDemoData = useNexora((s) => s.loadDemoData)
   const importTasks = useNexora((s) => s.importTasks)
   const backupInputRef = useRef<HTMLInputElement | null>(null)
   const csvInputRef = useRef<HTMLInputElement | null>(null)
@@ -610,7 +610,8 @@ export function SettingsPage() {
           <h2 className="font-medium">Данные</h2>
           <p className="text-xs text-muted">
             Бэкап содержит коллекции Nexora, таймер, настройки, правила автоматизации, сохранённые представления,
-            выбранные колонки, группировку Kanban и шаблоны задач.
+            выбранные колонки, группировку Kanban и шаблоны задач. Демо-профиль полностью заменяет текущие данные
+            и создаёт историю активности за последние шесть месяцев.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -629,8 +630,45 @@ export function SettingsPage() {
           <Button variant="secondary" onClick={() => csvInputRef.current?.click()}>
             Импорт задач CSV
           </Button>
-          <Button variant="secondary" onClick={() => loadSeed(true)}>
-            Загрузить демо-данные
+          <Button
+            variant="secondary"
+            onClick={() => {
+              const confirmed = window.confirm(
+                "Загрузка демо-данных заменит текущий профиль Nexora. Перед этим приложение автоматически скачает резервную копию текущих данных. Продолжить?",
+              )
+              if (!confirmed) return
+              const currentData: Persisted = useNexora.getState()
+              const currentUI = useUI.getState()
+              downloadJsonBackup(createNexoraBackup(currentData, {
+                savedTaskViews: currentUI.savedTaskViews,
+                taskTableColumns: currentUI.taskTableColumns,
+                kanbanGroupBy: currentUI.kanbanGroupBy,
+                taskTemplates: currentUI.taskTemplates,
+              }), "nexora-pre-demo")
+              loadDemoData()
+              useUI.setState({
+                taskId: null,
+                taskOccurrence: null,
+                savedTaskViews: [
+                  { id: "demo-view-week", name: "На этой неделе", filter: "all", priorityFilter: "all", projectFilter: "", sortBy: "due", quickFilter: "week", search: "", layout: "list" },
+                  { id: "demo-view-focus", name: "Важные задачи", filter: "all", priorityFilter: "high", projectFilter: "", sortBy: "priority", quickFilter: "all", search: "", layout: "kanban" },
+                ],
+                taskTableColumns: ["title", "status", "priority", "dueDate", "projects", "tags", "estimate", "actual"],
+                kanbanGroupBy: "status",
+                taskTemplates: [
+                  { id: "demo-template-weekly", name: "Недельный обзор", title: "Подвести итоги недели", category: "Планирование", priority: "medium", estimatedMinutes: 30, tags: ["обзор", "планирование"], updatedAt: new Date().toISOString() },
+                  { id: "demo-template-focus", name: "Фокус-сессия", title: "Выполнить одну важную задачу", category: "Работа", priority: "high", estimatedMinutes: 50, tags: ["фокус"], updatedAt: new Date().toISOString() },
+                  { id: "demo-template-personal", name: "Личное дело", title: "Выделить время на личные дела", category: "Личное", priority: "low", estimatedMinutes: 25, tags: ["личное"], updatedAt: new Date().toISOString() },
+                ],
+                timelineNotes: [],
+              })
+              setImportNotice("Демо-профиль за 6 месяцев загружен. Все разделы заполнены тестовыми данными.")
+              setImportError("")
+              setCsvNotice("")
+              setCsvError("")
+            }}
+          >
+            Загрузить демо-данные за 6 месяцев
           </Button>
         </div>
         <input
