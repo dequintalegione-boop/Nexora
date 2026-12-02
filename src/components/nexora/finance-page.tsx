@@ -43,6 +43,14 @@ export function FinancePage() {
   const [filter, setFilter] = useState<"all" | FinanceKind>("all")
   const [error, setError] = useState("")
 
+  const categoryOptions = kind === "income" ? incomeCategories : expenseCategories
+  const currencyOptions = editingId && !currencies.includes(currency) ? [...currencies, currency] : currencies
+
+  useEffect(() => {
+    if (!editingId && !currencies.includes(currency)) setCurrency(defaultCurrency ?? "EUR")
+    if (!editingId && !categoryOptions.includes(category)) setCategory(categoryOptions[0] ?? "Другое")
+  }, [currencies, defaultCurrency, categoryOptions, currency, category, editingId])
+
   const totals = useMemo(() => {
     const byCurrency = new Map<FinanceCurrency, { income: number; expense: number }>()
     for (const item of transactions) {
