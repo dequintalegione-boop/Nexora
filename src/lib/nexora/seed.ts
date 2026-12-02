@@ -185,7 +185,7 @@ export function buildDemoSeed(): Persisted {
     id: id("goal"),
     createdAt: stamp(dayAtOffset(160 - index * 12)),
     updatedAt: stamp(dayAtOffset(index * 4)),
-    status: goal.status ?? "active" as const,
+    status: index === 3 ? "completed" as const : "active" as const,
     description: "Цель с промежуточными результатами за демо-период.",
     milestones: [
       { id: id("milestone"), title: "Определить критерии результата", completed: true, completedAt: stamp(dayAtOffset(120)) },
