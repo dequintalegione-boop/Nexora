@@ -634,11 +634,21 @@ export function SettingsPage() {
             variant="secondary"
             onClick={() => {
               const confirmed = window.confirm(
-                "Загрузка демо-данных полностью заменит текущий профиль Nexora. Будут созданы задачи, проекты, привычки и их история за последние 6 месяцев, записи дневника, цели, чтение, занятия и финансы. Текущие данные будут потеряны. Продолжить?",
+                "Загрузка демо-данных заменит текущий профиль Nexora. Перед этим приложение автоматически скачает резервную копию текущих данных. Продолжить?",
               )
               if (!confirmed) return
+              const currentData: Persisted = useNexora.getState()
+              const currentUI = useUI.getState()
+              downloadJsonBackup(createNexoraBackup(currentData, {
+                savedTaskViews: currentUI.savedTaskViews,
+                taskTableColumns: currentUI.taskTableColumns,
+                kanbanGroupBy: currentUI.kanbanGroupBy,
+                taskTemplates: currentUI.taskTemplates,
+              }), "nexora-pre-demo")
               loadDemoData()
               useUI.setState({
+                taskId: null,
+                taskOccurrence: null,
                 savedTaskViews: [
                   { id: "demo-view-week", name: "На этой неделе", filter: "all", priorityFilter: "all", projectFilter: "", sortBy: "due", quickFilter: "week", search: "", layout: "list" },
                   { id: "demo-view-focus", name: "Важные задачи", filter: "all", priorityFilter: "high", projectFilter: "", sortBy: "priority", quickFilter: "all", search: "", layout: "kanban" },
