@@ -4,7 +4,6 @@ import { defaultSettings, useNexora } from "@/lib/nexora/store"
 import { DEFAULT_TASK_TABLE_COLUMNS, useUI } from "@/lib/nexora/ui-store"
 import { db } from "@/db"
 import { CURRENT_SCHEMA_VERSION } from "@/lib/nexora/migrate"
-import { useUI } from "@/lib/nexora/ui-store"
 import {
   createNexoraBackup,
   MAX_BACKUP_FILE_BYTES,
@@ -691,7 +690,7 @@ export function SettingsPage() {
               иметь возможность восстановить данные.
             </p>
           </div>
-          <Button variant="danger" onClick={deleteAllData}>
+          <Button variant="secondary" className="border-red-500/40 text-red-400 hover:bg-red-500/10" onClick={deleteAllData}>
             Удалить все данные
           </Button>
         </div>
