@@ -291,7 +291,7 @@ export function buildDemoSeed(): Persisted {
   }
 
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     directions,
     projects,
     tasks,
