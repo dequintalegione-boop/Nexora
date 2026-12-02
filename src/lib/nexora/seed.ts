@@ -276,6 +276,7 @@ export function buildDemoSeed(): Persisted {
     }
   }
 
+  const demoRuleId = id("rule")
   const weeklyPlans = []
   for (let offset = 175; offset >= 0; offset -= 7) {
     const date = dayAtOffset(offset)
@@ -327,7 +328,7 @@ export function buildDemoSeed(): Persisted {
     ],
     automationRuns: tasks.filter((task) => task.status === "done").slice(0, 18).map((task, index) => ({
       id: id("run"),
-      ruleId: "demo-rule-history",
+      ruleId: demoRuleId,
       taskId: task.id,
       trigger: "task.completed" as const,
       executedAt: task.completedAt ?? task.updatedAt,
