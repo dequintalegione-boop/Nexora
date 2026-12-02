@@ -505,7 +505,11 @@ export function SettingsPage() {
     })
     setImportPreview(null)
     setImportError("")
-    setImportNotice(legacyDatabaseDeleted\n      ? "Все данные Nexora удалены. Приложение готово к работе с чистого профиля."\n      : "Основной профиль очищен, но старую базу IndexedDB удалить не удалось. Закройте другие окна Nexora и повторите удаление.")
+    setImportNotice(
+      legacyDatabaseDeleted
+        ? "Все данные Nexora удалены. Приложение готово к работе с чистого профиля."
+        : "Основной профиль очищен, но старую базу IndexedDB удалить не удалось. Закройте другие окна Nexora и повторите удаление.",
+    )
     setCsvPreview(null)
     setCsvError("")
     setCsvNotice("")
