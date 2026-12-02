@@ -387,7 +387,7 @@ function FinanceSettingsEditor() {
     const next = currencies.filter((item) => item !== code)
     updateSettings({
       financeCurrencies: next,
-      financeDefaultCurrency: settings.financeDefaultCurrency === code ? next[0] : defaultCurrency,
+      financeDefaultCurrency: defaultCurrency === code ? next[0] : defaultCurrency,
     })
   }
 
