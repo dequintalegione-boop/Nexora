@@ -306,7 +306,7 @@ export function SettingsPage() {
   const settings = useNexora((s) => s.settings)
   const tasks = useNexora((s) => s.tasks)
   const updateSettings = useNexora((s) => s.updateSettings)
-  const loadSeed = useNexora((s) => s.loadSeed)
+  const loadDemoData = useNexora((s) => s.loadDemoData)
   const importTasks = useNexora((s) => s.importTasks)
   const backupInputRef = useRef<HTMLInputElement | null>(null)
   const csvInputRef = useRef<HTMLInputElement | null>(null)
@@ -610,7 +610,8 @@ export function SettingsPage() {
           <h2 className="font-medium">Данные</h2>
           <p className="text-xs text-muted">
             Бэкап содержит коллекции Nexora, таймер, настройки, правила автоматизации, сохранённые представления,
-            выбранные колонки, группировку Kanban и шаблоны задач.
+            выбранные колонки, группировку Kanban и шаблоны задач. Демо-профиль полностью заменяет текущие данные
+            и создаёт историю активности за последние шесть месяцев.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -629,8 +630,21 @@ export function SettingsPage() {
           <Button variant="secondary" onClick={() => csvInputRef.current?.click()}>
             Импорт задач CSV
           </Button>
-          <Button variant="secondary" onClick={() => loadSeed(true)}>
-            Загрузить демо-данные
+          <Button
+            variant="secondary"
+            onClick={() => {
+              const confirmed = window.confirm(
+                "Загрузка демо-данных полностью заменит текущий профиль Nexora. Будут созданы задачи, проекты, привычки и их история за последние 6 месяцев, записи дневника, цели, чтение, занятия и финансы. Текущие данные будут потеряны. Продолжить?",
+              )
+              if (!confirmed) return
+              loadDemoData()
+              setImportNotice("Демо-профиль за 6 месяцев загружен. Все разделы заполнены тестовыми данными.")
+              setImportError("")
+              setCsvNotice("")
+              setCsvError("")
+            }}
+          >
+            Загрузить демо-данные за 6 месяцев
           </Button>
         </div>
         <input
