@@ -638,6 +638,20 @@ export function SettingsPage() {
               )
               if (!confirmed) return
               loadDemoData()
+              useUI.setState({
+                savedTaskViews: [
+                  { id: "demo-view-week", name: "На этой неделе", filter: "all", priorityFilter: "all", projectFilter: "", sortBy: "due", quickFilter: "week", search: "", layout: "list" },
+                  { id: "demo-view-focus", name: "Важные задачи", filter: "all", priorityFilter: "high", projectFilter: "", sortBy: "priority", quickFilter: "all", search: "", layout: "kanban" },
+                ],
+                taskTableColumns: ["title", "status", "priority", "dueDate", "projects", "tags", "estimate", "actual"],
+                kanbanGroupBy: "status",
+                taskTemplates: [
+                  { id: "demo-template-weekly", name: "Недельный обзор", title: "Подвести итоги недели", category: "Планирование", priority: "medium", estimatedMinutes: 30, tags: ["обзор", "планирование"], updatedAt: new Date().toISOString() },
+                  { id: "demo-template-focus", name: "Фокус-сессия", title: "Выполнить одну важную задачу", category: "Работа", priority: "high", estimatedMinutes: 50, tags: ["фокус"], updatedAt: new Date().toISOString() },
+                  { id: "demo-template-personal", name: "Личное дело", title: "Выделить время на личные дела", category: "Личное", priority: "low", estimatedMinutes: 25, tags: ["личное"], updatedAt: new Date().toISOString() },
+                ],
+                timelineNotes: [],
+              })
               setImportNotice("Демо-профиль за 6 месяцев загружен. Все разделы заполнены тестовыми данными.")
               setImportError("")
               setCsvNotice("")
