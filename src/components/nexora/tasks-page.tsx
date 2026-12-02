@@ -138,7 +138,7 @@ export function TasksPage() {
 
   const createTasksFromList = () => {
     const titles = newTaskListText
-      .split(/\\r?\\n/)
+      .split(/\r?\n/)
       .map((line) => line.trim())
       .filter(Boolean)
     if (titles.length === 0) return
@@ -476,13 +476,13 @@ export function TasksPage() {
                 createTasksFromList()
               }
             }}
-            placeholder={"Например:\\nПозвонить клиенту\\nПодготовить отчёт\\nКупить продукты"}
+            placeholder={"Например:\nПозвонить клиенту\nПодготовить отчёт\nКупить продукты"}
             rows={3}
             className="min-h-24"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-muted">Пустые строки будут пропущены · Ctrl+Enter для добавления</span>
-            <Button size="sm" onClick={createTasksFromList} disabled={!newTaskListText.split(/\\r?\\n/).some((line) => line.trim())}>
+            <Button size="sm" onClick={createTasksFromList} disabled={!newTaskListText.split(/\r?\n/).some((line) => line.trim())}>
               Добавить задачи
             </Button>
           </div>
