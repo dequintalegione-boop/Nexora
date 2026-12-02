@@ -17,7 +17,7 @@ test.describe("Dashboard layout", () => {
 
     await expect.poll(async () => {
       const order = await readOrder()
-      return order.indexOf("progress") > order.indexOf("next")
+      return order.indexOf("progress") > order.indexOf("capture")
     }).toBe(true)
 
     const width = page.getByLabel("Ширина Прогресс дня")
@@ -27,7 +27,7 @@ test.describe("Dashboard layout", () => {
     await page.reload()
     await expect(page.locator("[data-dashboard-widget='progress']")).toBeVisible()
     const restoredOrder = await readOrder()
-    expect(restoredOrder.indexOf("progress")).toBeGreaterThan(restoredOrder.indexOf("next"))
+    expect(restoredOrder.indexOf("progress")).toBeGreaterThan(restoredOrder.indexOf("capture"))
     await expect(page.locator("[data-dashboard-widget='progress']")).toHaveClass(/xl:col-span-2/)
   })
 

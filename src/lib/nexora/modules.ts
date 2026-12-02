@@ -21,6 +21,7 @@ export const NEXORA_MODULES: Array<{
   { id: "journal", label: "Ежедневник", description: "Дневные записи", path: "/journal" },
   { id: "timer", label: "Таймер", description: "Pomodoro и сессии", path: "/timer" },
   { id: "analytics", label: "Аналитика", description: "Статистика и обзоры", path: "/analytics" },
+  { id: "finance", label: "Финансы", description: "Доходы, расходы и финансовая аналитика", path: "/finance" },
 ]
 
 export const ALWAYS_ON_PATHS = new Set(["/", "/settings"])

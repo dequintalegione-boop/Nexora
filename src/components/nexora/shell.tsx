@@ -44,7 +44,7 @@ import { EntitySearchPalette } from "./entity-search-palette"
 type Icon = ComponentType<SVGProps<SVGSVGElement>>
 
 type NavItem = {
-  to: "/" | "/tasks" | "/calendar" | "/weekly" | "/projects" | "/habits" | "/goals" | "/journal" | "/timer" | "/analytics" | "/literature" | "/settings"
+  to: "/" | "/tasks" | "/calendar" | "/weekly" | "/projects" | "/habits" | "/goals" | "/journal" | "/timer" | "/analytics" | "/finance" | "/literature" | "/settings"
   label: string
   icon: Icon
 }
@@ -74,6 +74,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Обзор",
     items: [
       { to: "/analytics", label: "Аналитика", icon: IconChart },
+      { to: "/finance", label: "Финансы", icon: IconChart },
       { to: "/settings", label: "Настройки", icon: IconSettings },
     ],
   },

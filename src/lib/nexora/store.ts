@@ -24,6 +24,7 @@ import type {
   Direction,
   Goal,
   Habit,
+  FinanceTransaction,
   Persisted,
   Project,
   SessionKind,
@@ -105,6 +106,7 @@ function emptyData(): Persisted {
     entries: [],
     goals: [],
     literature: [],
+    transactions: [],
     sessions: [],
     activeTimer: null,
     settings: defaultSettings(),
@@ -114,6 +116,7 @@ function emptyData(): Persisted {
 }
 
 type Store = Persisted & {
+  transactions: FinanceTransaction[]
   hydrated: boolean
   markHydrated: () => void
   timerIntent: string | null
@@ -143,6 +146,9 @@ type Store = Persisted & {
   setTaskParent: (id: string, parentId?: string) => boolean
   addTaskDependency: (id: string, dependencyId: string) => boolean
   removeTaskDependency: (id: string, dependencyId: string) => void
+  addFinanceTransaction: (input: Omit<FinanceTransaction, "id" | "createdAt" | "updatedAt">) => string
+  updateFinanceTransaction: (id: string, patch: Partial<Omit<FinanceTransaction, "id" | "createdAt">>) => void
+  removeFinanceTransaction: (id: string) => void
   addProject: (input: Partial<Project> & { title: string }) => string
   updateProject: (id: string, patch: Partial<Project>) => void
   addDirection: (input: Partial<Direction> & { title: string }) => string
@@ -201,6 +207,7 @@ export const useNexora = create<Store>()(
   persist(
     (set, get) => ({
       ...emptyData(),
+      transactions: [],
       hydrated: false,
       markHydrated: () => set({ hydrated: true }),
       timerIntent: null,
@@ -216,6 +223,7 @@ export const useNexora = create<Store>()(
           current.entries,
           current.goals,
           current.literature,
+          current.transactions ?? [],
           current.sessions,
           current.automationRules ?? [],
           current.automationRuns ?? [],
@@ -234,7 +242,7 @@ export const useNexora = create<Store>()(
 
       replaceAll: (data) => {
         const migrated = migratePersistedData(data)
-        set({ ...migrated.data, automationRules: migrated.data.automationRules ?? [], automationRuns: migrated.data.automationRuns ?? [], hydrated: true })
+        set({ ...migrated.data, transactions: migrated.data.transactions ?? [], automationRules: migrated.data.automationRules ?? [], automationRuns: migrated.data.automationRuns ?? [], hydrated: true })
       },
 
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
@@ -795,6 +803,29 @@ export const useNexora = create<Store>()(
         service.removeDependency(id, dependencyId)
       },
 
+      addFinanceTransaction: (input) => {
+        const id = nid("txn")
+        const now = nowISO()
+        set((state) => ({
+          transactions: [{ ...input, id, createdAt: now, updatedAt: now }, ...state.transactions],
+        }))
+        return id
+      },
+
+      updateFinanceTransaction: (id, patch) =>
+        set((state) => ({
+          transactions: state.transactions.map((transaction) =>
+            transaction.id === id
+              ? { ...transaction, ...patch, updatedAt: nowISO() }
+              : transaction,
+          ),
+        })),
+
+      removeFinanceTransaction: (id) =>
+        set((state) => ({
+          transactions: state.transactions.filter((transaction) => transaction.id !== id),
+        })),
+
       addProject: (input) => {
         const id = nid("proj")
         const now = nowISO()
@@ -893,6 +924,7 @@ export const useNexora = create<Store>()(
               color: input.color ?? "accent",
               order: s.directions.length,
               description: input.description,
+              history: [{ at: now, change: "Направление создано" }],
             },
           ],
         }))
@@ -900,9 +932,27 @@ export const useNexora = create<Store>()(
       },
 
       updateDirection: (id, patch) =>
-        set((s) => ({
-          directions: s.directions.map((d) => (d.id === id ? { ...d, ...patch, updatedAt: nowISO() } : d)),
-        })),
+        set((s) => {
+          const existing = s.directions.find((direction) => direction.id === id)
+          if (!existing) return s
+          const changedFields = Object.entries(patch)
+            .filter(([key, value]) => key !== "history" && JSON.stringify(existing[key as keyof Direction]) !== JSON.stringify(value))
+            .map(([key]) => key === "title" ? "название" : key === "description" ? "описание" : key === "color" ? "цвет" : key)
+          if (!changedFields.length) return s
+          const now = nowISO()
+          const change = "Изменено: " + changedFields.join(", ")
+          const previousHistory = existing.history ?? []
+          const last = previousHistory[previousHistory.length - 1]
+          const recentSameChange = last && last.change === change && Date.parse(now) - Date.parse(last.at) < 120_000
+          const history = recentSameChange
+            ? [...previousHistory.slice(0, -1), { at: now, change }]
+            : [...previousHistory, { at: now, change }].slice(-100)
+          return {
+            directions: s.directions.map((direction) => direction.id === id
+              ? { ...direction, ...patch, updatedAt: now, history }
+              : direction),
+          }
+        }),
 
       addHabit: (input) => {
         const id = nid("hab")

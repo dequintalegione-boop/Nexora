@@ -11,7 +11,7 @@ import { isDoneLog, isScheduled, isTodayTask, logKey, logMap, projectProgress } 
 import { pickNextAction } from "@/lib/nexora/next-action"
 import { weightsFromSettings } from "./productivity-settings"
 import { cn } from "@/lib/cn"
-import { IconCheck, IconPlus, IconSparkle } from "./icons"
+import { IconCheck, IconSparkle } from "./icons"
 import { Button, Card, Input, Meter, Ring } from "./ui"
 import { RemindersCard } from "./reminders-card"
 

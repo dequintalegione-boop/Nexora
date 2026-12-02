@@ -21,6 +21,7 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as TimerRouteImport } from './routes/timer'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
+import { Route as FinanceRouteImport } from './routes/finance'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -82,6 +83,11 @@ const AnalyticsRoute = AnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FinanceRoute = FinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/tasks': typeof TasksRoute
   '/timer': typeof TimerRoute
   '/analytics': typeof AnalyticsRoute
+  '/finance': typeof FinanceRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/tasks': typeof TasksRoute
   '/timer': typeof TimerRoute
   '/analytics': typeof AnalyticsRoute
+  '/finance': typeof FinanceRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/tasks': typeof TasksRoute
   '/timer': typeof TimerRoute
   '/analytics': typeof AnalyticsRoute
+  '/finance': typeof FinanceRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/timer'
     | '/analytics'
+    | '/finance'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/timer'
     | '/analytics'
+    | '/finance'
   id:
     | '__root__'
     | '/'
@@ -169,6 +180,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/timer'
     | '/analytics'
+    | '/finance'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -184,6 +196,7 @@ export interface RootRouteChildren {
   TasksRoute: typeof TasksRoute
   TimerRoute: typeof TimerRoute
   AnalyticsRoute: typeof AnalyticsRoute
+  FinanceRoute: typeof FinanceRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -258,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AnalyticsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/finance': {
+      id: '/finance'
+      path: '/finance'
+      fullPath: '/finance'
+      preLoaderRoute: typeof FinanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/literature': {
       id: '/literature'
       path: '/literature'
@@ -288,6 +308,7 @@ const rootRouteChildren: RootRouteChildren = {
   TasksRoute: TasksRoute,
   TimerRoute: TimerRoute,
   AnalyticsRoute: AnalyticsRoute,
+  FinanceRoute: FinanceRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

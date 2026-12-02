@@ -137,6 +137,10 @@ const sampleData: Persisted = {
   sessions: [
     { id: "session-1", createdAt: "2026-01-02T10:00:00.000Z", updatedAt: "2026-01-02T10:00:00.000Z", kind: "focus", startedAt: "2026-01-02T09:00:00.000Z", endedAt: "2026-01-02T10:00:00.000Z", taskId: "task-1", durationMinutes: 60 },
   ],
+  transactions: [
+    { id: "transaction-1", kind: "income", amount: 1250, currency: "EUR", category: "Услуги", date: "2026-01-02", projectId: "project-1", directionId: "direction-1", description: "Оплата проекта", createdAt: "2026-01-02T12:00:00.000Z", updatedAt: "2026-01-02T12:00:00.000Z" },
+    { id: "transaction-2", kind: "expense", amount: 180, currency: "EUR", category: "Материалы", date: "2026-01-03", projectId: "project-1", directionId: "direction-1", createdAt: "2026-01-03T12:00:00.000Z", updatedAt: "2026-01-03T12:00:00.000Z" },
+  ],
   activeTimer: { kind: "focus", startedAt: "2026-01-02T10:00:00.000Z", sessionStartedAt: "2026-01-02T09:30:00.000Z", taskId: "task-1", accumulatedMs: 1800000 },
   settings: {
     initialized: true,
