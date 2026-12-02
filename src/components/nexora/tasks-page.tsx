@@ -481,7 +481,7 @@ export function TasksPage() {
             className="min-h-24"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-muted">Пустые строки будут пропущены · Ctrl+Enter для добавления</span>
+            <span className="text-xs text-muted">Пустые строки будут пропущены · Ctrl/Cmd+Enter для добавления</span>
             <Button size="sm" onClick={createTasksFromList} disabled={!newTaskListText.split(/\r?\n/).some((line) => line.trim())}>
               Добавить задачи
             </Button>
