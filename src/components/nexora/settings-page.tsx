@@ -327,8 +327,10 @@ export function SettingsPage() {
     )
     if (confirmation !== "УДАЛИТЬ") return
 
+    let legacyDatabaseDeleted = false
     try {
       await db.delete()
+      legacyDatabaseDeleted = true
     } catch (error) {
       console.error("Не удалось удалить устаревшую локальную базу Nexora:", error)
     }
@@ -361,7 +363,7 @@ export function SettingsPage() {
     })
     setImportPreview(null)
     setImportError("")
-    setImportNotice("Все данные Nexora удалены. Приложение готово к работе с чистого профиля.")
+    setImportNotice(legacyDatabaseDeleted\n      ? "Все данные Nexora удалены. Приложение готово к работе с чистого профиля."\n      : "Основной профиль очищен, но старую базу IndexedDB удалить не удалось. Закройте другие окна Nexora и повторите удаление.")
     setCsvPreview(null)
     setCsvError("")
     setCsvNotice("")
