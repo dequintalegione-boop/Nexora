@@ -37,6 +37,11 @@ function saveRecords(records: AutomaticBackupRecord[], retention: number): Autom
   return limited
 }
 
+export function clearAutomaticBackups(): void {
+  localStorage.removeItem(STORAGE_KEY)
+  window.dispatchEvent(new Event("nexora:automatic-backups-changed"))
+}
+
 export function trimAutomaticBackups(retention?: number): AutomaticBackupRecord[] {
   const setting = useNexora.getState().settings.automaticBackupRetention
   const limit = safeRetention(retention ?? setting)
