@@ -1,18 +1,20 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { ArrowDownLeft, ArrowUpRight, Download, Pencil, Plus, Trash2, Wallet } from "lucide-react"
-import { useNexora } from "@/lib/nexora/store"
+import { DEFAULT_FINANCE_CURRENCIES, DEFAULT_FINANCE_EXPENSE_CATEGORIES, DEFAULT_FINANCE_INCOME_CATEGORIES, useNexora } from "@/lib/nexora/store"
 import type { FinanceCurrency, FinanceKind, FinanceTransaction } from "@/lib/nexora/types"
 import { Button, Card, Input, Select, Textarea } from "./ui"
 
-const CATEGORIES: Record<FinanceKind, string[]> = {
-  income: ["Зарплата", "Продажи", "Услуги", "Инвестиции", "Подарок", "Другое"],
-  expense: ["Продукты", "Транспорт", "Жильё", "Покупки", "Подписки", "Здоровье", "Обучение", "Другое"],
-}
 const today = () => {
   const date = new Date()
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-")
 }
-const money = (value: number, currency: FinanceCurrency) => new Intl.NumberFormat("ru-RU", { style: "currency", currency, maximumFractionDigits: 2 }).format(value)
+const money = (value: number, currency: FinanceCurrency) => {
+  try {
+    return new Intl.NumberFormat("ru-RU", { style: "currency", currency, maximumFractionDigits: 2 }).format(value)
+  } catch {
+    return value.toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " " + currency
+  }
+}
 
 export function FinancePage() {
   const transactions = useNexora((state) => state.transactions)
@@ -21,10 +23,17 @@ export function FinancePage() {
   const removeTransaction = useNexora((state) => state.removeFinanceTransaction)
   const projects = useNexora((state) => state.projects)
   const directions = useNexora((state) => state.directions)
+  const settings = useNexora((state) => state.settings)
+  const currencies = settings.financeCurrencies?.length ? settings.financeCurrencies : DEFAULT_FINANCE_CURRENCIES
+  const incomeCategories = settings.financeIncomeCategories?.length ? settings.financeIncomeCategories : DEFAULT_FINANCE_INCOME_CATEGORIES
+  const expenseCategories = settings.financeExpenseCategories?.length ? settings.financeExpenseCategories : DEFAULT_FINANCE_EXPENSE_CATEGORIES
+  const defaultCurrency = currencies.includes(settings.financeDefaultCurrency ?? "")
+    ? settings.financeDefaultCurrency as FinanceCurrency
+    : currencies[0]
 
   const [kind, setKind] = useState<FinanceKind>("expense")
   const [amount, setAmount] = useState("")
-  const [currency, setCurrency] = useState<FinanceCurrency>("EUR")
+  const [currency, setCurrency] = useState<FinanceCurrency>(defaultCurrency ?? "EUR")
   const [category, setCategory] = useState("Продукты")
   const [date, setDate] = useState(today())
   const [projectId, setProjectId] = useState("")
@@ -33,6 +42,14 @@ export function FinancePage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [filter, setFilter] = useState<"all" | FinanceKind>("all")
   const [error, setError] = useState("")
+
+  const categoryOptions = kind === "income" ? incomeCategories : expenseCategories
+  const currencyOptions = editingId && !currencies.includes(currency) ? [...currencies, currency] : currencies
+
+  useEffect(() => {
+    if (!editingId && !currencies.includes(currency)) setCurrency(defaultCurrency ?? "EUR")
+    if (!editingId && !categoryOptions.includes(category)) setCategory(categoryOptions[0] ?? "Другое")
+  }, [currencies, defaultCurrency, categoryOptions, currency, category, editingId])
 
   const totals = useMemo(() => {
     const byCurrency = new Map<FinanceCurrency, { income: number; expense: number }>()
@@ -46,7 +63,7 @@ export function FinancePage() {
 
   const reset = () => {
     setEditingId(null); setAmount(""); setDescription(""); setProjectId(""); setDirectionId("")
-    setDate(today()); setKind("expense"); setCurrency("EUR"); setCategory("Продукты"); setError("")
+    setDate(today()); setKind("expense"); setCurrency(defaultCurrency ?? "EUR"); setCategory(expenseCategories[0] ?? "Другое"); setError("")
   }
 
   const save = () => {
@@ -97,13 +114,13 @@ export function FinancePage() {
     <Card className="space-y-4 p-4 md:p-5">
       <div className="flex items-center gap-2"><Wallet size={18}/><h2 className="font-medium">{editingId ? "Редактировать операцию" : "Новая операция"}</h2></div>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant={kind === "income" ? "primary" : "secondary"} onClick={() => { setKind("income"); setCategory("Продажи") }}><ArrowDownLeft size={15}/> Доход</Button>
-        <Button size="sm" variant={kind === "expense" ? "primary" : "secondary"} onClick={() => { setKind("expense"); setCategory("Продукты") }}><ArrowUpRight size={15}/> Расход</Button>
+        <Button size="sm" variant={kind === "income" ? "primary" : "secondary"} onClick={() => { setKind("income"); setCategory(incomeCategories[0] ?? "Другое") }}><ArrowDownLeft size={15}/> Доход</Button>
+        <Button size="sm" variant={kind === "expense" ? "primary" : "secondary"} onClick={() => { setKind("expense"); setCategory(expenseCategories[0] ?? "Другое") }}><ArrowUpRight size={15}/> Расход</Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="space-y-1 text-xs text-muted">Сумма<Input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0,00"/></label>
-        <label className="space-y-1 text-xs text-muted">Валюта<Select value={currency} onChange={(event) => setCurrency(event.target.value as FinanceCurrency)}><option value="EUR">EUR · €</option><option value="RUB">RUB · ₽</option><option value="USD">USD · $</option></Select></label>
-        <label className="space-y-1 text-xs text-muted">Категория<Select value={category} onChange={(event) => setCategory(event.target.value)}>{CATEGORIES[kind].map((value) => <option key={value}>{value}</option>)}</Select></label>
+        <label className="space-y-1 text-xs text-muted">Валюта<Select value={currency} onChange={(event) => setCurrency(event.target.value as FinanceCurrency)}>{currencyOptions.map((code) => <option key={code} value={code}>{code}</option>)}</Select></label>
+        <label className="space-y-1 text-xs text-muted">Категория<Select value={category} onChange={(event) => setCategory(event.target.value)}>{[...new Set([...categoryOptions, ...(editingId && !categoryOptions.includes(category) ? [category] : [])])].map((value) => <option key={value}>{value}</option>)}</Select></label>
         <label className="space-y-1 text-xs text-muted">Дата<Input type="date" value={date} onChange={(event) => setDate(event.target.value)}/></label>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">

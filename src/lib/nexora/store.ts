@@ -53,6 +53,10 @@ function localDateISO(date = new Date()): string {
   ].join("-")
 }
 
+export const DEFAULT_FINANCE_CURRENCIES = ["EUR", "RUB", "USD"]
+export const DEFAULT_FINANCE_INCOME_CATEGORIES = ["Зарплата", "Продажи", "Услуги", "Инвестиции", "Подарок", "Другое"]
+export const DEFAULT_FINANCE_EXPENSE_CATEGORIES = ["Продукты", "Транспорт", "Жильё", "Покупки", "Подписки", "Здоровье", "Обучение", "Другое"]
+
 export function defaultSettings(): Settings {
   const order = WIDGETS.map((w) => w.id)
   return {
@@ -65,6 +69,10 @@ export function defaultSettings(): Settings {
     widgetOrder: order,
     hiddenWidgets: [],
     notificationsEnabled: false,
+    financeCurrencies: [...DEFAULT_FINANCE_CURRENCIES],
+    financeDefaultCurrency: "EUR",
+    financeIncomeCategories: [...DEFAULT_FINANCE_INCOME_CATEGORIES],
+    financeExpenseCategories: [...DEFAULT_FINANCE_EXPENSE_CATEGORIES],
     pomodoro: { ...DEFAULT_POMODORO_SETTINGS },
     calendarSnapMinutes: 15,
     calendarPixelsPerHour: 88,

@@ -1,7 +1,9 @@
 import { useRef, useState } from "react"
 import type { ChangeEvent } from "react"
-import { useNexora } from "@/lib/nexora/store"
-import { useUI } from "@/lib/nexora/ui-store"
+import { DEFAULT_FINANCE_CURRENCIES, DEFAULT_FINANCE_EXPENSE_CATEGORIES, DEFAULT_FINANCE_INCOME_CATEGORIES, defaultSettings, useNexora } from "@/lib/nexora/store"
+import { DEFAULT_TASK_TABLE_COLUMNS, useUI } from "@/lib/nexora/ui-store"
+import { db } from "@/db"
+import { CURRENT_SCHEMA_VERSION } from "@/lib/nexora/migrate"
 import {
   createNexoraBackup,
   MAX_BACKUP_FILE_BYTES,
@@ -303,6 +305,148 @@ function PriorityCatalogEditor() {
   )
 }
 
+
+function FinanceCategoryEditor({
+  title,
+  values,
+  onChange,
+}: {
+  title: string
+  values: string[]
+  onChange: (values: string[]) => void
+}) {
+  const [draft, setDraft] = useState("")
+
+  const add = () => {
+    const value = draft.trim()
+    if (!value || values.some((item) => item.toLocaleLowerCase() === value.toLocaleLowerCase())) return
+    onChange([...values, value])
+    setDraft("")
+  }
+
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-medium">{title}</h3>
+      <div className="space-y-2">
+        {values.map((value, index) => (
+          <div key={index} className="flex items-center gap-2">
+            <Input
+              className="min-w-0 flex-1"
+              value={value}
+              onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? event.target.value : item))}
+              aria-label={title + " — категория " + (index + 1)}
+            />
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={values.length <= 1}
+              onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))}
+              aria-label={"Удалить категорию " + value}
+            >
+              Удалить
+            </Button>
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        <Input
+          className="min-w-0 flex-1"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); add() } }}
+          placeholder="Новая категория"
+        />
+        <Button size="sm" onClick={add} disabled={!draft.trim()}>Добавить</Button>
+      </div>
+    </div>
+  )
+}
+
+function FinanceSettingsEditor() {
+  const settings = useNexora((state) => state.settings)
+  const updateSettings = useNexora((state) => state.updateSettings)
+  const [currencyDraft, setCurrencyDraft] = useState("")
+  const currencies = settings.financeCurrencies?.length ? settings.financeCurrencies : DEFAULT_FINANCE_CURRENCIES
+  const incomeCategories = settings.financeIncomeCategories?.length ? settings.financeIncomeCategories : DEFAULT_FINANCE_INCOME_CATEGORIES
+  const expenseCategories = settings.financeExpenseCategories?.length ? settings.financeExpenseCategories : DEFAULT_FINANCE_EXPENSE_CATEGORIES
+  const defaultCurrency = currencies.includes(settings.financeDefaultCurrency ?? "")
+    ? settings.financeDefaultCurrency as string
+    : currencies[0]
+
+  const addCurrency = () => {
+    const code = currencyDraft.trim().toUpperCase()
+    if (!/^[A-Z]{3}$/.test(code) || currencies.includes(code)) return
+    updateSettings({
+      financeCurrencies: [...currencies, code],
+      financeDefaultCurrency: defaultCurrency ?? code,
+    })
+    setCurrencyDraft("")
+  }
+
+  const removeCurrency = (code: string) => {
+    if (currencies.length <= 1) return
+    const next = currencies.filter((item) => item !== code)
+    updateSettings({
+      financeCurrencies: next,
+      financeDefaultCurrency: defaultCurrency === code ? next[0] : defaultCurrency,
+    })
+  }
+
+  return (
+    <div className="space-y-4">
+      <Card className="space-y-3 p-4">
+        <div>
+          <h2 className="font-medium">Валюты</h2>
+          <p className="mt-1 text-xs text-muted">Добавляй валюты по трёхбуквенному коду ISO 4217: EUR, USD, RUB, GBP, PLN и другие. Удаление валюты не меняет уже сохранённые операции.</p>
+        </div>
+        <label className="block space-y-1 text-xs text-muted">
+          Валюта по умолчанию
+          <Select value={defaultCurrency} onChange={(event) => updateSettings({ financeDefaultCurrency: event.target.value })}>
+            {currencies.map((code) => <option key={code} value={code}>{code}</option>)}
+          </Select>
+        </label>
+        <div className="space-y-2">
+          {currencies.map((code) => (
+            <div key={code} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
+              <span className="text-sm font-medium">{code}{code === defaultCurrency ? <span className="ml-2 text-xs text-muted">По умолчанию</span> : null}</span>
+              <Button size="sm" variant="ghost" disabled={currencies.length <= 1} onClick={() => removeCurrency(code)}>Удалить</Button>
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <Input
+            className="min-w-0 flex-1 uppercase"
+            value={currencyDraft}
+            maxLength={3}
+            onChange={(event) => setCurrencyDraft(event.target.value.replace(/[^a-z]/gi, "").toUpperCase())}
+            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCurrency() } }}
+            placeholder="Например, GBP"
+          />
+          <Button size="sm" onClick={addCurrency} disabled={!/^[A-Z]{3}$/.test(currencyDraft) || currencies.includes(currencyDraft)}>Добавить</Button>
+        </div>
+      </Card>
+
+      <Card className="space-y-5 p-4">
+        <div>
+          <h2 className="font-medium">Категории операций</h2>
+          <p className="mt-1 text-xs text-muted">Переименовывай существующие категории, добавляй свои или удаляй ненужные. Старые операции сохранят прежние названия.</p>
+        </div>
+        <FinanceCategoryEditor
+          title="Категории доходов"
+          values={incomeCategories}
+          onChange={(values) => updateSettings({ financeIncomeCategories: values })}
+        />
+        <div className="border-t border-border" />
+        <FinanceCategoryEditor
+          title="Категории расходов"
+          values={expenseCategories}
+          onChange={(values) => updateSettings({ financeExpenseCategories: values })}
+        />
+      </Card>
+    </div>
+  )
+}
+
 export function SettingsPage() {
   const settings = useNexora((s) => s.settings)
   const tasks = useNexora((s) => s.tasks)
@@ -318,7 +462,59 @@ export function SettingsPage() {
   const [csvError, setCsvError] = useState("")
   const [csvNotice, setCsvNotice] = useState("")
   const [csvConflictMode, setCsvConflictMode] = useState<TaskCsvConflictMode>("skip")
-  const [activeSettingsTab, setActiveSettingsTab] = useState<"general" | "tasks" | "reminders" | "automation" | "data" | "personal">("general")
+  const [activeSettingsTab, setActiveSettingsTab] = useState<"general" | "tasks" | "reminders" | "automation" | "data" | "personal" | "finance">("general")
+
+  const deleteAllData = async () => {
+    const confirmation = window.prompt(
+      "Это действие безвозвратно удалит все задачи, проекты, финансы, привычки, цели, книги, записи дневника, настройки и локальные данные Nexora. Перед продолжением введите УДАЛИТЬ.",
+    )
+    if (confirmation !== "УДАЛИТЬ") return
+
+    let legacyDatabaseDeleted = false
+    try {
+      await db.delete()
+      legacyDatabaseDeleted = true
+    } catch (error) {
+      console.error("Не удалось удалить устаревшую локальную базу Nexora:", error)
+    }
+
+    useNexora.getState().replaceAll({
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      directions: [],
+      projects: [],
+      tasks: [],
+      habits: [],
+      habitLogs: [],
+      entries: [],
+      goals: [],
+      literature: [],
+      transactions: [],
+      sessions: [],
+      activeTimer: null,
+      settings: { ...defaultSettings(), initialized: true },
+      automationRules: [],
+      automationRuns: [],
+    })
+    useUI.setState({
+      taskId: null,
+      taskOccurrence: null,
+      savedTaskViews: [],
+      taskTableColumns: [...DEFAULT_TASK_TABLE_COLUMNS],
+      kanbanGroupBy: "status",
+      taskTemplates: [],
+      timelineNotes: [],
+    })
+    setImportPreview(null)
+    setImportError("")
+    setImportNotice(
+      legacyDatabaseDeleted
+        ? "Все данные Nexora удалены. Приложение готово к работе с чистого профиля."
+        : "Основной профиль очищен, но старую базу IndexedDB удалить не удалось. Закройте другие окна Nexora и повторите удаление.",
+    )
+    setCsvPreview(null)
+    setCsvError("")
+    setCsvNotice("")
+  }
   const existingTaskIds = new Set(tasks.map((task) => task.id))
   const csvConflictCount = csvPreview?.tasks.filter((task) => existingTaskIds.has(task.id)).length ?? 0
 
@@ -447,7 +643,7 @@ export function SettingsPage() {
       <h1 className="text-2xl font-semibold">Настройки</h1>
       <nav aria-label="Разделы настроек" className="flex gap-2 overflow-x-auto border-b border-border pb-2">
         {([
-          ["general", "Основные"], ["tasks", "Задачи"], ["reminders", "Напоминания"], ["automation", "Автоматизация"], ["personal", "Персонализация"], ["data", "Данные"],
+          ["general", "Основные"], ["tasks", "Задачи"], ["finance", "Финансы"], ["reminders", "Напоминания"], ["automation", "Автоматизация"], ["personal", "Персонализация"], ["data", "Данные"],
         ] as const).map(([id, label]) => <button key={id} type="button" onClick={() => setActiveSettingsTab(id)} className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${activeSettingsTab === id ? "bg-white/10 text-foreground" : "text-muted hover:bg-white/5 hover:text-foreground"}`}>{label}</button>)}
       </nav>
 
@@ -532,7 +728,7 @@ export function SettingsPage() {
 
       </>}
 
-      {activeSettingsTab === "automation" && <AutomationSettingsCard />}
+      {activeSettingsTab === "finance" && <FinanceSettingsEditor />}\n\n      {activeSettingsTab === "automation" && <AutomationSettingsCard />}
 
       {activeSettingsTab === "reminders" && <>
       <Card className="p-4 space-y-4">
@@ -671,6 +867,19 @@ export function SettingsPage() {
             }}
           >
             Загрузить демо-данные за 6 месяцев
+          </Button>
+        </div>
+        <div className="mt-4 space-y-2 rounded-xl border border-red-500/30 bg-red-500/5 p-3">
+          <div>
+            <h3 className="text-sm font-medium text-red-400">Удаление всех данных</h3>
+            <p className="mt-1 text-xs text-muted">
+              Безвозвратно удаляет локальный профиль, включая задачи, проекты, финансы, книги, привычки,
+              дневник, настройки и сохранённые представления. Сначала экспортируйте JSON-бэкап, если хотите
+              иметь возможность восстановить данные.
+            </p>
+          </div>
+          <Button variant="secondary" className="border-red-500/40 text-red-400 hover:bg-red-500/10" onClick={deleteAllData}>
+            Удалить все данные
           </Button>
         </div>
         <input

@@ -52,7 +52,7 @@ export type DirectionColor = "accent" | "ok" | "warn"
 export type SessionKind = "free" | "focus" | "break"
 
 export type FinanceKind = "income" | "expense"
-export type FinanceCurrency = "RUB" | "EUR" | "USD"
+export type FinanceCurrency = string
 
 export interface FinanceTransaction {
   id: ID
@@ -462,6 +462,11 @@ export interface Settings {
   /** Full priority catalog (built-in + custom). */
   taskPriorities?: PriorityDefinition[]
   notificationsEnabled?: boolean
+  /** User-managed finance currency and category catalogs. */
+  financeCurrencies?: FinanceCurrency[]
+  financeDefaultCurrency?: FinanceCurrency
+  financeIncomeCategories?: string[]
+  financeExpenseCategories?: string[]
   /** In-app and browser notification categories; absent keys default to enabled. */
   reminderPreferences?: ReminderPreferences
   /** Bounded day-scoped keys for suggestion notifications already delivered. */

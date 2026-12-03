@@ -106,7 +106,7 @@ function validateFinanceRecords(records: Record<string, unknown>[]): void {
     if (typeof transaction.amount !== "number" || !Number.isFinite(transaction.amount) || transaction.amount <= 0) {
       fail("Сумма финансовой операции должна быть положительным числом.")
     }
-    if (transaction.currency !== "RUB" && transaction.currency !== "EUR" && transaction.currency !== "USD") {
+    if (typeof transaction.currency !== "string" || !/^[A-Z]{3}$/.test(transaction.currency)) {
       fail("У финансовой операции указана неизвестная валюта.")
     }
     if (typeof transaction.category !== "string" || !transaction.category.trim()) {
@@ -270,6 +270,17 @@ function validateSettings(value: unknown): Settings {
   }
   if (!Array.isArray(value.hiddenWidgets) || !value.hiddenWidgets.every((item) => typeof item === "string")) {
     fail("Список скрытых виджетов в настройках имеет неверный формат.")
+  }
+  for (const field of ["financeCurrencies", "financeIncomeCategories", "financeExpenseCategories"]) {
+    if (value[field] !== undefined && (!Array.isArray(value[field]) || !(value[field] as unknown[]).every((item) => typeof item === "string" && item.trim()))) {
+      fail("Каталог финансовых настроек «" + field + "» должен быть массивом непустых строк.")
+    }
+  }
+  if (value.financeCurrencies !== undefined && !(value.financeCurrencies as string[]).every((currency) => /^[A-Z]{3}$/.test(currency))) {
+    fail("Коды валют должны состоять из трёх заглавных латинских букв, например GBP или PLN.")
+  }
+  if (value.financeDefaultCurrency !== undefined && (typeof value.financeDefaultCurrency !== "string" || !/^[A-Z]{3}$/.test(value.financeDefaultCurrency))) {
+    fail("Основная валюта должна быть указана трёхбуквенным кодом, например EUR.")
   }
   if (value.taskStatuses !== undefined && !Array.isArray(value.taskStatuses)) {
     fail("Каталог статусов задач имеет неверный формат.")
