@@ -83,7 +83,7 @@ function periodHasElapsed(last: string | undefined, interval: "daily" | "weekly"
   return now.getTime() >= next.getTime()
 }
 
-export function runAutomaticBackupIfDue(): void {
+export async function runAutomaticBackupIfDue(): Promise<void> {
   const settings = useNexora.getState().settings
   trimAutomaticBackups(safeRetention(settings.automaticBackupRetention))
   if (settings.automaticBackupsEnabled === false) return
