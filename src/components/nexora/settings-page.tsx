@@ -1,6 +1,8 @@
 import { useRef, useState } from "react"
 import type { ChangeEvent } from "react"
-import { useNexora } from "@/lib/nexora/store"
+import { defaultSettings, useNexora } from "@/lib/nexora/store"
+import { db } from "@/db"
+import { clearAutomaticBackups } from "@/lib/nexora/automatic-backup"
 import { useUI } from "@/lib/nexora/ui-store"
 import {
   createNexoraBackup,
@@ -321,6 +323,51 @@ export function SettingsPage() {
   const [activeSettingsTab, setActiveSettingsTab] = useState<"general" | "tasks" | "reminders" | "automation" | "data" | "personal">("general")
   const existingTaskIds = new Set(tasks.map((task) => task.id))
   const csvConflictCount = csvPreview?.tasks.filter((task) => existingTaskIds.has(task.id)).length ?? 0
+
+  const deleteAllData = async () => {
+    const confirmation = window.prompt(
+      "Это удалит все данные Nexora, настройки, старую локальную базу и сохранённые автокопии. Сначала экспортируйте JSON-бэкап, если он нужен. Для подтверждения введите УДАЛИТЬ.",
+    )
+    if (confirmation !== "УДАЛИТЬ") return
+
+    try {
+      await db.delete()
+      clearAutomaticBackups()
+      useUI.setState({
+        taskId: null,
+        taskOccurrence: null,
+        savedTaskViews: [],
+        taskTableColumns: ["title", "status", "priority", "dueDate", "projects"],
+        kanbanGroupBy: "status",
+        taskTemplates: [],
+        timelineNotes: [],
+      })
+      useNexora.getState().replaceAll({
+        directions: [],
+        projects: [],
+        tasks: [],
+        habits: [],
+        habitLogs: [],
+        entries: [],
+        goals: [],
+        literature: [],
+        sessions: [],
+        transactions: [],
+        activeTimer: null,
+        automationRules: [],
+        automationRuns: [],
+        settings: { ...defaultSettings(), initialized: true },
+      })
+      setImportNotice("Все данные Nexora и локальные резервные копии удалены.")
+      setImportError("")
+      setCsvNotice("")
+      setCsvError("")
+      setImportPreview(null)
+      setCsvPreview(null)
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : "Не удалось удалить все данные.")
+    }
+  }
 
   const exportBackup = () => {
     const data = useNexora.getState()
@@ -673,6 +720,18 @@ export function SettingsPage() {
             Загрузить демо-данные за 6 месяцев
           </Button>
         </div>
+        <Card className="space-y-3 border-red-500/30 p-4">
+          <div>
+            <h2 className="font-medium text-red-300">Опасная зона</h2>
+            <p className="mt-1 text-xs text-muted">
+              Удаляются задачи, проекты, привычки, дневник, финансы, таймер, настройки, данные интерфейса,
+              старая IndexedDB-база и автокопии. Действие нельзя отменить.
+            </p>
+          </div>
+          <Button variant="secondary" className="border-red-500/40 text-red-300 hover:bg-red-500/10" onClick={() => void deleteAllData()}>
+            Удалить все данные
+          </Button>
+        </Card>
         <input
           ref={backupInputRef}
           type="file"
