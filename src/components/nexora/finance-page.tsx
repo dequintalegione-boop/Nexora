@@ -24,7 +24,7 @@ export function FinancePage() {
 
   const [kind, setKind] = useState<FinanceKind>("expense")
   const [amount, setAmount] = useState("")
-  const [currency, setCurrency] = useState<FinanceCurrency>("EUR")
+  const [currency, setCurrency] = useState<FinanceCurrency>("RUB")
   const [category, setCategory] = useState("Продукты")
   const [date, setDate] = useState(today())
   const [projectId, setProjectId] = useState("")
@@ -46,7 +46,7 @@ export function FinancePage() {
 
   const reset = () => {
     setEditingId(null); setAmount(""); setDescription(""); setProjectId(""); setDirectionId("")
-    setDate(today()); setKind("expense"); setCurrency("EUR"); setCategory("Продукты"); setError("")
+    setDate(today()); setKind("expense"); setCurrency("RUB"); setCategory("Продукты"); setError("")
   }
 
   const save = () => {
