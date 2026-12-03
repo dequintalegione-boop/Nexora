@@ -79,7 +79,11 @@ function periodHasElapsed(last: string | undefined, interval: "daily" | "weekly"
   if (interval === "daily") return now.getTime() - previous.getTime() >= 24 * 60 * 60 * 1000
   if (interval === "weekly") return now.getTime() - previous.getTime() >= 7 * 24 * 60 * 60 * 1000
   const next = new Date(previous)
+  const dayOfMonth = next.getDate()
+  next.setDate(1)
   next.setMonth(next.getMonth() + 1)
+  const lastDayOfMonth = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()
+  next.setDate(Math.min(dayOfMonth, lastDayOfMonth))
   return now.getTime() >= next.getTime()
 }
 
