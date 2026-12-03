@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button, Card, Select } from "./ui"
 import { useNexora } from "@/lib/nexora/store"
 import {
@@ -18,6 +18,12 @@ export function AutomaticBackupSettingsCard() {
   const settings = useNexora((state) => state.settings)
   const [records, setRecords] = useState<AutomaticBackupRecord[]>(() => getAutomaticBackupRecords())
   const [message, setMessage] = useState("")
+
+  useEffect(() => {
+    const refresh = () => setRecords(getAutomaticBackupRecords())
+    window.addEventListener("nexora:automatic-backups-changed", refresh)
+    return () => window.removeEventListener("nexora:automatic-backups-changed", refresh)
+  }, [])
   const [busy, setBusy] = useState(false)
   const enabled = settings.automaticBackupsEnabled ?? true
   const retention = Math.min(20, Math.max(1, settings.automaticBackupRetention ?? 5))
