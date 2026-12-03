@@ -519,6 +519,14 @@ export interface Settings {
   kanbanWipLimits?: Record<string, number>
   /** Saved weekly focus records; missing entries leave the week in suggestion mode. */
   weeklyPlans?: WeeklyPlanningPreferences[]
+  /** Whether automatic local backups are enabled. Missing means enabled for existing profiles. */
+  automaticBackupsEnabled?: boolean
+  /** Interval between automatic backups. */
+  automaticBackupInterval?: "daily" | "weekly" | "monthly"
+  /** Maximum number of local backup snapshots to retain (1–20). */
+  automaticBackupRetention?: number
+  /** Date/time of the last successful automatic or manual backup. */
+  lastSuccessfulBackupAt?: string
 }
 
 export interface Persisted {

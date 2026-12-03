@@ -7,6 +7,7 @@ import { defaultSettings, useNexora } from "@/lib/nexora/store"
 import { createAppInitializer } from "@/lib/nexora/app-initialization"
 import type { LegacyProfileSnapshot } from "@/lib/nexora/legacy-migration"
 import type { Persisted } from "@/lib/nexora/types"
+import { runAutomaticBackupIfDue } from "@/lib/nexora/automatic-backup"
 
 const initializeApp = createAppInitializer({
   isInitialized: () => useNexora.getState().settings.initialized,
@@ -108,6 +109,9 @@ export default function App() {
 
     initializeApp().then(
       () => {
+        void runAutomaticBackupIfDue().catch((error: unknown) => {
+          console.error("Не удалось создать локальную резервную копию:", error)
+        })
         if (active) setBoot({ status: "ready" })
       },
       (error: unknown) => {

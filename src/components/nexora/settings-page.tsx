@@ -29,6 +29,7 @@ import { WellbeingSettingsCard } from "./wellbeing-settings"
 import { ProductivitySettingsCard } from "./productivity-settings"
 import { CsvExportSettingsCard } from "./csv-export-settings"
 import { KanbanWipSettingsCard } from "./kanban-wip-settings"
+import { AutomaticBackupSettingsCard } from "./automatic-backup-settings"
 
 const REMINDER_CATEGORY_OPTIONS: Array<{ id: ReminderKind; label: string; detail: string }> = [
   { id: "task_due", label: "Срок задачи сегодня", detail: "Задачи, срок которых наступает сегодня" },
@@ -605,6 +606,7 @@ export function SettingsPage() {
       </>}
 
       {activeSettingsTab === "data" && <>
+      <AutomaticBackupSettingsCard />
       <Card className="p-4 space-y-3">
         <div>
           <h2 className="font-medium">Данные</h2>
