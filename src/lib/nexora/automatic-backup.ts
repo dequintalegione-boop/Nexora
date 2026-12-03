@@ -39,6 +39,7 @@ function saveRecords(records: AutomaticBackupRecord[], retention: number): Autom
 
 export function clearAutomaticBackups(): void {
   localStorage.removeItem(STORAGE_KEY)
+  window.dispatchEvent(new Event("nexora:automatic-backups-changed"))
 }
 
 export function trimAutomaticBackups(retention?: number): AutomaticBackupRecord[] {
