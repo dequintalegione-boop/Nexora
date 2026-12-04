@@ -38,6 +38,7 @@ import {
   IconSettings,
   IconTasks,
   IconTimer,
+  IconWallet,
 } from "./icons"
 import { EntitySearchPalette } from "./entity-search-palette"
 
@@ -74,7 +75,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Обзор",
     items: [
       { to: "/analytics", label: "Аналитика", icon: IconChart },
-      { to: "/finance", label: "Финансы", icon: IconChart },
+      { to: "/finance", label: "Финансы", icon: IconWallet },
       { to: "/settings", label: "Настройки", icon: IconSettings },
     ],
   },
@@ -366,6 +367,8 @@ export function Shell({ children }: { children: ReactNode }) {
                   <Link
                     to="/projects"
                     hash={`project-${encodeURIComponent(p.id)}`}
+                    hashScrollIntoView={false}
+                    resetScroll={false}
                     tabIndex={projectsOpen && !collapsed ? 0 : -1}
                     className="pressable flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[12.5px] text-white/45 hover:bg-white/[0.04] hover:text-white"
                   >
@@ -435,7 +438,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            data-tip="Поиск  ⌘K"
+            data-tip="Поиск"
             className="tip pressable mt-4 flex h-10 items-center rounded-xl border border-white/[0.08] bg-white/[0.03] pl-[11px] pr-2 text-sm text-white/35 hover:border-white/[0.16] hover:text-white/60"
           >
             <IconSearch width={16} height={16} className="shrink-0" />
@@ -447,7 +450,6 @@ export function Shell({ children }: { children: ReactNode }) {
             >
               Быстрый поиск
             </span>
-            <span className={cn("kbd transition-opacity duration-300", collapsed ? "opacity-0" : "opacity-100")}>⌘K</span>
           </button>
 
           {/* Навигация */}
@@ -583,7 +585,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       {/* ------------------------------ Контент ------------------------------ */}
       <main className="relative z-10 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pb-28 md:pb-0">
-        <div key={pathname} className="page-enter mx-auto w-full max-w-[1480px]">
+        <div key={pathname} className={cn("page-enter mx-auto w-full", pathname !== "/settings" && "max-w-[1480px]")}>
           {children}
         </div>
       </main>

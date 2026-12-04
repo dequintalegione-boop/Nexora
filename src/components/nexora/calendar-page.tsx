@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent } from "react"
+import { createPortal } from "react-dom"
 import { format } from "date-fns"
 import { useNavigate } from "@tanstack/react-router"
 import { ru } from "date-fns/locale"
@@ -89,6 +90,7 @@ export function CalendarPage() {
   const pendingCalendarChipFocusRef = useRef<{ taskId: string; day: string } | null>(null)
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null)
   const quickCreateTriggerRef = useRef<HTMLElement | null>(null)
+  const toolbarMenuRef = useRef<HTMLDivElement | null>(null)
   const panelTriggerRef = useRef<HTMLButtonElement | null>(null)
   const today = isoDate(now)
   const initial = parseISODate(today)
@@ -100,12 +102,11 @@ export function CalendarPage() {
   const [calendarKeyboardAnnouncement, setCalendarKeyboardAnnouncement] = useState("")
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null)
   const { showDue, showScheduled, showWeekends, showTimeEntries } = normalizeCalendarVisibilityPreferences(settings)
-  // Filter controls were removed from the calendar toolbar; ignore any legacy saved filters.
-  const filterProjectId = ""
-  const filterDirectionId = ""
-  const filterStatus = ""
-  const filterTag = ""
-  const filterPriority = ""
+  const filterProjectId = settings.calendarFilterProjectId ?? ""
+  const filterDirectionId = settings.calendarFilterDirectionId ?? ""
+  const filterStatus = settings.calendarFilterStatusId ?? ""
+  const filterTag = settings.calendarFilterTag ?? ""
+  const filterPriority = settings.calendarFilterPriorityId ?? ""
   const [dayCount, setDayCount] = useState(() => normalizeCalendarDayCount(settings.calendarDayCount))
   const [agendaDayCount, setAgendaDayCount] = useState(7)
   const [agendaStartDate, setAgendaStartDate] = useState(today)
@@ -139,6 +140,44 @@ export function CalendarPage() {
       })
     }
   }
+  useLayoutEffect(() => {
+    const trigger = panelTriggerRef.current
+    const menu = toolbarMenuRef.current
+    if (!panel || !trigger || !menu) return
+
+    const placeMenu = () => {
+      const gap = 8
+      const viewport = document.documentElement
+      const anchor = trigger.getBoundingClientRect()
+      const left = Math.max(gap, Math.min(anchor.left, viewport.clientWidth - menu.offsetWidth - gap))
+      const below = Math.max(0, viewport.clientHeight - anchor.bottom - 2 * gap)
+      const above = Math.max(0, anchor.top - 2 * gap)
+      const opensAbove = below < menu.scrollHeight && above > below
+
+      menu.style.left = `${left}px`
+      menu.style.top = opensAbove ? "auto" : `${Math.max(gap, anchor.bottom + gap)}px`
+      menu.style.bottom = opensAbove ? `${viewport.clientHeight - anchor.top + gap}px` : "auto"
+      menu.style.maxHeight = `${opensAbove ? above : below}px`
+    }
+    const dismissOutside = (event: globalThis.PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Node) || trigger.contains(target) || menu.contains(target)) return
+      panelTriggerRef.current = null
+      setPanel(null)
+    }
+
+    placeMenu()
+    menu.querySelector<HTMLElement>("select, input, button")?.focus({ preventScroll: true })
+    window.addEventListener("resize", placeMenu)
+    window.addEventListener("scroll", placeMenu, true)
+    document.addEventListener("pointerdown", dismissOutside)
+    return () => {
+      window.removeEventListener("resize", placeMenu)
+      window.removeEventListener("scroll", placeMenu, true)
+      document.removeEventListener("pointerdown", dismissOutside)
+    }
+  }, [panel])
+
   const [searchOpen, setSearchOpen] = useState(false)
   const [ctxMenu, setCtxMenu] = useState<{ task: CalendarTask; x: number; y: number } | null>(null)
   const ctxMenuTriggerRef = useRef<HTMLButtonElement | null>(null)
@@ -1585,8 +1624,8 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
               Фильтр
               {filterProjectId || filterDirectionId || filterStatus || filterTag || filterPriority ? <span className="nexora-calendar-tool-dot" /> : null}
             </button>
-            {panel === "filter" ? (
-              <div id="nexora-calendar-filter-panel" className="nexora-calendar-menu" role="dialog" aria-label="Фильтр">
+            {panel === "filter" ? createPortal(
+              <div ref={toolbarMenuRef} id="nexora-calendar-filter-panel" className="nexora-calendar-menu" role="dialog" aria-label="Фильтр">
                 <label className="nexora-calendar-menu-row">
                   <span>Проект</span>
                   <select className="nexora-calendar-control" value={filterProjectId} onChange={(event) => updateSettings({ calendarFilterProjectId: event.target.value })}>
@@ -1647,7 +1686,8 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                 >
                   Сбросить фильтры
                 </button>
-              </div>
+              </div>,
+              document.body,
             ) : null}
           </div>
 
@@ -1670,8 +1710,8 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
               <SlidersHorizontal size={14} />
               Свойства
             </button>
-            {panel === "properties" ? (
-              <div id="nexora-calendar-properties-panel" className="nexora-calendar-menu nexora-calendar-menu-wide" role="dialog" aria-label="Свойства календаря">
+            {panel === "properties" ? createPortal(
+              <div ref={toolbarMenuRef} id="nexora-calendar-properties-panel" className="nexora-calendar-menu nexora-calendar-menu-wide" role="dialog" aria-label="Свойства календаря">
                 <label className="nexora-calendar-menu-check">
                   <input type="checkbox" checked={showScheduled} onChange={(event) => updateSettings({ calendarShowScheduled: event.target.checked })} />
                   Запланировано
@@ -1764,7 +1804,8 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                     ))}
                   </select>
                 </label>
-              </div>
+              </div>,
+              document.body,
             ) : null}
           </div>
 
@@ -1849,8 +1890,6 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
           ))}
         </div>
       </div>
-
-      {panel ? <div className="nexora-calendar-backdrop" onPointerDown={() => closeToolbarPanel(true)} /> : null}
 
       <div className="nexora-calendar-card">
         {view === "year" ? (

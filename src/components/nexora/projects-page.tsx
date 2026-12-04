@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
+import { useNavigate, useRouterState } from "@tanstack/react-router"
 import { useNexora } from "@/lib/nexora/store"
 import { isoDate } from "@/lib/nexora/dates"
 import { canSetProjectParent, getProjectDescendantIds } from "@/lib/nexora/projects-logic"
@@ -15,6 +16,16 @@ const STATUS_LABEL: Record<ProjectStatus, string> = {
   on_hold: "На паузе",
   completed: "Завершён",
   cancelled: "Отменён",
+}
+
+function projectIdFromHash(hash: string): string | null {
+  const match = hash.match(/^#?project-(.+)$/)
+  if (!match) return null
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    return null
+  }
 }
 
 function newMilestoneId(): string {
@@ -54,7 +65,6 @@ export function ProjectsPage() {
   const [parentProjectId, setParentProjectId] = useState("")
   const [historyOpenId, setHistoryOpenId] = useState<string | null>(null)
   const [formError, setFormError] = useState("")
-  const [selectedEntity, setSelectedEntity] = useState<{ type: "project" | "direction"; id: string } | null>(null)
   const [journalDraft, setJournalDraft] = useState("")
   const [journalDate, setJournalDate] = useState(isoDate())
   const [directionEditMode, setDirectionEditMode] = useState(false)
@@ -67,22 +77,41 @@ export function ProjectsPage() {
   const [dirColor, setDirColor] = useState<DirectionColor>("accent")
   const today = isoDate()
 
+  const navigate = useNavigate()
+  const hash = useRouterState({ select: (state) => state.location.hash })
+  const [selectedDirectionId, setSelectedDirectionId] = useState<string | null>(null)
+  const projectId = projectIdFromHash(hash)
+  const selectedEntity = projectId
+    ? { type: "project" as const, id: projectId }
+    : selectedDirectionId ? { type: "direction" as const, id: selectedDirectionId } : null
+
   useEffect(() => {
-    const openFromHash = () => {
-      const match = window.location.hash.match(/^#project-(.+)$/)
-      if (match) setSelectedEntity({ type: "project", id: decodeURIComponent(match[1]) })
-    }
-    openFromHash()
-    window.addEventListener("hashchange", openFromHash)
-    return () => window.removeEventListener("hashchange", openFromHash)
-  }, [])
+    if (projectId) setSelectedDirectionId(null)
+  }, [projectId])
+
+  useEffect(() => {
+    setJournalDraft("")
+    setJournalDate(isoDate())
+    setDirectionEditMode(false)
+    setTaskFormOpen(false)
+    setTaskDraft("")
+  }, [projectId, selectedDirectionId])
+
+  const setProjectHash = (nextHash: string) => {
+    void navigate({ to: "/projects", hash: nextHash, replace: true, hashScrollIntoView: false, resetScroll: false })
+  }
   const openEntity = (entity: { type: "project" | "direction"; id: string }) => {
-    setSelectedEntity(entity); setJournalDraft(""); setJournalDate(isoDate()); setDirectionEditMode(false); setTaskFormOpen(false); setTaskDraft("")
-    if (entity.type === "project") window.history.replaceState(null, "", window.location.pathname + window.location.search + "#project-" + encodeURIComponent(entity.id))
+    if (entity.type === "project") {
+      setSelectedDirectionId(null)
+      setProjectHash("project-" + encodeURIComponent(entity.id))
+    } else {
+      setSelectedDirectionId(entity.id)
+      if (projectId) setProjectHash("")
+    }
   }
   const closeEntity = () => {
-    setSelectedEntity(null); setDirectionEditMode(false); setTaskFormOpen(false); setTaskDraft("")
-    if (window.location.hash.startsWith("#project-")) window.history.replaceState(null, "", window.location.pathname + window.location.search)
+    setSelectedDirectionId(null)
+    if (projectId) setProjectHash("")
   }
 
   const active = projects.filter((p) => !p.archived && p.status === "active")

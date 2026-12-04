@@ -490,7 +490,7 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="space-y-6 p-4 md:p-6 max-w-xl">
+    <div className="w-full min-w-0 space-y-6 p-4 md:p-6">
       <h1 className="text-2xl font-semibold">Настройки</h1>
       <nav aria-label="Разделы настроек" className="flex gap-2 overflow-x-auto border-b border-border pb-2">
         {([
