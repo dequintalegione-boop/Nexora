@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import { Plus } from "lucide-react"
 import type { DragEvent, MouseEvent, PointerEvent, ReactNode } from "react"
 import {
@@ -396,8 +396,9 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                 {timed.map(({ task, rawStart, rawEnd }) => {
                   const layoutItem = layoutById.get(`task:${task.id}`)
                   if (!layoutItem) return null
-                  const previewStart = resizeDraft?.taskId === task.id ? resizeDraft.previewStart : rawStart
-                  const previewEnd = resizeDraft?.taskId === task.id ? resizeDraft.previewEnd : rawEnd
+                  const resizing = resizeDraft?.taskId === task.id && resizeDraft.day === day ? resizeDraft : null
+                  const previewStart = resizing?.previewStart ?? rawStart
+                  const previewEnd = resizing?.previewEnd ?? rawEnd
                   const visibleStart = Math.max(slotStart, previewStart)
                   const visibleEnd = Math.min(slotEnd, previewEnd)
                   const top = ((visibleStart - slotStart) / snapMinutes) * gridSlotHeight
@@ -405,8 +406,8 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                   const isDueOnly = isCalendarTaskDueOnlyOnDay(task, day)
                   const eventColor = getCalendarEventColor(task, normalizeCalendarEventColorMode(settings.calendarEventColorMode))
                   return (
+                    <Fragment key={task.id}>
                     <button
-                      key={task.id}
                       type="button"
                       data-calendar-task-id={task.id}
                       draggable={canDragCalendarTask(task)}
@@ -422,7 +423,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                         task.dueDate === day && "nexora-calendar-event-has-deadline",
                         isDoneStatus(task.status, settings) && "opacity-55 nexora-calendar-event-completed",
                         (task.virtualOccurrence || isDueOnly) && "border-dashed",
-                        resizeDraft?.taskId === task.id && "ring-1 ring-white/70",
+                        resizing && "ring-1 ring-white/70",
                       )}
                       style={{
                         borderLeftColor: eventColor,
@@ -517,6 +518,21 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                         </>
                       ) : null}
                     </button>
+                    {resizing && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/20 bg-[#11171d] px-2 py-1 text-[11px] font-semibold tabular-nums text-white shadow-lg"
+                        style={{
+                          top: Math.max(0, Math.min(
+                            ((slotEnd - slotStart) / snapMinutes) * gridSlotHeight - 26,
+                            resizing.edge === "start" ? top - 26 : top + height + 3,
+                          )),
+                        }}
+                      >
+                        {formatRange(previewStart, previewEnd)}
+                      </span>
+                    )}
+                    </Fragment>
                   )
                 })}
 

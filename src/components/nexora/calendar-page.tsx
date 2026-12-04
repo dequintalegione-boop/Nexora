@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent } from "react"
 import { format } from "date-fns"
 import { useNavigate } from "@tanstack/react-router"
 import { ru } from "date-fns/locale"
@@ -63,6 +63,12 @@ import { cn } from "@/lib/cn"
 import "./calendar-page.css"
 
 const LIST_DAYS = 14
+
+function formatTimelineDay(day: string): string {
+  const label = format(parseISODate(day), "EEEE d.MM", { locale: ru })
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
 export function CalendarPage() {
   const navigate = useNavigate()
   const settings = useNexora((s) => s.settings)
@@ -76,6 +82,9 @@ export function CalendarPage() {
   const slotEndHour = 24
   const [now, setNow] = useState(() => new Date())
   const calendarScrollRef = useRef<HTMLDivElement | null>(null)
+  const zoomScrollDeltaRef = useRef(0)
+  const addPanelRef = useRef<HTMLElement | null>(null)
+  const addToggleRef = useRef<HTMLButtonElement | null>(null)
   const monthGridRef = useRef<HTMLDivElement | null>(null)
   const pendingCalendarChipFocusRef = useRef<{ taskId: string; day: string } | null>(null)
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -213,6 +222,47 @@ export function CalendarPage() {
     })
     return () => window.cancelAnimationFrame(frame)
   }, [agendaStartDate, agendaDayCount])
+
+  useEffect(() => {
+    if (!calendarAddMode) return
+    const dismiss = (event: MouseEvent) => {
+      if (event.button !== 0 || !(event.target instanceof Node)) return
+      if (addPanelRef.current?.contains(event.target) || addToggleRef.current?.contains(event.target)) return
+      setCalendarAddMode(false)
+    }
+    document.addEventListener("click", dismiss, true)
+    return () => document.removeEventListener("click", dismiss, true)
+  }, [calendarAddMode])
+
+  useLayoutEffect(() => {
+    const container = calendarScrollRef.current
+    if (container && zoomScrollDeltaRef.current) container.scrollTop += zoomScrollDeltaRef.current
+    zoomScrollDeltaRef.current = 0
+  }, [pixelsPerHour, view])
+
+  useEffect(() => {
+    const container = calendarScrollRef.current
+    if (!container) return
+    const zoom = (event: WheelEvent) => {
+      if (!event.ctrlKey || !event.deltaY) return
+      event.preventDefault()
+      if (resizeDraftRef.current || slotSelectionRef.current || draggedTaskRef.current) return
+
+      const grid = container.querySelector<HTMLElement>(".nexora-calendar-time-grid")
+      if (!grid) return
+      const { settings } = useNexora.getState()
+      const current = settings.calendarPixelsPerHour ?? 88
+      const next = Math.max(20, Math.min(200, current - Math.sign(event.deltaY) * 11))
+      if (current === next) return
+
+      const rect = grid.getBoundingClientRect()
+      const offset = Math.max(0, Math.min(rect.height, event.clientY - rect.top))
+      zoomScrollDeltaRef.current = offset * (next / pixelsPerHour - 1)
+      updateSettings({ calendarFitToWindow: false, calendarPixelsPerHour: next })
+    }
+    container.addEventListener("wheel", zoom, { passive: false })
+    return () => container.removeEventListener("wheel", zoom)
+  }, [pixelsPerHour, updateSettings, view])
 
   useEffect(() => {
     if (!fitToWindow || (view !== "week" && view !== "days" && view !== "day")) return
@@ -1495,12 +1545,12 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
       <span className="sr-only" aria-live="polite" aria-atomic="true">{calendarKeyboardAnnouncement}</span>
       <div className="nexora-calendar-toolbar">
         <h1 className="nexora-calendar-page-title nexora-calendar-toolbar-title">Календарь</h1>
-        <button type="button" className={cn("nexora-calendar-tool", calendarAddMode && "is-active")} aria-pressed={calendarAddMode} onClick={() => setCalendarAddMode((value) => !value)}>
+        <button ref={addToggleRef} type="button" className={cn("nexora-calendar-tool", calendarAddMode && "is-active")} aria-pressed={calendarAddMode} onClick={() => setCalendarAddMode((value) => !value)}>
           {calendarAddMode ? "Завершить добавление" : "Добавить задачи"}
         </button>
       </div>
       {calendarAddMode ? (
-        <aside className="nexora-calendar-add-panel" aria-label="Невыполненные задачи для календаря">
+        <aside ref={addPanelRef} className="nexora-calendar-add-panel" aria-label="Невыполненные задачи для календаря">
           <div className="nexora-calendar-add-panel-title">Невыполненные задачи <span>{tasks.filter((task) => !task.archived && !task.deletedAt && !isDoneStatus(task.status, settings)).length}</span></div>
           <p className="nexora-calendar-add-hint">Перетащите задачу на нужный день или время</p>
           <div className="nexora-calendar-add-list">
@@ -1981,7 +2031,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                   }}
                 >
                   <span className="block text-[11px] font-medium tabular-nums">
-                    {format(parseISODate(day), "EEE d.MM", { locale: ru })}
+                    {formatTimelineDay(day)}
                   </span>
                   {renderDailyMarkers(day, false)}
                 </button>
@@ -2013,7 +2063,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                     setCalendarView("day")
                   }}
                 >
-                  <span className="block text-[11px] font-medium tabular-nums">{format(parseISODate(day), "EEE d.MM", { locale: ru })}</span>
+                  <span className="block text-[11px] font-medium tabular-nums">{formatTimelineDay(day)}</span>
                   {renderDailyMarkers(day, false)}
                 </button>
               ))}

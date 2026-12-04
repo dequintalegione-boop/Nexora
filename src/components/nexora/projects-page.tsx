@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
+import { createPortal } from "react-dom"
 import { useNexora } from "@/lib/nexora/store"
 import { isoDate } from "@/lib/nexora/dates"
 import { canSetProjectParent, getProjectDescendantIds } from "@/lib/nexora/projects-logic"
@@ -699,10 +700,10 @@ export function ProjectsPage() {
       )}
 
 
-      {selectedEntity && (selectedProject || selectedDirection) && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-[#05080b] p-3 backdrop-blur-none md:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEntity() }}>
-          <section role="dialog" aria-modal="true" aria-label={selectedProject?.title ?? selectedDirection?.title} className="my-auto max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-white/12 bg-[#11171d] p-4 text-white shadow-2xl md:p-6">
-            <div className="mb-5 flex items-start justify-between gap-3"><div className="min-w-0"><p className="mb-1 text-[10px] uppercase tracking-[.16em] text-white/40">{selectedProject ? "Проект" : "Направление"}</p><h2 className="break-words text-xl font-semibold tracking-tight md:text-2xl">{selectedProject?.title ?? selectedDirection?.title}</h2><p className="mt-1 text-xs text-white/45">{selectedProject ? STATUS_LABEL[selectedProject.status] : selectedDirection?.description || "Сфера деятельности"}</p></div><div className="flex shrink-0 items-center gap-2">{selectedProject ? <Button size="sm" variant="secondary" onClick={() => { closeEntity(); beginEdit(selectedProject) }}>Редактировать</Button> : <Button size="sm" variant={directionEditMode ? "primary" : "secondary"} onClick={() => setDirectionEditMode((value) => !value)}>{directionEditMode ? "Готово" : "Режим редактирования"}</Button>}<Button size="sm" variant="ghost" onClick={closeEntity}>Закрыть</Button></div></div>
+      {selectedEntity && (selectedProject || selectedDirection) && createPortal(
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-[#05080b] p-3 md:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEntity() }}>
+          <section key={selectedEntity.id} role="dialog" aria-modal="true" aria-label={selectedProject?.title ?? selectedDirection?.title} className="max-h-full w-full max-w-5xl min-w-0 overflow-y-auto overscroll-contain rounded-2xl border border-white/12 bg-[#11171d] p-4 text-white shadow-2xl md:p-6">
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="mb-1 text-[10px] uppercase tracking-[.16em] text-white/40">{selectedProject ? "Проект" : "Направление"}</p><h2 className="break-words text-xl font-semibold tracking-tight md:text-2xl">{selectedProject?.title ?? selectedDirection?.title}</h2><p className="mt-1 text-xs text-white/45">{selectedProject ? STATUS_LABEL[selectedProject.status] : selectedDirection?.description || "Сфера деятельности"}</p></div><div className="flex shrink-0 items-center gap-2">{selectedProject ? <Button size="sm" variant="secondary" onClick={() => { closeEntity(); beginEdit(selectedProject) }}>Редактировать</Button> : <Button size="sm" variant={directionEditMode ? "primary" : "secondary"} onClick={() => setDirectionEditMode((value) => !value)}>{directionEditMode ? "Готово" : "Режим редактирования"}</Button>}<Button size="sm" variant="ghost" onClick={closeEntity}>Закрыть</Button></div></div>
             {selectedDirection && directionEditMode && <div className="mb-5 grid gap-2 rounded-xl border border-white/10 bg-[#1a2027] p-3 sm:grid-cols-2"><label className="space-y-1 text-xs text-white/55">Название<Input value={selectedDirection.title} onChange={(event) => updateDirection(selectedDirection.id, { title: event.target.value })} /></label><label className="space-y-1 text-xs text-white/55">Цвет<Select value={selectedDirection.color} onChange={(event) => updateDirection(selectedDirection.id, { color: event.target.value as DirectionColor })}>{DIRECTION_COLORS.map((color) => <option key={color.id} value={color.id}>{color.label}</option>)}</Select></label><label className="space-y-1 text-xs text-white/55 sm:col-span-2">Описание<Textarea rows={2} value={selectedDirection.description ?? ""} onChange={(event) => updateDirection(selectedDirection.id, { description: event.target.value })} /></label></div>}
             <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-white/10 bg-[#1a2027] p-3"><p className="text-[11px] text-white/45">Проекты</p><p className="mt-1 text-2xl font-semibold tabular-nums">{selectedProject ? 1 : selectedDirectionProjects.length}</p></div><div className="rounded-xl border border-white/10 bg-[#1a2027] p-3"><p className="text-[11px] text-white/45">Задачи · открыто / всего</p><p className="mt-1 text-2xl font-semibold tabular-nums">{selectedProject ? selectedProjectTasks.filter((task) => !isDoneTaskStatus(task.status, settings)).length : selectedDirectionStats?.openTaskCount ?? 0}<span className="text-sm font-normal text-white/40"> / {selectedProject ? selectedProjectTasks.length : (selectedDirectionStats?.openTaskCount ?? 0) + (selectedDirectionStats?.doneTaskCount ?? 0)}</span></p></div><div className="rounded-xl border border-white/10 bg-[#1a2027] p-3"><p className="text-[11px] text-white/45">Уделено времени</p><p className="mt-1 text-2xl font-semibold tabular-nums">{Math.floor(selectedTimeMinutes / 60)} ч {selectedTimeMinutes % 60} м</p></div></div>
             {selectedProject?.description && <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-white/65">{selectedProject.description}</p>}
@@ -711,7 +712,44 @@ export function ProjectsPage() {
             {selectedProject?.tags?.length ? <div className="mt-3 flex flex-wrap gap-1">{selectedProject.tags.map((tag) => <span key={tag} className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[10px] text-white/55">{tag}</span>)}</div> : null}
             {selectedProject?.stages?.length ? <div className="mt-4 rounded-xl border border-white/10 bg-[#1a2027] p-3"><div className="mb-2 flex items-center justify-between"><p className="text-xs font-medium text-white/70">Этапы проекта</p><span className="text-[10px] text-white/40">{selectedProject.stages.filter((stage) => stage.completed).length} из {selectedProject.stages.length}</span></div><div className="space-y-2">{selectedProject.stages.map((stage) => <div key={stage.id} className="flex items-center gap-2 text-xs"><span className={stage.completed ? "text-emerald-400" : "text-white/35"}>{stage.completed ? "✓" : "○"}</span><span className={stage.completed ? "flex-1 text-white/40 line-through" : "flex-1 text-white/70"}>{stage.title}</span>{stage.dueDate && <span className="text-[10px] text-white/35">{stage.dueDate}</span>}</div>)}</div></div> : null}
             {selectedProject && <div className="mt-4 flex flex-wrap gap-2 text-xs text-white/50">{selectedProject.startDate && <span>Начало: {selectedProject.startDate}</span>}{selectedProject.dueDate && <span>Дедлайн: {selectedProject.dueDate}</span>}{selectedProject.priority && <span>Приоритет: {priorityLabels[selectedProject.priority] ?? selectedProject.priority}</span>}</div>}
-            {selectedDirection && <div className="mt-4"><p className="mb-2 text-xs text-white/45">Проекты направления</p><div className="flex flex-wrap gap-2">{selectedDirectionProjectList.length > 0 ? selectedDirectionProjectList.map((project) => <button key={project.id} type="button" className="rounded-lg border border-white/10 bg-[#1a2027] px-3 py-2 text-xs hover:bg-[#252d35]" onClick={() => openEntity({ type: "project", id: project.id })}>{project.title}{project.archived ? " · архив" : ""}</button>) : <p className="text-xs text-white/35">В этом направлении пока нет проектов.</p>}</div></div>}
+            {selectedDirection && (
+              <div className="mt-4">
+                <h3 className="mb-2 text-sm font-semibold">Проекты направления</h3>
+                {selectedDirectionProjectList.length > 0 ? (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {selectedDirectionProjectList.map((project) => {
+                      const projectTasks = tasks.filter((task) =>
+                        !task.archived && !task.deletedAt &&
+                        (task.projectId === project.id || task.projectIds?.includes(project.id)),
+                      )
+                      const done = projectTasks.filter((task) => isDoneTaskStatus(task.status, settings)).length
+                      const progress = projectProgress(project, projectTasks, {
+                        isDoneStatus: (status) => isDoneTaskStatus(status, settings),
+                        isCancelledStatus: (status) => isCancelledTaskStatus(status, settings),
+                      })
+                      return (
+                        <button
+                          key={project.id}
+                          type="button"
+                          className="min-w-0 space-y-2 rounded-xl border border-white/10 bg-[#1a2027] p-3 text-left hover:bg-[#252d35]"
+                          onClick={() => openEntity({ type: "project", id: project.id })}
+                        >
+                          <span className="block break-words text-sm font-semibold">{project.title}</span>
+                          <span className="block text-xs text-white/55">
+                            {project.archived ? "Архив · " : ""}{STATUS_LABEL[project.status]} · {priorityLabels[project.priority] ?? project.priority}
+                          </span>
+                          {project.description && <span className="line-clamp-2 break-words text-xs text-white/65">{project.description}</span>}
+                          <span className="block text-xs text-white/55">
+                            Задачи: {done} из {projectTasks.length} выполнено · Прогресс: {progress}%
+                          </span>
+                          {project.dueDate && <span className="block text-xs text-white/55">Срок: {project.dueDate.split("-").reverse().join(".")}</span>}
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : <p className="text-xs text-white/35">В этом направлении пока нет проектов.</p>}
+              </div>
+            )}
             <div className="mt-6 border-t border-white/10 pt-5"><div className="mb-3"><h3 className="text-sm font-semibold">Журнал работы</h3><p className="mt-1 text-xs text-white/40">Записывай результаты, идеи, решения и мысли по ходу работы</p></div><div className="space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><label className="text-xs text-white/45">Дата записи<Input type="date" value={journalDate} onChange={(event) => setJournalDate(event.target.value)} className="mt-1 w-44" /></label></div><Textarea value={journalDraft} onChange={(event) => setJournalDraft(event.target.value)} rows={3} placeholder="Что сделал, к чему пришёл, что заметил…" /><div className="flex justify-end"><Button size="sm" onClick={addJournalEntry} disabled={!journalDraft.trim()}>Добавить запись</Button></div></div>{selectedEntityJournal.length ? <ol className="mt-4 space-y-3">{[...selectedEntityJournal].sort((a,b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).map((entry) => <li key={entry.id} className="rounded-xl border border-white/10 bg-[#1a2027] p-3"><p className="mb-1 text-[10px] tabular-nums text-white/40">{new Date(entry.date + "T12:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}</p><p className="whitespace-pre-wrap text-sm leading-relaxed text-white/80">{entry.text}</p></li>)}</ol> : <p className="mt-4 rounded-xl border border-dashed border-white/10 p-4 text-center text-xs text-white/35">Записей пока нет — добавь первую заметку.</p>}</div>
             {(selectedProject?.history ?? selectedDirection?.history ?? []).length > 0 && <div className="mt-6 border-t border-white/10 pt-5"><h3 className="mb-3 text-sm font-semibold">История изменений</h3><ol className="space-y-2">{[...(selectedProject?.history ?? selectedDirection?.history ?? [])].slice().reverse().map((entry, index) => <li key={entry.at + "-" + index} className="rounded-lg bg-[#1a2027] px-3 py-2"><p className="text-[10px] text-white/40">{new Date(entry.at).toLocaleString("ru-RU")}</p><p className="mt-1 text-xs text-white/75">{entry.change}</p></li>)}</ol></div>}
             <ProjectFinanceSummary projectId={selectedProject?.id} directionId={selectedDirection?.id} />
@@ -721,14 +759,15 @@ export function ProjectsPage() {
                 {selectedProject && <Button size="sm" variant="secondary" onClick={() => setTaskFormOpen((open) => !open)}>{taskFormOpen ? "Отмена" : "Добавить задачу по проекту"}</Button>}
               </div>
               {selectedProject && taskFormOpen && <form className="mb-3 flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); addTaskForSelectedProject() }}>
-                <Input autoFocus value={taskDraft} onChange={(event) => setTaskDraft(event.target.value)} placeholder="Название задачи…" className="min-w-[220px] flex-1" />
+                <Input autoFocus value={taskDraft} onChange={(event) => setTaskDraft(event.target.value)} placeholder="Название задачи…" className="min-w-0 flex-1" />
                 <Button size="sm" type="submit" disabled={!taskDraft.trim()}>Добавить</Button>
               </form>}
               {(selectedProject ? selectedProjectTasks : tasks.filter((task) => selectedDirectionProjects.some((project) => task.projectId === project.id || project.id && task.projectIds?.includes(project.id)))).slice(0,8).map((task) => <div key={task.id} className="flex items-center justify-between gap-3 border-b border-white/[0.06] py-2 text-xs"><span className="min-w-0 truncate">{task.title}</span><span className="shrink-0 text-white/40">{task.status}</span></div>)}
               {(selectedProject ? selectedProjectTasks : tasks.filter((task) => selectedDirectionProjects.some((project) => task.projectId === project.id || project.id && task.projectIds?.includes(project.id)))).length === 0 && <p className="text-xs text-white/35">Задач пока нет.</p>}
             </div>
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
       {archived.length > 0 && (
         <section className="space-y-3">

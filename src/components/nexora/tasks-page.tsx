@@ -7,6 +7,7 @@ import {
   getActiveTaskStatuses,
   getActiveTaskPriorities,
   getStatusSelectOptions,
+  isOpenStatus,
 } from "@/lib/nexora/copy"
 import { addDays, dateTimeLocalDateKey, isoDate } from "@/lib/nexora/dates"
 import { expandTasksForView, getTaskOccurrenceViewRange, type TaskViewItem } from "@/lib/nexora/task-view-occurrences"
@@ -33,6 +34,7 @@ export function TasksPage() {
   const statusLabels = getTaskStatusLabels(settings)
   const priorityLabels = getTaskPriorityLabels(settings)
   const activeStatuses = getActiveTaskStatuses(settings)
+  const doneStatus = activeStatuses.find((status) => status.category === "done")?.id
   const activePriorities = getActiveTaskPriorities(settings)
   const projects = useNexora((s) => s.projects)
   const addTask = useNexora((s) => s.addTask)
@@ -634,7 +636,7 @@ export function TasksPage() {
       ) : (
         <div className="space-y-2">
           {filtered.map((task) => (
-            <Card key={task.id} className="flex cursor-pointer items-center gap-3 p-3" onClick={() => openTask(task)}>
+            <Card key={task.id} className="flex cursor-pointer flex-wrap items-center gap-3 p-3" onClick={() => openTask(task)}>
               {view === "active" && !task.virtualOccurrence && (
                 <input type="checkbox" checked={selectedTaskIds.includes(task.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggleTaskSelection(task.id)} />
               )}
@@ -670,6 +672,19 @@ export function TasksPage() {
                 {getTaskChildren(tasks, task.id).length > 0 && <span className="text-xs text-muted">↳ {getTaskChildren(tasks, task.id).length}</span>}
                 <Badge priority={task.priority}>{priorityLabels[task.priority]}</Badge>
               </div>
+              {view === "active" && doneStatus && isOpenStatus(task.status, settings) && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    const taskId = task.virtualOccurrence ? materializeTaskOccurrence(task) : task.id
+                    if (taskId) setTaskStatus(taskId, doneStatus)
+                  }}
+                >
+                  Отметить выполненной
+                </Button>
+              )}
               {view === "active" && !task.virtualOccurrence && <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); archiveTask(task.id) }}>Архив</Button>}
               {view !== "active" && <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); restoreTask(task.id) }}>Восстановить</Button>}
               {view === "active" && !task.virtualOccurrence && <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); if (window.confirm(`Переместить задачу «${task.title}» в корзину?`)) removeTask(task.id) }}>В корзину</Button>}
