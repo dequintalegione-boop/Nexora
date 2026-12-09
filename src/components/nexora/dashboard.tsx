@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactElement } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react"
 import { endOfWeek, format, startOfWeek } from "date-fns"
 import { ru } from "date-fns/locale"
 import { useNexora } from "@/lib/nexora/store"
@@ -57,6 +57,11 @@ export function Dashboard() {
   const [skipIds, setSkipIds] = useState<string[]>([])
   const [minutes, setMinutes] = useState("")
   const [capture, setCapture] = useState("")
+  const quickTaskWidget = new URLSearchParams(window.location.search).get("widget") === "quick-task"
+  const captureInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (quickTaskWidget) captureInput.current?.focus()
+  }, [quickTaskWidget])
   const [editing, setEditing] = useState(false)
   const [layoutName, setLayoutName] = useState("")
   const [draggedWidgetId, setDraggedWidgetId] = useState<string | null>(null)
@@ -307,6 +312,8 @@ export function Dashboard() {
           <CardTitle title="Быстрая задача" sub="Добавить во входящие" />
           <div className="flex gap-2">
             <Input
+              ref={captureInput}
+              aria-label="Что нужно сделать"
               value={capture}
               onChange={(e) => setCapture(e.target.value)}
               placeholder="Что нужно сделать…"
@@ -485,10 +492,11 @@ export function Dashboard() {
         </section>
       )}
 
+      {quickTaskWidget && blocks.capture.node}
       <RemindersCard limit={6} />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {visible.map((id) => (
+        {visible.filter((id) => !quickTaskWidget || id !== "capture").map((id) => (
           <div
             key={id}
             data-dashboard-widget={id}

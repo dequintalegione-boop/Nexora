@@ -1,3 +1,5 @@
+import { useWindowsWidgets } from "@/lib/nexora/use-windows-widgets"
+import { PwaUpdate } from "./pwa-controls"
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router"
 import {
   useCallback,
@@ -96,16 +98,6 @@ function useNavGroups() {
   })).filter((g) => g.items.length > 0)
 }
 const MOBILE_MAIN: NavItem["to"][] = ["/", "/tasks", "/calendar", "/habits"]
-const STORAGE_KEY = "nexora-sidebar-collapsed"
-
-function readCollapsed(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === "1"
-  } catch {
-    return false
-  }
-}
-
 function isActivePath(pathname: string, to: string): boolean {
   if (to === "/") return pathname === "/"
   return pathname === to || pathname.startsWith(`${to}/`)
@@ -144,6 +136,7 @@ function useDismiss(open: boolean, onClose: () => void, ref: React.RefObject<HTM
 /* ------------------------------------------------------------------ */
 
 export function Shell({ children }: { children: ReactNode }) {
+  useWindowsWidgets()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const navigate = useNavigate()
   const settings = useNexora((s) => s.settings)
@@ -155,7 +148,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const setTaskId = useUI((s) => s.setTaskId)
   const { done, total, progress, todayOpen } = useDayProgress()
 
-  const [collapsed, setCollapsed] = useState(readCollapsed)
+  const collapsed = useUI((state) => state.sidebarCollapsed)
+  const toggleSidebarCollapsed = useUI((state) => state.toggleSidebarCollapsed)
   const [projectsOpen, setProjectsOpen] = useState(true)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -178,17 +172,9 @@ export function Shell({ children }: { children: ReactNode }) {
   }, [settings.theme, settings.accent])
 
   const toggleCollapsed = useCallback(() => {
-    setCollapsed((prev) => {
-      const next = !prev
-      try {
-        localStorage.setItem(STORAGE_KEY, next ? "1" : "0")
-      } catch {
-        /* хранилище может быть недоступно — не критично */
-      }
-      return next
-    })
+    toggleSidebarCollapsed()
     setProfileOpen(false)
-  }, [])
+  }, [toggleSidebarCollapsed])
 
   // Ctrl/⌘ + K — палитра команд
   useEffect(() => {
@@ -585,6 +571,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       {/* ------------------------------ Контент ------------------------------ */}
       <main className="relative z-10 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pb-28 md:pb-0">
+        <PwaUpdate />
         <div key={pathname} className={cn("page-enter mx-auto w-full", pathname !== "/settings" && "max-w-[1480px]")}>
           {children}
         </div>

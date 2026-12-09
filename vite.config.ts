@@ -8,6 +8,20 @@ import { copyFile } from 'node:fs/promises'
 // GitHub Pages: https://dequintalegione-boop.github.io/Nexora/
 const base = process.env.GITHUB_PAGES === 'true' ? '/Nexora/' : '/'
 
+const windowsWidgets = [
+  ["calendar", "Календарь Nexora", "Задачи на сегодня"],
+  ["quick-task", "Быстрая задача", "Быстрое добавление во входящие"],
+  ["timer", "Таймер Nexora", "Состояние текущей сессии"],
+].map(([tag, name, description]) => ({
+  tag,
+  name,
+  description,
+  template: tag,
+  ms_ac_template: `widgets/${tag}.json`,
+  screenshots: [{ src: `widgets/${tag}.png`, sizes: "300x304", label: name }],
+  multiple: false,
+}))
+
 let resolvedRoot = process.cwd()
 let resolvedOutDir = 'dist'
 
@@ -47,8 +61,10 @@ export default defineConfig({
       // Let the browser finish the current session and activate the worker on a
       // normal navigation/reload, avoiding an update/reload race on GitHub Pages.
       registerType: 'prompt',
+      injectRegister: false,
       includeAssets: ['favicon.svg'],
       manifest: {
+        ...{ widgets: windowsWidgets },
         name: 'Nexora',
         short_name: 'Nexora',
         description: 'Персональная система управления жизнью, задачами и временем',
@@ -59,21 +75,24 @@ export default defineConfig({
         scope: base,
         lang: 'ru',
         icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           {
             src: 'favicon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
-            purpose: 'any maskable',
+            purpose: 'any',
           },
         ],
       },
       workbox: {
         // Keep old cached assets available to already-open tabs until the new
         // worker takes control; clean only obsolete precache revisions.
+        importScripts: ['pwa-worker.js'],
         skipWaiting: false,
         clientsClaim: false,
         cleanupOutdatedCaches: true,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}', 'widgets/*.json'],
         navigateFallback: 'index.html',
       },
     }),

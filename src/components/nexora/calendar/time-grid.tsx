@@ -13,6 +13,7 @@ import {
   canDragCalendarTask,
   getCalendarKeyboardSlotTarget,
   getCalendarKeyboardMoveTarget,
+  formatCalendarDuration,
   formatRange,
   localTimeLabel,
   getCalendarEventColor,
@@ -21,6 +22,8 @@ import {
 } from "@/lib/nexora/calendar-display"
 import type { CalendarTask, TaskMinutes } from "@/lib/nexora/calendar-display"
 import type { Settings, Task, TimeSession } from "@/lib/nexora/types"
+
+import { CalendarTimeRange } from "./time-range"
 
 export type ResizeDraft = {
   taskId: string
@@ -433,7 +436,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                         width: `calc(${layoutItem.widthPercent}% - 4px)`,
                         zIndex: 2 + layoutItem.column,
                       }}
-                      title={`${task.title} · ${formatRange(previewStart, previewEnd)}${task.virtualOccurrence ? " · повторение" : ""} · Ctrl/Cmd+стрелки: переместить, Shift+↑/↓: конец, Alt+Shift+↑/↓: начало`}
+                      title={`${task.title} · ${formatRange(previewStart, previewEnd)} · ${formatCalendarDuration(previewStart, previewEnd)}${task.virtualOccurrence ? " · повторение" : ""} · Ctrl/Cmd+стрелки: переместить, Shift+↑/↓: конец, Alt+Shift+↑/↓: начало`}
                       aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight Control+ArrowUp Control+ArrowDown Meta+ArrowLeft Meta+ArrowRight Meta+ArrowUp Meta+ArrowDown Shift+ArrowUp Shift+ArrowDown Alt+Shift+ArrowUp Alt+Shift+ArrowDown"
                       onKeyDown={(event) => {
                         if ((event.ctrlKey || event.metaKey) && event.ctrlKey !== event.metaKey && !event.shiftKey && !event.altKey) {
@@ -473,9 +476,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                       }}
                     >
                       {renderTouchDragHandle(task)}
-                      <span className="nexora-calendar-event-time">
-                        {formatRange(previewStart, previewEnd)}
-                      </span>
+                      <CalendarTimeRange start={previewStart} end={previewEnd} />
                       <span className="nexora-calendar-event-title">
                         {task.title}
                       </span>
@@ -529,7 +530,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                           )),
                         }}
                       >
-                        {formatRange(previewStart, previewEnd)}
+                        <CalendarTimeRange start={previewStart} end={previewEnd} />
                       </span>
                     )}
                     </Fragment>

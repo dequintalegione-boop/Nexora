@@ -1,0 +1,66 @@
+{
+  "$schema": "https://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "Календарь Nexora",
+      "size": "Medium",
+      "weight": "Bolder",
+      "wrap": true
+    },
+    {
+      "type": "TextBlock",
+      "text": "${date}",
+      "wrap": true
+    },
+    {
+      "type": "ColumnSet",
+      "columns": [
+        {
+          "$data": "${week}",
+          "type": "Column",
+          "width": "stretch",
+          "spacing": "None",
+          "items": [
+            {
+              "type": "TextBlock",
+              "text": "${day}",
+              "size": "Small",
+              "horizontalAlignment": "Center",
+              "isSubtle": true
+            },
+            {
+              "type": "TextBlock",
+              "text": "${date}",
+              "weight": "${weight}",
+              "spacing": "Small",
+              "horizontalAlignment": "Center"
+            },
+            {
+              "type": "TextBlock",
+              "text": "${tasks}",
+              "size": "Small",
+              "spacing": "Small",
+              "horizontalAlignment": "Center",
+              "isSubtle": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "TextBlock",
+      "text": "${summary}",
+      "wrap": true
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.Execute",
+      "title": "Открыть календарь",
+      "verb": "open-calendar"
+    }
+  ]
+}

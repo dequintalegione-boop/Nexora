@@ -1,3 +1,4 @@
+import { PwaSettings } from "./pwa-controls"
 import { useRef, useState } from "react"
 import type { ChangeEvent } from "react"
 import { defaultSettings, useNexora } from "@/lib/nexora/store"
@@ -5,16 +6,15 @@ import { db } from "@/db"
 import { clearAutomaticBackups } from "@/lib/nexora/automatic-backup"
 import { useUI } from "@/lib/nexora/ui-store"
 import {
-  createNexoraBackup,
   MAX_BACKUP_FILE_BYTES,
   parseNexoraBackup,
-  serializeNexoraBackup,
 } from "@/lib/nexora/backup"
+import { downloadProfileBackup, serializeProfileBackup } from "@/lib/nexora/profile-backup"
 import type { ParsedNexoraBackup } from "@/lib/nexora/backup"
 import { MAX_TASK_CSV_FILE_BYTES, parseTasksCsv, serializeTasksCsv } from "@/lib/nexora/task-csv"
 import type { TaskCsvConflictMode, TaskCsvImportResult } from "@/lib/nexora/task-csv"
 import { serializeTasksIcs } from "@/lib/nexora/ics-export"
-import type { ThemeMode, TaskStatus, Priority, Persisted, ReminderKind } from "@/lib/nexora/types"
+import type { ThemeMode, TaskStatus, Priority, ReminderKind } from "@/lib/nexora/types"
 import {
   getTaskStatusDefinitions,
   getTaskPriorityDefinitions,
@@ -51,19 +51,6 @@ function moveItem<T extends { order: number }>(items: T[], index: number, dir: -
   copy[index] = copy[next]
   copy[next] = tmp
   return copy.map((item, order) => ({ ...item, order }))
-}
-
-function downloadJsonBackup(backup: ReturnType<typeof createNexoraBackup>, prefix: string): void {
-  const blob = new Blob([serializeNexoraBackup(backup)], { type: "application/json;charset=utf-8" })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement("a")
-  anchor.href = url
-  anchor.download = prefix + "-" + new Date().toISOString().slice(0, 10) + ".json"
-  anchor.style.display = "none"
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 function downloadTasksCsv(csv: string): void {
@@ -341,6 +328,7 @@ export function SettingsPage() {
         kanbanGroupBy: "status",
         taskTemplates: [],
         timelineNotes: [],
+        sidebarCollapsed: false,
       })
       useNexora.getState().replaceAll({
         directions: [],
@@ -370,15 +358,7 @@ export function SettingsPage() {
   }
 
   const exportBackup = () => {
-    const data = useNexora.getState()
-    const ui = useUI.getState()
-    const backup = createNexoraBackup(data, {
-      savedTaskViews: ui.savedTaskViews,
-      taskTableColumns: ui.taskTableColumns,
-      kanbanGroupBy: ui.kanbanGroupBy,
-      taskTemplates: ui.taskTemplates,
-    })
-    downloadJsonBackup(backup, "nexora-backup")
+    downloadProfileBackup(serializeProfileBackup(), "nexora-backup")
     setImportNotice("JSON-бэкап создан. Храните файл отдельно от устройства.")
     setImportError("")
   }
@@ -466,20 +446,10 @@ export function SettingsPage() {
     if (!confirmed) return
 
     try {
-      const currentData: Persisted = useNexora.getState()
-      const currentUI = useUI.getState()
-      const safetyBackup = createNexoraBackup(currentData, {
-        savedTaskViews: currentUI.savedTaskViews,
-        taskTableColumns: currentUI.taskTableColumns,
-        kanbanGroupBy: currentUI.kanbanGroupBy,
-        taskTemplates: currentUI.taskTemplates,
-      })
-      downloadJsonBackup(safetyBackup, "nexora-pre-restore")
+      downloadProfileBackup(serializeProfileBackup(), "nexora-pre-restore")
 
       useNexora.getState().replaceAll(importPreview.data)
-      if (importPreview.ui) {
-        useUI.setState(importPreview.ui)
-      }
+      useUI.setState({ ...importPreview.ui, taskId: null, taskOccurrence: null })
 
       setImportPreview(null)
       setImportNotice("Данные восстановлены. Предыдущий профиль сохранён в скачанном файле nexora-pre-restore.")
@@ -499,6 +469,7 @@ export function SettingsPage() {
       </nav>
 
       {activeSettingsTab === "general" && <>
+      <PwaSettings />
       <Card className="p-4 space-y-4">
         <div>
           <label className="text-sm text-muted">Имя</label>
@@ -659,7 +630,7 @@ export function SettingsPage() {
           <h2 className="font-medium">Данные</h2>
           <p className="text-xs text-muted">
             Бэкап содержит коллекции Nexora, таймер, настройки, правила автоматизации, сохранённые представления,
-            выбранные колонки, группировку Kanban и шаблоны задач. Демо-профиль полностью заменяет текущие данные
+            выбранные колонки, группировку Kanban, шаблоны и заметки временной шкалы. Демо-профиль полностью заменяет текущие данные
             и создаёт историю активности за последние шесть месяцев.
           </p>
         </div>
@@ -686,14 +657,7 @@ export function SettingsPage() {
                 "Загрузка демо-данных заменит текущий профиль Nexora. Перед этим приложение автоматически скачает резервную копию текущих данных. Продолжить?",
               )
               if (!confirmed) return
-              const currentData: Persisted = useNexora.getState()
-              const currentUI = useUI.getState()
-              downloadJsonBackup(createNexoraBackup(currentData, {
-                savedTaskViews: currentUI.savedTaskViews,
-                taskTableColumns: currentUI.taskTableColumns,
-                kanbanGroupBy: currentUI.kanbanGroupBy,
-                taskTemplates: currentUI.taskTemplates,
-              }), "nexora-pre-demo")
+              downloadProfileBackup(serializeProfileBackup(), "nexora-pre-demo")
               loadDemoData()
               useUI.setState({
                 taskId: null,
@@ -799,7 +763,7 @@ export function SettingsPage() {
             <div>
               <h3 className="text-sm font-medium">Предпросмотр резервной копии</h3>
               <p className="mt-1 text-xs text-muted">
-                {importPreview.isLegacy ? "Старый формат JSON" : "Формат Nexora v1"} ·
+                {importPreview.isLegacy ? "Старый формат JSON" : "Формат Nexora"} ·
                 {importPreview.exportedAt ? " экспортировано " + new Date(importPreview.exportedAt).toLocaleString() : " дата экспорта не указана"}
               </p>
             </div>
@@ -809,6 +773,8 @@ export function SettingsPage() {
               <div>Направления: <strong>{importPreview.data.directions.length}</strong></div>
               <div>Привычки: <strong>{importPreview.data.habits.length}</strong></div>
               <div>Записи дневника: <strong>{importPreview.data.entries.length}</strong></div>
+              <div>Книги: <strong>{importPreview.data.literature.length}</strong></div>
+              <div>Финансовые операции: <strong>{importPreview.data.transactions?.length ?? 0}</strong></div>
               <div>Цели: <strong>{importPreview.data.goals.length}</strong></div>
               <div>Сессии: <strong>{importPreview.data.sessions.length}</strong></div>
               <div>Правила автоматизации: <strong>{importPreview.data.automationRules?.length ?? 0}</strong></div>
@@ -817,6 +783,7 @@ export function SettingsPage() {
               <p className="text-xs text-muted">
                 Также восстановятся {importPreview.ui.savedTaskViews?.length ?? 0} представлений задач и{" "}
                 {importPreview.ui.taskTemplates?.length ?? 0} шаблонов.
+                {importPreview.ui.timelineNotes !== undefined && ` Заметки временной шкалы: ${importPreview.ui.timelineNotes.length}.`}
               </p>
             )}
             {importPreview.warnings.length > 0 && (

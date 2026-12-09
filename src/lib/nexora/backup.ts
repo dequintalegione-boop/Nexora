@@ -1,19 +1,14 @@
 import { CURRENT_SCHEMA_VERSION, migratePersistedData } from "./migrate.ts"
 import type { Persisted, Settings, Task } from "./types"
-import type { SavedTaskView, TaskTableColumn } from "./ui-store"
+import type { PersistedUIState, SavedTaskView, TaskTableColumn, TimelineNote } from "./ui-store"
 import type { TaskTemplate } from "./task-templates"
 import type { KanbanGroupBy } from "./kanban"
 
 export const NEXORA_BACKUP_FORMAT = "nexora-backup"
-export const NEXORA_BACKUP_FORMAT_VERSION = 1
+export const NEXORA_BACKUP_FORMAT_VERSION = 2
 export const MAX_BACKUP_FILE_BYTES = 25 * 1024 * 1024
 
-export type BackupUIState = {
-  savedTaskViews?: SavedTaskView[]
-  taskTableColumns?: TaskTableColumn[]
-  kanbanGroupBy?: KanbanGroupBy
-  taskTemplates?: TaskTemplate[]
-}
+export type BackupUIState = Partial<PersistedUIState>
 
 export type NexoraBackup = {
   format: typeof NEXORA_BACKUP_FORMAT
@@ -42,6 +37,9 @@ const COLLECTION_KEYS = [
   "goals",
   "sessions",
   "transactions",
+  "literature",
+  "automationRules",
+  "automationRuns",
 ] as const
 
 const TABLE_COLUMNS: TaskTableColumn[] = [
@@ -124,7 +122,7 @@ function validateFinanceRecords(records: Record<string, unknown>[]): void {
 }
 function validateTaskRecords(records: Record<string, unknown>[]): void {
   for (const task of records) {
-    if (typeof task.title !== "string" || !task.title.trim()) {
+    if (typeof task.title !== "string") {
       fail("У одной из задач отсутствует название.")
     }
     if (typeof task.status !== "string" || typeof task.priority !== "string") {
@@ -341,6 +339,24 @@ function parseUIState(value: unknown): BackupUIState | undefined {
     result.taskTemplates = templates as unknown as TaskTemplate[]
   }
 
+  if (value.timelineNotes !== undefined) {
+    if (!Array.isArray(value.timelineNotes) || !value.timelineNotes.every(isRecord)) {
+      fail("Заметки временной шкалы имеют неверный формат.")
+    }
+    const notes = value.timelineNotes as Record<string, unknown>[]
+    assertUniqueIds(notes, "timelineNotes")
+    if (!notes.every((note) => typeof note.at === "string" && typeof note.title === "string" &&
+      (note.detail === undefined || typeof note.detail === "string"))) {
+      fail("Одна из заметок временной шкалы заполнена некорректно.")
+    }
+    result.timelineNotes = notes as unknown as TimelineNote[]
+  }
+
+  if (value.sidebarCollapsed !== undefined) {
+    if (typeof value.sidebarCollapsed !== "boolean") fail("Настройка бокового меню имеет неверный формат.")
+    result.sidebarCollapsed = value.sidebarCollapsed
+  }
+
   return result
 }
 
@@ -378,6 +394,8 @@ export function createNexoraBackup(
       taskTableColumns: ui.taskTableColumns ?? ["title", "status", "priority", "dueDate", "projects"],
       kanbanGroupBy: ui.kanbanGroupBy ?? "status",
       taskTemplates: ui.taskTemplates ?? [],
+      timelineNotes: ui.timelineNotes ?? [],
+      sidebarCollapsed: ui.sidebarCollapsed ?? false,
     },
   }
 }
@@ -446,15 +464,7 @@ export function parseNexoraBackup(text: string): ParsedNexoraBackup {
     fail("Активный таймер в резервной копии имеет неверный формат.")
   }
 
-  const cleanData = { ...rawData }
-  delete cleanData.schema
-  delete cleanData.exportedAt
-  delete cleanData.format
-  delete cleanData.formatVersion
-  delete cleanData.ui
-
-  const dataToMigrate: Partial<Persisted> = {
-    ...cleanData,
+  const dataToMigrate: Persisted = {
     schemaVersion: rawSchemaVersion,
     directions: collections.directions as unknown as Persisted["directions"],
     projects: collections.projects as unknown as Persisted["projects"],
@@ -463,19 +473,13 @@ export function parseNexoraBackup(text: string): ParsedNexoraBackup {
     habitLogs: collections.habitLogs as unknown as Persisted["habitLogs"],
     entries: collections.entries as unknown as Persisted["entries"],
     goals: collections.goals as unknown as Persisted["goals"],
+    literature: collections.literature as unknown as Persisted["literature"],
     sessions: collections.sessions as unknown as Persisted["sessions"],
     transactions: collections.transactions as unknown as NonNullable<Persisted["transactions"]>,
     activeTimer: (rawData.activeTimer ?? null) as Persisted["activeTimer"],
     settings,
-    automationRules: Array.isArray(rawData.automationRules) ? rawData.automationRules as Persisted["automationRules"] : [],
-    automationRuns: Array.isArray(rawData.automationRuns) ? rawData.automationRuns as Persisted["automationRuns"] : [],
-  }
-
-  if (rawData.automationRules !== undefined && !Array.isArray(rawData.automationRules)) {
-    fail("Правила автоматизации в резервной копии имеют неверный формат.")
-  }
-  if (rawData.automationRuns !== undefined && !Array.isArray(rawData.automationRuns)) {
-    fail("Журнал автоматизаций в резервной копии имеет неверный формат.")
+    automationRules: collections.automationRules as unknown as Persisted["automationRules"],
+    automationRuns: collections.automationRuns as unknown as Persisted["automationRuns"],
   }
 
   const migrated = migratePersistedData(dataToMigrate)
@@ -484,6 +488,9 @@ export function parseNexoraBackup(text: string): ParsedNexoraBackup {
   }
 
   const ui = isEnvelope ? parseUIState(parsed.ui) : undefined
+  if (isEnvelope && (ui?.timelineNotes === undefined || ui.sidebarCollapsed === undefined)) {
+    warnings.push("В копии нет части настроек интерфейса или заметок временной шкалы. Отсутствующие данные останутся текущими.")
+  }
   if (!isEnvelope) {
     warnings.push("Обнаружен старый формат JSON-бэкапа. Сохранены данные и настройки приложения; локальные представления и шаблоны, которых нет в старом файле, останутся текущими.")
   }

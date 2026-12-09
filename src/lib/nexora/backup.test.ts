@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { CURRENT_SCHEMA_VERSION } from "./migrate.ts"
 import {
   createNexoraBackup,
+  NEXORA_BACKUP_FORMAT_VERSION,
   parseNexoraBackup,
   serializeNexoraBackup,
 } from "./backup.ts"
@@ -64,6 +65,7 @@ const sampleData: Persisted = {
       startAt: "2026-01-31T09:00:00.000Z",
       endAt: "2026-01-31T10:30:00.000Z",
       timezone: "Europe/Amsterdam",
+      calendarColor: "#c026d3",
       projectId: "project-1",
       projectIds: ["project-1"],
       directionId: "direction-1",
@@ -182,6 +184,10 @@ const sampleData: Persisted = {
 }
 
 const sampleUI: BackupUIState = {
+  sidebarCollapsed: true,
+  timelineNotes: [
+    { id: "note-1", at: "2026-01-02T10:00:00.000Z", title: "Заметка о релизе", detail: "Проверка восстановления" },
+  ],
   savedTaskViews: [
     {
       id: "view-1",
@@ -290,7 +296,7 @@ test("rejects duplicate entity ids and malformed task fields before restore", ()
 
 test("rejects a future backup envelope version", () => {
   const backup = createNexoraBackup(sampleData, sampleUI) as unknown as Record<string, unknown>
-  backup.formatVersion = 2
+  backup.formatVersion = NEXORA_BACKUP_FORMAT_VERSION + 1
   assert.throws(() => parseNexoraBackup(JSON.stringify(backup)), /более новой версией/i)
 })
 
@@ -345,4 +351,23 @@ test("rejects malformed persisted calendar visibility preferences in a backup", 
     settings: { ...sampleData.settings, calendarShowDue: "false" as never },
   })
   assert.throws(() => parseNexoraBackup(JSON.stringify(backup)), /фильтры видимости календаря/i)
+})
+
+test("imports v1 backups while preserving fields the old format did not export", () => {
+  const backup = createNexoraBackup(sampleData, sampleUI)
+  backup.formatVersion = 1
+  delete backup.ui.timelineNotes
+  delete backup.ui.sidebarCollapsed
+
+  const parsed = parseNexoraBackup(serializeNexoraBackup(backup))
+  assert.deepEqual(parsed.data, sampleData)
+  assert.equal(parsed.ui?.timelineNotes, undefined)
+  assert.equal(parsed.ui?.sidebarCollapsed, undefined)
+  assert.ok(parsed.warnings.some((warning) => warning.includes("временной шкалы")))
+})
+
+test("keeps a task with an empty title as stored by the editor", () => {
+  const task = { ...sampleData.tasks[0], title: "" }
+  const parsed = parseNexoraBackup(serializeNexoraBackup(createNexoraBackup({ ...sampleData, tasks: [task] }, sampleUI)))
+  assert.deepEqual(parsed.data.tasks, [task])
 })

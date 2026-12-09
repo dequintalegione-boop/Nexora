@@ -1,5 +1,6 @@
 import { useNexora } from "@/lib/nexora/store"
 import { dateTimeLocalDateKey, dateTimeLocalInputValue, dateTimeLocalNextDayStartValue, localDateTimeInputToISO, shiftDateTimeByCalendarDays } from "@/lib/nexora/dates"
+import { getCalendarEventColor } from "@/lib/nexora/calendar-display"
 import { useUI } from "@/lib/nexora/ui-store"
 import { getStatusSelectOptions, getPrioritySelectOptions, getTaskStatusDefinitions } from "@/lib/nexora/copy"
 import type { RecurrenceFrequency, RecurrenceRule } from "@/lib/nexora/types"
@@ -162,6 +163,23 @@ export function TaskDialog() {
               ))}
             </Select>
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="grid gap-1 text-xs text-muted">
+            Цвет в календаре
+            <Input
+              type="color"
+              value={getCalendarEventColor(task, settings.calendarEventColorMode)}
+              className="w-14 cursor-pointer p-1"
+              onChange={(event) => updateTask(task.id, { calendarColor: event.target.value })}
+            />
+          </label>
+          {task.calendarColor && (
+            <Button size="sm" variant="secondary" onClick={() => updateTask(task.id, { calendarColor: undefined })}>
+              По настройкам календаря
+            </Button>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-3">

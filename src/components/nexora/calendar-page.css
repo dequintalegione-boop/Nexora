@@ -1626,8 +1626,24 @@
   filter: none;
 }
 
+.nexora-calendar-time-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .05rem .45rem;
+}
+
+.nexora-calendar-event-duration {
+  margin-inline-start: auto;
+  font-size: .66rem;
+  font-variant-numeric: tabular-nums;
+  opacity: .8;
+  white-space: nowrap;
+}
+
 .nexora-calendar-event-time {
   display: block;
+  white-space: nowrap;
   font-size: .66rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -2398,7 +2414,7 @@
   padding-block: .04rem;
 }
 
-.nexora-calendar-page .nexora-calendar-event-tiny .nexora-calendar-event-time {
+.nexora-calendar-page .nexora-calendar-event-tiny .nexora-calendar-time-details {
   display: none;
 }
 

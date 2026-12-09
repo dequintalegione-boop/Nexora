@@ -165,6 +165,7 @@ export interface Task {
   priority: Priority
   dueDate?: string
   scheduledDate?: string
+  calendarColor?: string
   startAt?: string
   endAt?: string
   allDay?: boolean

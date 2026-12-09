@@ -36,6 +36,7 @@ import {
 import { getCalendarDailyActivity } from "@/lib/nexora/calendar-daily-activity"
 import { CALENDAR_WEEKDAY_LABELS, MiniCalendar } from "./calendar/mini-calendar"
 import { CalendarTimeGrid } from "./calendar/time-grid"
+import { CalendarTimeRange } from "./calendar/time-range"
 import type { CalendarDropTarget, ResizeDraft, SlotSelectionDraft, TouchTaskDrag } from "./calendar/time-grid"
 import {
   canDragCalendarTask,
@@ -1479,6 +1480,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
       notes: task.notes,
       status: "planned",
       priority: task.priority,
+      calendarColor: task.calendarColor,
       projectId: task.projectId,
       projectIds: task.projectIds,
       directionId: task.directionId,
@@ -2269,8 +2271,12 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                               {renderTouchDragHandle(task)}
                               <span className="block truncate text-[12px] font-semibold">{task.title}</span>
                               <span className="mt-1 block text-[10px] tabular-nums opacity-65">
-                                {range ? formatRange(range.start, range.end) : isDueOnly ? "Дедлайн" : "Запланировано"}
-                                {task.virtualOccurrence ? " · повтор " + task.occurrenceDate : ""}
+                                {range ? <CalendarTimeRange start={range.start} end={range.end} /> : isDueOnly ? "Дедлайн" : "Запланировано"}
+                                {task.virtualOccurrence && (
+                                  <span className={range ? "block" : undefined}>
+                                    {range ? "Повтор " : " · повтор "}{task.occurrenceDate}
+                                  </span>
+                                )}
                               </span>
                             </button>
                             <div className="nexora-calendar-agenda-actions">

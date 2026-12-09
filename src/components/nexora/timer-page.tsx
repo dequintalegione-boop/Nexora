@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { Clock3, Pause, Play, Square, Pencil, Check, X } from "lucide-react"
 import { useNexora } from "@/lib/nexora/store"
 import { Button, Card, Input } from "./ui"
 import type { PomodoroSettings, SessionKind } from "@/lib/nexora/types"
-import { getNextPomodoroPhase, normalizePomodoroSettings, notifyPomodoroPhaseEnd } from "@/lib/nexora/pomodoro"
+import { normalizePomodoroSettings } from "@/lib/nexora/pomodoro"
 
 const KIND_LABEL: Record<SessionKind, string> = {
   focus: "Фокус",
@@ -59,7 +59,6 @@ export function TimerPage() {
   const [now, setNow] = useState(() => Date.now())
   const [editor, setEditor] = useState<SessionEditor | null>(null)
   const [editorError, setEditorError] = useState("")
-  const lastNotifiedPhaseKey = useRef<string | null>(null)
 
   const pomodoroSettings = normalizePomodoroSettings(settings.pomodoro)
   const updatePomodoro = (patch: Partial<PomodoroSettings>) => {
@@ -85,33 +84,6 @@ export function TimerPage() {
   const remainingMs = pomodoro ? Math.max(0, pomodoro.phaseDurationMs - elapsedMs) : 0
   const displayTime = pomodoro ? remainingMs : elapsedMs
   const phaseCompleted = Boolean(pomodoro && remainingMs === 0)
-
-  useEffect(() => {
-    if (!pomodoro || activeTimer?.pausedAt || !activeTimer) return
-    if (elapsedMs < pomodoro.phaseDurationMs) return
-    const phaseKey = `${activeTimer.startedAt}|${pomodoro.phase}|${pomodoro.phaseDurationMs}`
-    if (lastNotifiedPhaseKey.current === phaseKey) return
-    lastNotifiedPhaseKey.current = phaseKey
-    const completedPhase = pomodoro.phase
-    const next = getNextPomodoroPhase(
-      completedPhase,
-      pomodoro.completedFocusCycles,
-      pomodoro.cyclesBeforeLongBreak,
-    )
-    notifyPomodoroPhaseEnd(completedPhase, next.phase, pomodoroSettings)
-    advancePomodoro()
-  }, [
-    pomodoro?.phase,
-    pomodoro?.phaseDurationMs,
-    pomodoro?.completedFocusCycles,
-    pomodoro?.cyclesBeforeLongBreak,
-    activeTimer?.startedAt,
-    activeTimer?.pausedAt,
-    elapsedMs,
-    advancePomodoro,
-    pomodoroSettings.soundEnabled,
-    pomodoroSettings.notifyOnPhaseEnd,
-  ])
 
   const availableTasks = tasks.filter((task) => !task.archived && !task.deletedAt && (!selectedProjectId || task.projectId === selectedProjectId || task.projectIds?.includes(selectedProjectId)))
   const selectedProject = projects.find((project) => project.id === selectedProjectId)

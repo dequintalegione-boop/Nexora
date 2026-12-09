@@ -62,14 +62,38 @@ export type TaskOccurrenceContext = {
   task: Task
 }
 
-type UIState = {
-  taskId: string | null
-  taskOccurrence: TaskOccurrenceContext | null
+export type PersistedUIState = {
   savedTaskViews: SavedTaskView[]
   taskTableColumns: TaskTableColumn[]
   kanbanGroupBy: KanbanGroupBy
   taskTemplates: TaskTemplate[]
   timelineNotes: TimelineNote[]
+  sidebarCollapsed: boolean
+}
+
+export function getPersistedUIState(state: PersistedUIState): PersistedUIState {
+  return {
+    savedTaskViews: state.savedTaskViews,
+    taskTableColumns: state.taskTableColumns,
+    kanbanGroupBy: state.kanbanGroupBy,
+    taskTemplates: state.taskTemplates,
+    timelineNotes: state.timelineNotes,
+    sidebarCollapsed: state.sidebarCollapsed,
+  }
+}
+
+function readLegacySidebarState(): boolean {
+  try {
+    return localStorage.getItem("nexora-sidebar-collapsed") === "1"
+  } catch {
+    return false
+  }
+}
+
+type UIState = PersistedUIState & {
+  taskId: string | null
+  taskOccurrence: TaskOccurrenceContext | null
+  toggleSidebarCollapsed: () => void
   setTaskId: (id: string | null) => void
   setTaskOccurrence: (occurrence: TaskOccurrenceContext | null) => void
   saveTaskView: (view: Omit<SavedTaskView, "id">) => void
@@ -94,6 +118,8 @@ export const useUI = create<UIState>()(
       kanbanGroupBy: "status",
       taskTemplates: [],
       timelineNotes: [],
+      sidebarCollapsed: readLegacySidebarState(),
+      toggleSidebarCollapsed: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
       setTaskId: (taskId) => set({ taskId, ...(taskId === null ? { taskOccurrence: null } : {}) }),
       setTaskOccurrence: (taskOccurrence) => set({ taskOccurrence }),
       saveTaskView: (view) => set((state) => ({
@@ -147,13 +173,7 @@ export const useUI = create<UIState>()(
     }),
     {
       name: "nexora-ui-v1",
-      partialize: (state) => ({
-        savedTaskViews: state.savedTaskViews,
-        taskTableColumns: state.taskTableColumns,
-        kanbanGroupBy: state.kanbanGroupBy,
-        taskTemplates: state.taskTemplates,
-        timelineNotes: state.timelineNotes,
-      }),
+      partialize: (state: UIState) => getPersistedUIState(state),
       merge: (persisted, current) => ({
         ...current,
         ...(persisted as Partial<UIState>),

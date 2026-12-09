@@ -83,6 +83,16 @@ export function formatRange(start: number, end: number): string {
   return `${localTimeLabel(start)} - ${localTimeLabel(end)}`
 }
 
+const calendarDurationFormatter = new Intl.NumberFormat("ru", {
+  style: "unit",
+  unit: "minute",
+  unitDisplay: "long",
+})
+
+export function formatCalendarDuration(start: number, end: number): string {
+  return calendarDurationFormatter.format(end - start)
+}
+
 export function monthName(year: number, month: number): string {
   return format(new Date(year, month, 1), "LLLL", { locale: ru })
 }
@@ -288,9 +298,10 @@ export function getCalendarEventValueColor(value: string, mode: CalendarEventCol
 
 /** Stable event color for the selected calendar display mode. */
 export function getCalendarEventColor(
-  task: Pick<Task, "priority" | "status" | "projectId" | "projectIds">,
+  task: Pick<Task, "priority" | "status" | "projectId" | "projectIds" | "calendarColor">,
   mode: CalendarEventColorMode = "priority",
 ): string {
+  if (typeof task.calendarColor === "string" && /^#[0-9a-f]{6}$/i.test(task.calendarColor)) return task.calendarColor
   if (mode === "priority") return getCalendarEventValueColor(task.priority, mode)
   if (mode === "status") return getCalendarEventValueColor(task.status, mode)
 

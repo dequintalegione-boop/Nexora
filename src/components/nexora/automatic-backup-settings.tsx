@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Button, Card, Select } from "./ui"
+import { downloadProfileBackup } from "@/lib/nexora/profile-backup"
 import { useNexora } from "@/lib/nexora/store"
 import {
   createAutomaticBackup,
@@ -101,6 +102,18 @@ export function AutomaticBackupSettingsCard() {
       </div>
       {message && <p role="status" className="text-xs text-muted">{message}</p>}
       <p className="text-xs text-muted">Сохранено копий: {records.length} из {retention}</p>
+      {records.length > 0 && (
+        <ul className="space-y-2">
+          {records.map((record) => (
+            <li key={record.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <time dateTime={record.createdAt}>{new Date(record.createdAt).toLocaleString()}</time>
+              <Button size="sm" variant="secondary" onClick={() => downloadProfileBackup(record.json, "nexora-auto-backup", record.createdAt)}>
+                Скачать JSON
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   )
 }

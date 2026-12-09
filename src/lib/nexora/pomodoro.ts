@@ -1,3 +1,4 @@
+import { showSystemNotification } from "./system-notifications.ts"
 import type { ActivePomodoroState, PomodoroPhase, PomodoroSettings } from "./types"
 
 export const DEFAULT_POMODORO_SETTINGS: PomodoroSettings = {
@@ -83,22 +84,13 @@ export function notifyPomodoroPhaseEnd(
   const config = normalizePomodoroSettings(settings)
   if (config.soundEnabled) playPomodoroChime()
   if (!config.notifyOnPhaseEnd) return
-  if (!("Notification" in window) || Notification.permission !== "granted") return
   const body = nextPhase
     ? `${pomodoroPhaseLabel(completedPhase)} завершён · далее: ${pomodoroPhaseLabel(nextPhase)}`
     : `${pomodoroPhaseLabel(completedPhase)} завершён`
-  try {
-    const notification = new Notification("Nexora · Pomodoro", {
-      body,
-      tag: "nexora-pomodoro-phase",
-    })
-    notification.onclick = () => {
-      window.focus()
-      notification.close()
-    }
-  } catch {
-    // Notification API may throw in restricted contexts.
-  }
+  void showSystemNotification("Nexora · Pomodoro", {
+    body,
+    tag: "nexora-pomodoro-phase",
+  }).catch((error: unknown) => console.error("Не удалось показать уведомление Pomodoro:", error))
 }
 
 export function getPomodoroPhaseDurationMs(phase: PomodoroPhase, settings: PomodoroSettings): number {

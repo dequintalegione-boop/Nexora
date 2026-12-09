@@ -256,7 +256,7 @@ export const useNexora = create<Store>()(
 
       replaceAll: (data) => {
         const migrated = migratePersistedData(data)
-        set({ ...migrated.data, transactions: migrated.data.transactions ?? [], automationRules: migrated.data.automationRules ?? [], automationRuns: migrated.data.automationRuns ?? [], hydrated: true })
+        set({ ...migrated.data, transactions: migrated.data.transactions ?? [], automationRules: migrated.data.automationRules ?? [], automationRuns: migrated.data.automationRuns ?? [], hydrated: true, timerIntent: null })
       },
 
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
@@ -401,6 +401,7 @@ export const useNexora = create<Store>()(
           description: input.description,
           dueDate: input.dueDate,
           scheduledDate: input.scheduledDate,
+          calendarColor: input.calendarColor,
           allDay: input.allDay,
           startAt: input.startAt,
           endAt: input.endAt,

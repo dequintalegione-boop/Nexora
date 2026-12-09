@@ -1,6 +1,5 @@
 import { useNexora } from "./store"
-import { useUI } from "./ui-store"
-import { createNexoraBackup, serializeNexoraBackup } from "./backup"
+import { serializeProfileBackup } from "./profile-backup"
 import type { Persisted } from "./types"
 
 const STORAGE_KEY = "nexora.automatic-backups.v1"
@@ -48,16 +47,6 @@ export function trimAutomaticBackups(retention?: number): AutomaticBackupRecord[
   return saveRecords(getAutomaticBackupRecords(), limit)
 }
 
-function serializeProfile(data: Persisted): string {
-  const ui = useUI.getState()
-  return serializeNexoraBackup(createNexoraBackup(data, {
-    savedTaskViews: ui.savedTaskViews,
-    taskTableColumns: ui.taskTableColumns,
-    kanbanGroupBy: ui.kanbanGroupBy,
-    taskTemplates: ui.taskTemplates,
-  }))
-}
-
 export function createAutomaticBackup(): AutomaticBackupRecord[] {
   const state = useNexora.getState()
   const createdAt = new Date().toISOString()
@@ -66,7 +55,7 @@ export function createAutomaticBackup(): AutomaticBackupRecord[] {
     ...state,
     settings: { ...state.settings, lastSuccessfulBackupAt: createdAt },
   }
-  const json = serializeProfile(data)
+  const json = serializeProfileBackup(data, createdAt)
   const record: AutomaticBackupRecord = {
     id: createdAt + "-" + Math.random().toString(36).slice(2, 8),
     createdAt,

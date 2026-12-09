@@ -3,8 +3,12 @@ import { useNexora } from "@/lib/nexora/store"
 import { getDueHabitReminders, getDueTaskReminders } from "@/lib/nexora/reminders"
 import { isDoneLog, logKey, logMap } from "@/lib/nexora/logic"
 import { appendReminderDeliveryKey, buildReminders, getTaskReminderKind, isReminderKindEnabled, reminderDeliveryKey } from "@/lib/nexora/reminders-logic"
+import { getNextPomodoroPhase, notifyPomodoroPhaseEnd } from "@/lib/nexora/pomodoro"
 import { isoDate } from "@/lib/nexora/dates"
+import { canShowSystemNotifications, showSystemNotification } from "@/lib/nexora/system-notifications"
 import { replayPendingTaskEvents } from "@/lib/nexora/task-events"
+
+let notificationRun: Promise<void> | undefined
 
 /**
  * Local scheduler that runs while Nexora is open:
@@ -15,10 +19,41 @@ import { replayPendingTaskEvents } from "@/lib/nexora/task-events"
  * requires a push service and server-side subscription management.
  */
 export function ReminderScheduler() {
+  const activeTimer = useNexora((state) => state.activeTimer)
+
+  useEffect(() => {
+    const phase = activeTimer?.pomodoro
+    if (!activeTimer || !phase || activeTimer.pausedAt) return
+    const endsAt = Date.parse(activeTimer.startedAt) + phase.phaseDurationMs - (activeTimer.accumulatedMs ?? 0)
+    if (!Number.isFinite(endsAt)) return
+
+    const finish = () => {
+      const current = useNexora.getState()
+      if (current.activeTimer !== activeTimer) return
+      const remaining = endsAt - Date.now()
+      if (remaining > 0) {
+        timer = window.setTimeout(finish, remaining)
+        return
+      }
+      const next = getNextPomodoroPhase(phase.phase, phase.completedFocusCycles, phase.cyclesBeforeLongBreak)
+      current.advancePomodoro()
+      notifyPomodoroPhaseEnd(phase.phase, next.phase, current.settings.pomodoro)
+    }
+    let timer = window.setTimeout(finish, Math.max(0, endsAt - Date.now()))
+    const onVisible = () => {
+      if (!document.hidden && Date.now() >= endsAt) finish()
+    }
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener("visibilitychange", onVisible)
+    }
+  }, [activeTimer])
+
   useEffect(() => {
     if (typeof window === "undefined") return
 
-    const tick = () => {
+    const tick = async () => {
       // Retry persisted domain events while the application is open.
       try {
         replayPendingTaskEvents()
@@ -36,7 +71,7 @@ export function ReminderScheduler() {
       // Notifications are optional and require explicit app setting + browser permission.
       const current = useNexora.getState()
       const currentSettings = current.settings
-      if (!currentSettings.notificationsEnabled || !("Notification" in window) || Notification.permission !== "granted") {
+      if (!currentSettings.notificationsEnabled || !canShowSystemNotifications()) {
         return
       }
 
@@ -72,14 +107,11 @@ export function ReminderScheduler() {
         }
 
         try {
-          const notification = new Notification(item.title, {
+          const shown = await showSystemNotification(item.title, {
             body: item.detail || "Напоминание Nexora",
             tag: `nexora-suggestion-${key}`,
           })
-          notification.onclick = () => {
-            window.focus()
-            notification.close()
-          }
+          if (!shown) continue
           const latestSettings = useNexora.getState().settings
           useNexora.getState().updateSettings({
             deliveredReminderKeys: appendReminderDeliveryKey(latestSettings.deliveredReminderKeys, key),
@@ -104,14 +136,11 @@ export function ReminderScheduler() {
         if (log?.skipped || isDoneLog(currentHabit, log)) continue
 
         try {
-          const notification = new Notification(currentHabit.title, {
+          const shown = await showSystemNotification(currentHabit.title, {
             body: "Время выполнить привычку",
             tag: `nexora-habit-reminder-${currentHabit.id}-${today}`,
           })
-          notification.onclick = () => {
-            window.focus()
-            notification.close()
-          }
+          if (!shown) continue
           const latestSettings = useNexora.getState().settings
           useNexora.getState().updateSettings({
             deliveredReminderKeys: appendReminderDeliveryKey(latestSettings.deliveredReminderKeys, key),
@@ -131,33 +160,35 @@ export function ReminderScheduler() {
         if (!isReminderKindEnabled(latest.settings.reminderPreferences, getTaskReminderKind(currentTask, today))) continue
 
         try {
-          const notification = new Notification(currentTask.title, {
+          const shown = await showSystemNotification(currentTask.title, {
             body: currentTask.description?.trim() || "Время заняться задачей",
             tag: `nexora-reminder-${currentTask.id}-${currentReminder.id}`,
           })
-          notification.onclick = () => {
-            window.focus()
-            notification.close()
-          }
+          if (!shown) continue
 
           const triggeredAt = new Date(now).toISOString()
-          const marked = useNexora.getState().markReminderTriggered({
+          useNexora.getState().markReminderTriggered({
             taskId: currentTask.id,
             reminderId: currentReminder.id,
             scheduledAt: item.scheduledAt,
             triggeredAt,
           })
-          if (!marked) notification.close()
         } catch (error) {
           console.error("Не удалось показать напоминание Nexora:", error)
         }
       }
     }
 
-    tick()
-    const intervalId = window.setInterval(tick, 15_000)
+    const run = () => {
+      if (notificationRun) return
+      notificationRun = tick().catch((error: unknown) => {
+        console.error("Не удалось обработать напоминания Nexora:", error)
+      }).finally(() => { notificationRun = undefined })
+    }
+    run()
+    const intervalId = window.setInterval(run, 15_000)
     const handleVisibility = () => {
-      if (document.visibilityState === "visible") tick()
+      if (document.visibilityState === "visible") run()
     }
     document.addEventListener("visibilitychange", handleVisibility)
 

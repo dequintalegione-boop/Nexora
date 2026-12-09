@@ -11,6 +11,7 @@ import {
   getCalendarEventColor,
   getCalendarEventValueColor,
   normalizeCalendarEventColorMode,
+  formatCalendarDuration,
   formatRange,
   isTaskOnDay,
   calendarTaskMatchesDirection,
@@ -315,4 +316,18 @@ test("invalid saved calendar event color modes fall back to priority", () => {
   assert.equal(normalizeCalendarEventColorMode("project"), "project")
   assert.equal(normalizeCalendarEventColorMode("unknown"), "priority")
   assert.equal(normalizeCalendarEventColorMode(undefined), "priority")
+})
+
+test("calendar task color overrides grouping and rejects invalid stored values", () => {
+  const task = { priority: "high", status: "done", projectId: "project-a" }
+  for (const mode of ["priority", "status", "project"] as const) {
+    assert.equal(getCalendarEventColor({ ...task, calendarColor: "#c026d3" }, mode), "#c026d3")
+    assert.equal(getCalendarEventColor({ ...task, calendarColor: "invalid" }, mode), getCalendarEventColor(task, mode))
+  }
+})
+
+test("calendar duration uses the displayed range and Russian minute forms", () => {
+  assert.equal(formatCalendarDuration(480, 510), "30 минут")
+  assert.equal(formatCalendarDuration(480, 481), "1 минута")
+  assert.equal(formatCalendarDuration(480, 502), "22 минуты")
 })
