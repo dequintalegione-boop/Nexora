@@ -1,3 +1,4 @@
+import { DesktopWidget, readDesktopWidget } from "@/components/nexora/desktop-widgets"
 import { useEffect, useState, type ReactNode } from "react"
 import { RouterProvider } from "@tanstack/react-router"
 import { router } from "@/router"
@@ -8,6 +9,12 @@ import { createAppInitializer } from "@/lib/nexora/app-initialization"
 import type { LegacyProfileSnapshot } from "@/lib/nexora/legacy-migration"
 import type { Persisted } from "@/lib/nexora/types"
 import { runAutomaticBackupIfDue } from "@/lib/nexora/automatic-backup"
+
+const desktopWidget = readDesktopWidget(window.location.search)
+if (desktopWidget?.instance) {
+  // The Windows launcher only attaches the three Edge windows it opened.
+  document.title = `Nexora Desktop ${desktopWidget.instance} ${desktopWidget.widget}`
+}
 
 const initializeApp = createAppInitializer({
   isInitialized: () => useNexora.getState().settings.initialized,
@@ -109,7 +116,7 @@ export default function App() {
 
     initializeApp().then(
       () => {
-        void runAutomaticBackupIfDue().catch((error: unknown) => {
+        if (!desktopWidget) void runAutomaticBackupIfDue().catch((error: unknown) => {
           console.error("Не удалось создать локальную резервную копию:", error)
         })
         if (active) setBoot({ status: "ready" })
@@ -140,5 +147,6 @@ export default function App() {
     )
   }
 
+  if (desktopWidget) return <DesktopWidget widget={desktopWidget.widget} />
   return <RouterProvider router={router} />
 }

@@ -55,3 +55,14 @@ Vite · TanStack Router · React 19 · TypeScript · Zustand · Tailwind CSS v4 
 - [PRODUCT_SPECIFICATION.md](docs/PRODUCT_SPECIFICATION.md)
 - [ROADMAP.md](docs/ROADMAP.md)
 - [TASK_MANAGEMENT_IMPLEMENTATION_STATUS.md](docs/TASK_MANAGEMENT_IMPLEMENTATION_STATUS.md)
+
+
+## Виджеты на рабочем столе Windows
+
+1. Откройте опубликованную Nexora в профиле Microsoft Edge, где хранятся ваши данные.
+2. В «Настройки → Основные → Виджеты на рабочем столе Windows» скачайте запускатель. Для большинства ПК подходит Intel и AMD, для Windows на ARM выберите ARM64.
+3. Запустите скачанный файл. Календарь, быстрая задача и таймер откроются отдельными окнами. Перетаскивайте их за заголовки. Закройте все три окна, чтобы завершить работу запускателя.
+
+Запускатель открывает сайт в последнем использованном профиле Edge. Если профилей несколько, имя папки нужного профиля видно в конце строки «Путь к профилю» на странице `edge://version`. Его можно указать явно, например `NexoraWidgets-amd64.exe --profile-directory="Profile 1"`. Запускать виджеты нужно после входа в Windows. Установка PWA для запуска этих окон необязательна.
+
+Для локальной сборки запускателей после `GITHUB_PAGES=true npm run build` выполните `bash scripts/build-windows-widgets.sh` с Go 1.27.5. GitHub Actions добавляет обе версии в каталог `dist/downloads` перед публикацией.

@@ -63,6 +63,19 @@ export function PwaSettings() {
         </p>
       )}
       {storage && <p role="status" className="text-sm text-muted">{storage}</p>}
+      {import.meta.env.PROD && navigator.userAgent.includes("Windows") && (
+        <div className="space-y-2 border-t border-border pt-3">
+          <h3 className="text-sm font-medium">Виджеты на рабочем столе Windows</h3>
+          <p className="text-sm text-muted">
+            Запустите программу после открытия Nexora в нужном профиле Microsoft Edge.
+            Календарь, быстрая задача и таймер откроются поверх обоев.
+          </p>
+          <div className="flex flex-wrap gap-3 text-sm text-accent">
+            <a className="underline" href={import.meta.env.BASE_URL + "downloads/NexoraWidgets-amd64.exe"} download>Скачать для Intel и AMD</a>
+            <a className="underline" href={import.meta.env.BASE_URL + "downloads/NexoraWidgets-arm64.exe"} download>Скачать для ARM64</a>
+          </div>
+        </div>
+      )}
       <p className="text-sm text-muted">
         В Windows 11 после установки через Microsoft Edge откройте панель Win + W и добавьте виджеты Nexora.
       </p>

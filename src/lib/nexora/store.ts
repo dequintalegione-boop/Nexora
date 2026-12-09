@@ -204,6 +204,8 @@ function publishStoreTaskEvent(
   }))
 }
 
+const PROFILE_STORAGE_KEY = "nexora-v1"
+
 export const useNexora = create<Store>()(
   persist(
     (set, get) => ({
@@ -1740,7 +1742,7 @@ export const useNexora = create<Store>()(
       },
     }),
     {
-      name: "nexora-v1",
+      name: PROFILE_STORAGE_KEY,
       merge: (persisted, current) => {
         const raw = { ...current, ...(persisted as Partial<Store>) } as Partial<Store>
         const migrated = migratePersistedData(raw)
@@ -1754,12 +1756,20 @@ export const useNexora = create<Store>()(
         }
       },
       onRehydrateStorage: () => (state) => {
-        state?.markHydrated()
+        if (state && !state.hydrated) state.markHydrated()
       },
     }
   )
 )
 
+
+if (typeof window !== "undefined" && useNexora.persist) {
+  window.addEventListener("storage", (event) => {
+    if (event.key === PROFILE_STORAGE_KEY && event.storageArea === window.localStorage && event.newValue !== null) {
+      void useNexora.persist.rehydrate()
+    }
+  })
+}
 
 // Bridge committed task-domain events into the automation engine.
 // Events emitted by automation actions are ignored by the adapter to prevent recursion.
