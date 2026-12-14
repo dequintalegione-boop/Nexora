@@ -218,6 +218,13 @@ function validateTaskRecords(records: Record<string, unknown>[]): void {
 
 function validateSettings(value: unknown): Settings {
   if (!isRecord(value)) fail("В резервной копии отсутствуют настройки Nexora.")
+  const focus = value.dailyFocus
+  const validDay = (date: string) => Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date
+  if (focus !== undefined && (!isRecord(focus) || typeof focus.date !== "string" || !validDay(focus.date) ||
+    (focus.taskId !== undefined && typeof focus.taskId !== "string") ||
+    (focus.minutes !== undefined && (typeof focus.minutes !== "number" || !Number.isInteger(focus.minutes) || focus.minutes < 0 || focus.minutes > 1440)))) {
+    fail("Проверьте фокус дня и доступное время в копии.")
+  }
   if (value.theme !== "light" && value.theme !== "dark" && value.theme !== "system") {
     fail("В резервной копии указана неизвестная тема оформления.")
   }
@@ -423,7 +430,7 @@ export function parseNexoraBackup(text: string): ParsedNexoraBackup {
     fail("Формат файла не распознан как резервная копия Nexora.")
   }
 
-  let rawData: unknown = isEnvelope ? parsed.data : parsed
+  const rawData: unknown = isEnvelope ? parsed.data : parsed
   if (!isRecord(rawData)) fail("В резервной копии отсутствует блок данных.")
 
   if (isEnvelope) {

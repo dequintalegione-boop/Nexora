@@ -1,3 +1,5 @@
+import { FocusDay } from "./development"
+import { focusCandidate, fitsBudget } from "@/lib/nexora/development"
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react"
 import { endOfWeek, format, startOfWeek } from "date-fns"
 import { ru } from "date-fns/locale"
@@ -55,7 +57,8 @@ export function Dashboard() {
   const clockLabel = clockNow.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
   const today = isoDate()
   const [skipIds, setSkipIds] = useState<string[]>([])
-  const [minutes, setMinutes] = useState("")
+  const focus = settings.dailyFocus?.date === today ? settings.dailyFocus : undefined
+  const minutes = focus?.minutes
   const [capture, setCapture] = useState("")
   const quickTaskWidget = new URLSearchParams(window.location.search).get("widget") === "quick-task"
   const captureInput = useRef<HTMLInputElement>(null)
@@ -73,9 +76,9 @@ export function Dashboard() {
   const nextActionWeights = useNexora((s) => s.settings.nextActionWeights)
   const suggestion = pickNextAction(tasks, today, {
     weights: weightsFromSettings(nextActionWeights),
-    minutes: minutes ? Number(minutes) : undefined,
+    minutes,
     energy: entry?.energy,
-    skip: skipIds,
+    skip: [...skipIds, ...tasks.filter(t => !focusCandidate(t, settings) || !fitsBudget(t, minutes)).map(t => t.id)],
     projects,
   })
   const todayTasks = tasks.filter((t) => isTodayTask(t, today) && t.status !== "done" && t.status !== "cancelled")
@@ -147,8 +150,14 @@ export function Dashboard() {
               type="number"
               min={0}
               placeholder="мин"
-              value={minutes}
-              onChange={(e) => setMinutes(e.target.value)}
+              max={1440}
+              value={minutes ?? ""}
+              onChange={(e) => {
+                const n = e.target.valueAsNumber
+                if (!e.target.value || (Number.isInteger(n) && n >= 0 && n <= 1440)) {
+                  updateSettings({ dailyFocus: { ...focus, date: today, minutes: e.target.value ? n : undefined } })
+                }
+              }}
               className="w-20"
               aria-label="Доступно минут"
             />
@@ -493,6 +502,7 @@ export function Dashboard() {
       )}
 
       {quickTaskWidget && blocks.capture.node}
+      {!quickTaskWidget && <FocusDay key={today} today={today} suggestionId={suggestion?.task.id} />}
       <RemindersCard limit={6} />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

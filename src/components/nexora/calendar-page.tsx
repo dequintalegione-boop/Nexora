@@ -163,8 +163,8 @@ export function CalendarPage() {
     const dismissOutside = (event: globalThis.PointerEvent) => {
       const target = event.target
       if (!(target instanceof Node) || trigger.contains(target) || menu.contains(target)) return
-      panelTriggerRef.current = null
-      setPanel(null)
+      // Do not steal focus from another control clicked outside the menu.
+      closeToolbarPanel(target instanceof Element && !target.closest("button, a, input, select, textarea, [tabindex], [contenteditable]"))
     }
 
     placeMenu()

@@ -1,3 +1,4 @@
+import { DevelopmentMap } from "./development"
 import { useMemo, useState } from "react"
 import { format } from "date-fns"
 import { ru } from "date-fns/locale"
@@ -350,6 +351,8 @@ export function AnalyticsPage() {
           </button>
         </div>
       </PageHeader>
+
+      <DevelopmentMap today={today} />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="p-4">

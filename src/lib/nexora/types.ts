@@ -453,6 +453,7 @@ export interface WeeklyPlanningPreferences {
 }
 
 export interface Settings {
+  dailyFocus?: { date: string; taskId?: ID; minutes?: number }
   /** Показывать расширенные инструменты менеджера задач (фильтры, представления, шаблоны). */
   showAdvancedTaskTools?: boolean
   /** Legacy rename map; still applied when taskStatuses is absent. */

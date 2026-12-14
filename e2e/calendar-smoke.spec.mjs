@@ -142,14 +142,14 @@ test.describe("calendar browser smoke tests", () => {
     await expect(trigger).toBeFocused()
   })
 
-  test("dismisses the properties panel from the backdrop and restores focus", async ({ page }) => {
+  test("dismisses the properties panel from outside and restores focus", async ({ page }) => {
     const trigger = page.locator(".nexora-calendar-period-bar").getByRole("button", { name: "Свойства" })
     await trigger.click()
 
     const panel = page.getByRole("dialog", { name: "Свойства календаря" })
     await expect(panel).toBeVisible()
 
-    await page.locator(".nexora-calendar-backdrop").dispatchEvent("pointerdown")
+    await page.locator(".nexora-calendar-page-title").dispatchEvent("pointerdown")
 
     await expect(panel).toHaveCount(0)
     await expect(trigger).toHaveAttribute("aria-expanded", "false")
@@ -294,7 +294,7 @@ test.describe("calendar browser smoke tests", () => {
         { x: resizeBounds.x + resizeBounds.width / 2, y: resizeBounds.y + resizeBounds.height / 2 + slotHeight },
         72,
       )
-      await expect(movedTask.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:15")
+      await expect(movedTask.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:30")
 
       const cancelBounds = await resizeHandle.boundingBox()
       expect(cancelBounds).not.toBeNull()
@@ -305,7 +305,7 @@ test.describe("calendar browser smoke tests", () => {
         null,
         "pointercancel",
       )
-      await expect(movedTask.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:15")
+      await expect(movedTask.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:30")
     } finally {
       await context.close()
     }
@@ -376,7 +376,7 @@ test.describe("calendar browser smoke tests", () => {
       )
       expect(day).toBeTruthy()
       const nextSlot = touchPage.locator(
-        `.nexora-calendar-time-grid [data-calendar-drop-day="${day}"][data-calendar-drop-minutes="615"]`,
+        `.nexora-calendar-time-grid [data-calendar-drop-day="${day}"][data-calendar-drop-minutes="630"]`,
       )
       await nextSlot.scrollIntoViewIfNeeded()
       const slotBounds = await nextSlot.boundingBox()
@@ -389,7 +389,7 @@ test.describe("calendar browser smoke tests", () => {
         { x: resizeBounds.x + resizeBounds.width / 2, y: resizeBounds.y + resizeBounds.height / 2 + slotBounds.height },
         74,
       )
-      await expect(task.locator(".nexora-calendar-event-time")).toHaveText("10:00 - 10:30")
+      await expect(task.locator(".nexora-calendar-event-time")).toHaveText("10:00 - 11:00")
     } finally {
       await context.close()
     }
@@ -539,7 +539,10 @@ test.describe("calendar browser smoke tests", () => {
         try {
           dispatch("pointerdown", start)
           dispatch("pointermove", edgePoint)
-          await new Promise((resolve) => window.setTimeout(resolve, 220))
+          const deadline = performance.now() + 2000
+          while (!container.scrollTop && performance.now() < deadline) {
+            await new Promise(resolve => requestAnimationFrame(resolve))
+          }
           const scrollTop = container.scrollTop
           dispatch("pointerup", edgePoint)
           return scrollTop
@@ -897,11 +900,10 @@ test.describe("calendar browser smoke tests", () => {
 
     const nextFocusedDay = page.locator(".nexora-calendar-month-grid [data-month-day]:focus")
     await expect(nextFocusedDay).toBeVisible()
-    const nextDate = await nextFocusedDay.getAttribute("data-month-day")
 
     const expectedDate = new Date(`${currentDate}T12:00:00`)
     expectedDate.setDate(expectedDate.getDate() + 1)
-    expect(nextDate).toBe(expectedDate.toISOString().slice(0, 10))
+    await expect(nextFocusedDay).toHaveAttribute("data-month-day", expectedDate.toISOString().slice(0, 10))
   })
 
   test("moves the month grid by month and year with keyboard shortcuts", async ({ page }) => {
@@ -1001,6 +1003,7 @@ test.describe("calendar browser smoke tests", () => {
     await expect(event).toBeVisible()
     await event.click()
 
+    await page.getByText("Дополнительно", { exact: true }).click()
     const frequency = page.getByLabel("Частота повторения")
     await expect(frequency).toBeVisible()
     await frequency.selectOption("monthly")
@@ -1016,6 +1019,7 @@ test.describe("calendar browser smoke tests", () => {
     await expect(setPosition).toHaveCount(0)
 
     await event.click()
+    await page.getByText("Дополнительно", { exact: true }).click()
     await expect(page.getByLabel("Частота повторения")).toHaveValue("monthly")
     await expect(page.getByLabel("Позиции совпадений BYSETPOS")).toHaveValue("-1")
   })

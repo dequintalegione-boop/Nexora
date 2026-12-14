@@ -371,3 +371,17 @@ test("keeps a task with an empty title as stored by the editor", () => {
   const parsed = parseNexoraBackup(serializeNexoraBackup(createNexoraBackup({ ...sampleData, tasks: [task] }, sampleUI)))
   assert.deepEqual(parsed.data.tasks, [task])
 })
+
+test("daily focus is optional and round trips with a bounded time budget", () => {
+  const backup = createNexoraBackup(structuredClone(sampleData), sampleUI)
+  const read = () => parseNexoraBackup(serializeNexoraBackup(backup)).data.settings.dailyFocus
+  assert.equal(read(), undefined)
+  const focus = { date: "2026-12-15", minutes: 0, taskId: sampleData.tasks[0].id }
+  backup.data.settings.dailyFocus = focus
+  assert.deepEqual(read(), focus)
+  focus.minutes = 1441
+  assert.throws(read, /фокус дня/)
+  focus.minutes = 60
+  focus.date = "2026-02-30"
+  assert.throws(read, /фокус дня/)
+})

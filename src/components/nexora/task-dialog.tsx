@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react"
 import { useNexora } from "@/lib/nexora/store"
 import { dateTimeLocalDateKey, dateTimeLocalInputValue, dateTimeLocalNextDayStartValue, localDateTimeInputToISO, shiftDateTimeByCalendarDays } from "@/lib/nexora/dates"
 import { getCalendarEventColor } from "@/lib/nexora/calendar-display"
@@ -16,6 +17,51 @@ function preserveValidBySetPos(rule: RecurrenceRule): RecurrenceRule {
     rule.byMonth?.length
   )
   return hasBySelector ? rule : { ...rule, bySetPos: undefined }
+}
+
+// Keep continuous native picker previews out of the persisted store and calendar render loop.
+function CalendarColor({ task, color }: { task: Task; color: string }) {
+  const ref = useRef<HTMLInputElement>(null)
+  useLayoutEffect(() => {
+    const input = ref.current!
+    input.value = color
+    let pending: string | undefined
+    let timeout: number | undefined
+    const flush = () => {
+      window.clearTimeout(timeout)
+      const value = pending
+      pending = undefined
+      if (value && value !== color.toLowerCase()) {
+        const store = useNexora.getState()
+        // A reset or a newer edit must win over a pending preview.
+        if (store.tasks.find(t => t.id === task.id)?.calendarColor === task.calendarColor) {
+          store.updateTask(task.id, { calendarColor: value })
+        }
+      }
+    }
+    const preview = () => {
+      pending = input.value
+      window.clearTimeout(timeout)
+      timeout = window.setTimeout(flush, 200)
+    }
+    input.addEventListener("input", preview)
+    input.addEventListener("change", preview)
+    input.addEventListener("blur", flush)
+    window.addEventListener("pagehide", flush)
+    return () => {
+      input.removeEventListener("input", preview)
+      input.removeEventListener("change", preview)
+      input.removeEventListener("blur", flush)
+      window.removeEventListener("pagehide", flush)
+      flush()
+    }
+  }, [task.id, task.calendarColor, color])
+  return (
+    <label className="grid gap-1 text-xs text-muted">
+      Цвет в календаре
+      <Input type="color" ref={ref} defaultValue={color} className="w-14 cursor-pointer p-1" />
+    </label>
+  )
 }
 
 export function TaskDialog() {
@@ -165,23 +211,6 @@ export function TaskDialog() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="grid gap-1 text-xs text-muted">
-            Цвет в календаре
-            <Input
-              type="color"
-              value={getCalendarEventColor(task, settings.calendarEventColorMode)}
-              className="w-14 cursor-pointer p-1"
-              onChange={(event) => updateTask(task.id, { calendarColor: event.target.value })}
-            />
-          </label>
-          {task.calendarColor && (
-            <Button size="sm" variant="secondary" onClick={() => updateTask(task.id, { calendarColor: undefined })}>
-              По настройкам календаря
-            </Button>
-          )}
-        </div>
-
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="text-xs text-muted">Запланировано на</label>
@@ -290,8 +319,8 @@ export function TaskDialog() {
           <p className="text-xs text-muted">Время указано по часовому поясу устройства. Блок заканчивается не позже полуночи; при выборе начала длительность по умолчанию — 1 час.</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
+        <div className="grid grid-cols-[1fr_auto] gap-3">
+          <div className="min-w-0">
             <label className="text-xs text-muted">Оценка, минут</label>
             <Input
               type="number"
@@ -301,6 +330,30 @@ export function TaskDialog() {
             />
             <p className="mt-1 text-xs text-muted">Фактически: {task.actualMinutes ?? 0} мин.</p>
           </div>
+          <div className="flex max-w-36 flex-col gap-2 [&>button]:h-auto [&>button]:whitespace-normal">
+            <CalendarColor task={task} color={getCalendarEventColor(task, settings.calendarEventColorMode)} />
+            {task.calendarColor && (
+              <Button size="sm" variant="secondary" onClick={() => updateTask(task.id, { calendarColor: undefined })}>
+                По настройкам календаря
+              </Button>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <label className="text-xs text-muted">Описание</label>
+          <Textarea
+            value={task.description || ""}
+            onChange={(e) => updateTask(task.id, { description: e.target.value })}
+            rows={3}
+          />
+        </div>
+
+        <details key={task.id} className="space-y-4" onInvalidCapture={(event) => { event.currentTarget.open = true }}>
+          <summary className="cursor-pointer rounded-lg border border-white/10 p-3 text-sm font-medium">
+            Дополнительно
+            {dependencyState.isBlocked && <span className="ml-2 text-xs text-amber-400">Задача заблокирована</span>}
+          </summary>
           <div>
             <label className="text-xs text-muted">Родительская задача</label>
             <Select
@@ -314,8 +367,6 @@ export function TaskDialog() {
               ))}
             </Select>
           </div>
-        </div>
-
         <div className="space-y-2 rounded-lg border border-white/10 p-3">
           <label className="text-xs text-muted">Проекты</label>
           <div className="grid gap-1 sm:grid-cols-2">
@@ -809,15 +860,6 @@ export function TaskDialog() {
           )}
         </div>
 
-        <div>
-          <label className="text-xs text-muted">Описание</label>
-          <Textarea
-            value={task.description || ""}
-            onChange={(e) => updateTask(task.id, { description: e.target.value })}
-            rows={3}
-          />
-        </div>
-
         <div className="rounded-lg border border-white/10 p-3">
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-xs text-muted">Подзадачи ({children.length})</p>
@@ -854,6 +896,8 @@ export function TaskDialog() {
             </ul>
           </details>
         )}
+
+        </details>
 
         <div className="flex flex-wrap justify-between gap-2 pt-2">
           <div className="flex gap-2">
