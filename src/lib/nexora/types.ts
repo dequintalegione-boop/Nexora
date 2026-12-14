@@ -453,6 +453,7 @@ export interface WeeklyPlanningPreferences {
 }
 
 export interface Settings {
+  activityRadar?: { mode: "time" | "tasks"; period: 7 | 30 | 90; hiddenIds: ID[] }
   dailyFocus?: { date: string; taskId?: ID; minutes?: number }
   /** Показывать расширенные инструменты менеджера задач (фильтры, представления, шаблоны). */
   showAdvancedTaskTools?: boolean

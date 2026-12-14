@@ -210,3 +210,81 @@ test("radar is visible immediately on home and analytics with shared scale and d
   await page.goto(new URL("analytics", baseURL).href)
   await expect(map.getByRole("img")).toBeVisible()
 })
+
+test("radar modes, fourth direction, visibility and backup survive reload at phone width", async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await dataTab(page, baseURL)
+  const original = await download(page)
+  const time = new Date().toISOString()
+  const base = { createdAt: time, updatedAt: time }
+  original.data.directions = ["Музыка", "Чтение", "Спорт"].map((title, i) => ({
+    ...base,
+    title,
+    id: "d" + i,
+    order: i,
+    color: "accent",
+  }))
+  original.data.tasks = [0, 10, 35].map((days, i) => ({
+    ...base,
+    id: "t" + i,
+    title: "Урок " + i,
+    status: "done",
+    priority: "medium",
+    directionId: "d0",
+    completedAt: new Date(Date.now() - days * 86400000).toISOString(),
+  }))
+  await restore(page, original)
+  await page.goto(baseURL)
+  const map = page.getByRole("region", { name: "Баланс активности" })
+  const chart = map.getByRole("img")
+  const button = (name) => map.getByRole("button", { name, exact: true })
+  const options = map.locator("summary")
+  const axis = (name) => map.getByRole("checkbox", { name })
+  await button("Выполненные задачи").click()
+  await expect(chart).toHaveAccessibleName(/7 дней — 1 задача, за предыдущие — 1 задача/)
+  await button("90 дней").click()
+  await expect(chart).toHaveAccessibleName(/90 дней — 3 задачи, за предыдущие — 0 задач/)
+  await button("30 дней").click()
+  await expect(chart).toHaveAccessibleName(/30 дней — 2 задачи, за предыдущие — 1 задача/)
+  await options.click()
+  await map.getByLabel("Новое направление").fill("Плавание")
+  await button("Создать направление").click()
+  await expect(chart.locator("line")).toHaveCount(4)
+  await expect(axis("Плавание")).toBeChecked()
+  await map.getByLabel("Новое направление").fill(" плавание ")
+  await expect(button("Уже добавлено")).toBeDisabled()
+  await axis("Музыка").uncheck()
+  await expect(chart).toHaveAccessibleName(/30 дней — 0 задач, за предыдущие — 0 задач/)
+  await axis("Чтение").uncheck()
+  await expect(chart.locator("line")).toHaveCount(2)
+  await axis("Спорт").uncheck()
+  await expect(chart.locator("line")).toHaveCount(1)
+  await axis("Плавание").uncheck()
+  await expect(chart).toHaveCount(0)
+  await expect(map).toContainText("Все направления скрыты")
+  await axis("Музыка").check()
+  await page.reload()
+  await expect(button("Выполненные задачи")).toHaveAttribute("aria-pressed", "true")
+  await expect(button("30 дней")).toHaveAttribute("aria-pressed", "true")
+  await expect(chart.locator("line")).toHaveCount(1)
+  await expect(chart).toHaveAccessibleName(/30 дней — 2 задачи, за предыдущие — 1 задача/)
+  await dataTab(page, baseURL)
+  const saved = await download(page)
+  expect(saved.data.tasks).toEqual(original.data.tasks)
+  expect(saved.data.directions).toHaveLength(4)
+  await restore(page, original)
+  await dataTab(page, baseURL)
+  await restore(page, saved)
+  await page.goto(new URL("analytics", baseURL).href)
+  await expect(chart).toHaveAccessibleName(/30 дней — 2 задачи, за предыдущие — 1 задача/)
+  await options.click()
+  await expect(axis("Плавание")).not.toBeChecked()
+  await axis("Плавание").check()
+  await expect(chart.locator("line")).toHaveCount(2)
+  await button("Время").click()
+  await expect(chart).toHaveAccessibleName(/30 дней — 0 мин, за предыдущие — 0 мин/)
+  expect(await map.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+})

@@ -385,3 +385,17 @@ test("daily focus is optional and round trips with a bounded time budget", () =>
   focus.date = "2026-02-30"
   assert.throws(read, /фокус дня/)
 })
+
+test("radar preferences round trip and reject invalid modes, periods and hidden ids", () => {
+  const backup = createNexoraBackup(structuredClone(sampleData), sampleUI)
+  const read = () => parseNexoraBackup(serializeNexoraBackup(backup)).data.settings.activityRadar
+  assert.equal(read(), undefined)
+  const radar = { mode: "tasks", period: 90, hiddenIds: ["direction-1"] } as const
+  backup.data.settings.activityRadar = { ...radar, hiddenIds: [...radar.hiddenIds] }
+  assert.deepEqual(read(), radar)
+  for (const patch of [{ mode: "xp" }, { period: 8 }, { hiddenIds: [null] }]) {
+    const invalid = structuredClone(backup)
+    Object.assign(invalid.data.settings.activityRadar!, patch)
+    assert.throws(() => parseNexoraBackup(JSON.stringify(invalid)), /баланса активности/)
+  }
+})

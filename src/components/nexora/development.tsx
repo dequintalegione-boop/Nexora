@@ -2,13 +2,15 @@ import { memo, useMemo, useRef, useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
 import { ChevronDown, Clock3, Crosshair, Play, X } from "lucide-react"
 import {
-  developmentMap,
+  defaultRadar,
+  radarRows,
+  type RadarOptions,
   fitsBudget,
   focusCandidate,
   plannedMinutes,
   weekLoad,
 } from "@/lib/nexora/development"
-import { ActivityRadar, directionTint } from "./activity-radar"
+import { ActivityRadar, directionTint, taskCount } from "./activity-radar"
 import { getGoalProgress } from "@/lib/nexora/goals-logic"
 import { dateTimeLocalDateKey, parseISODate } from "@/lib/nexora/dates"
 import { useNexora } from "@/lib/nexora/store"
@@ -286,8 +288,73 @@ export const FocusDay = memo(function FocusDay({
   )
 })
 
+function RadarDirections({
+  options,
+  save,
+}: {
+  options: RadarOptions
+  save: (patch: Partial<RadarOptions>) => void
+}) {
+  const directions = useNexora((s) => s.directions)
+  const addDirection = useNexora((s) => s.addDirection)
+  const [name, setName] = useState("")
+  const title = name.trim()
+  const existing = directions.find((d) => d.title.trim().toLocaleLowerCase() === title.toLocaleLowerCase())
+  const hidden = new Set(options.hiddenIds)
+  const toggle = (id: string, visible: boolean) => {
+    const ids = new Set(options.hiddenIds)
+    if (visible) ids.delete(id)
+    else ids.add(id)
+    save({ hiddenIds: [...ids] })
+  }
+  return (
+    <details className="rounded-xl border border-white/10 px-3 text-sm">
+      <summary className="cursor-pointer py-3">
+        Настроить направления · {directions.filter((d) => !hidden.has(d.id)).length} из {directions.length}
+      </summary>
+      <p className="text-xs text-muted">
+        Скрытие влияет только на диаграмму и список под ней. История сохраняется.
+      </p>
+      <div className="my-2 grid max-h-56 gap-x-3 overflow-y-auto sm:grid-cols-2">
+        {directions.map((d) => (
+          <label key={d.id} className="flex items-center gap-2 py-2 [overflow-wrap:anywhere]">
+            <input
+              type="checkbox"
+              className="size-4 shrink-0 accent-[var(--color-accent)]"
+              checked={!hidden.has(d.id)}
+              onChange={(e) => toggle(d.id, e.target.checked)}
+            />
+            {d.title}
+          </label>
+        ))}
+      </div>
+      <form
+        className="flex flex-wrap gap-2 pb-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!title) return
+          if (existing) toggle(existing.id, true)
+          else addDirection({ title })
+          setName("")
+        }}
+      >
+        <Input
+          aria-label="Новое направление"
+          placeholder="Новое направление"
+          className="min-w-0 flex-1 basis-44"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <Button type="submit" size="sm" disabled={!title || (!!existing && !hidden.has(existing.id))}>
+          {existing ? (hidden.has(existing.id) ? "Показать" : "Уже добавлено") : "Создать направление"}
+        </Button>
+      </form>
+    </details>
+  )
+}
+
 export const DevelopmentMap = memo(function DevelopmentMap({ today }: { today: string }) {
-  const [period, setPeriod] = useState<7 | 30 | 90>(7)
+  const updateSettings = useNexora((s) => s.updateSettings)
   const [selected, select] = useState("")
   const directions = useNexora((s) => s.directions)
   const projects = useNexora((s) => s.projects)
@@ -295,11 +362,15 @@ export const DevelopmentMap = memo(function DevelopmentMap({ today }: { today: s
   const goals = useNexora((s) => s.goals)
   const sessions = useNexora((s) => s.sessions)
   const settings = useNexora((s) => s.settings)
+  const options = settings.activityRadar ?? defaultRadar
+  const { mode, period } = options
+  const save = (patch: Partial<RadarOptions>) => updateSettings({ activityRadar: { ...options, ...patch } })
+  const format = mode === "tasks" ? taskCount : duration
   const rows = useMemo(
-    () => developmentMap({ directions, projects, tasks, goals, sessions, settings }, today, period),
-    [directions, projects, tasks, goals, sessions, settings, today, period],
+    () => radarRows({ directions, projects, tasks, goals, sessions, settings }, today, options),
+    [directions, projects, tasks, goals, sessions, settings, today, options],
   )
-  const max = Math.max(1, ...rows.map((row) => Math.max(row.minutes, row.previousMinutes)))
+  const max = Math.max(1, ...rows.map((row) => Math.max(row.value, row.previous)))
   return (
     <Card role="region" aria-label="Баланс активности" className="min-w-0 space-y-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -310,7 +381,7 @@ export const DevelopmentMap = memo(function DevelopmentMap({ today }: { today: s
               key={days}
               type="button"
               aria-pressed={period === days}
-              onClick={() => setPeriod(days)}
+              onClick={() => save({ period: days })}
               className="rounded-full px-3 py-2 text-xs text-muted aria-pressed:bg-[var(--color-accent-soft)] aria-pressed:text-accent"
             >
               {days} дней
@@ -318,12 +389,31 @@ export const DevelopmentMap = memo(function DevelopmentMap({ today }: { today: s
           ))}
         </div>
       </div>
+      <div role="group" aria-label="Показатель активности" className="flex flex-wrap gap-1">
+        {(["time", "tasks"] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={mode === key}
+            onClick={() => save({ mode: key })}
+            className="rounded-full px-3 py-2 text-xs text-muted aria-pressed:bg-[var(--color-accent-soft)] aria-pressed:text-accent"
+          >
+            {key === "time" ? "Время" : "Выполненные задачи"}
+          </button>
+        ))}
+      </div>
+      <RadarDirections options={options} save={save} />
       <p className="text-xs text-muted">
-        Минуты по записям таймера без перерывов · Нажмите на направление для подробностей
+        {mode === "time" ? "Минуты по записям таймера без перерывов" : "Количество задач по дате завершения"}{" "}
+        · Нажмите на направление для подробностей
       </p>
-      {rows.length > 0 && <ActivityRadar rows={rows} max={max} today={today} period={period} />}
+      {rows.length > 0 && <ActivityRadar mode={mode} rows={rows} max={max} today={today} period={period} />}
       {!rows.length ? (
-        <p>Создайте направление в разделе «Проекты»</p>
+        <p>
+          {directions.length
+            ? "Все направления скрыты. Включите их в настройках направлений."
+            : "Создайте направление в настройках выше или в разделе «Проекты»."}
+        </p>
       ) : (
         !rows.some((r) => r.minutes || r.tasks.length) && (
           <p>За этот период нет записей времени и закрытых задач по направлениям.</p>
@@ -351,16 +441,16 @@ export const DevelopmentMap = memo(function DevelopmentMap({ today }: { today: s
                   {row.direction.title}
                 </span>
                 <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                  Закрыто · {row.tasks.length}
-                  <strong className="text-accent">{duration(row.minutes)}</strong>
-                  <span>Ранее · {duration(row.previousMinutes)}</span>
+                  {mode === "time" && <span>Закрыто · {row.tasks.length}</span>}
+                  <strong className="text-accent">{format(row.value)}</strong>
+                  <span>Ранее · {format(row.previous)}</span>
                   <ChevronDown size={14} />
                 </span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-white/10">
                 <div
                   className="h-full rounded-full bg-accent motion-safe:transition-[width]"
-                  style={{ width: (row.minutes * 100) / max + "%" }}
+                  style={{ width: (row.value * 100) / max + "%" }}
                 />
               </div>
             </button>

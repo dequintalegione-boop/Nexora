@@ -57,15 +57,12 @@ export function activityPeriods(today: string, period: 7 | 30 | 90) {
 
 export function developmentMap(data: Source, today: string, period: 7 | 30 | 90) {
   const { first, previousFirst } = activityPeriods(today, period)
-  const inRange = (time?: string) => {
-    const date = dateTimeLocalDateKey(time)
-    return date && date >= first && date <= today
-  }
   const projects = new Map(data.projects.map((p) => [p.id, p.directionId]))
   const rows = data.directions.map((direction) => ({
     direction,
     minutes: 0,
     previousMinutes: 0,
+    previousTasks: 0,
     tasks: [] as Task[],
     sessions: [] as TimeSession[],
     goals: [] as Source["goals"],
@@ -81,11 +78,15 @@ export function developmentMap(data: Source, today: string, period: 7 | 30 | 90)
   }
   const taskRows = new Map<string, (typeof rows)[number]>()
   for (const task of data.tasks) {
+    if (taskRows.has(task.id)) continue
     const row = resolve(task.directionId, [task.projectId, ...(task.projectIds ?? [])])
     if (!row) continue
     taskRows.set(task.id, row)
-    if (!task.deletedAt && isDoneStatus(task.status, data.settings) && inRange(task.completedAt))
-      row.tasks.push(task)
+    if (task.deletedAt || !isDoneStatus(task.status, data.settings)) continue
+    const day = dateTimeLocalDateKey(task.completedAt)
+    if (!day || day < previousFirst || day > today) continue
+    if (day < first) row.previousTasks++
+    else row.tasks.push(task)
   }
   for (const session of data.sessions) {
     const day = dateTimeLocalDateKey(session.startedAt)
@@ -113,4 +114,18 @@ export function developmentMap(data: Source, today: string, period: 7 | 30 | 90)
       resolve(goal.directionId, goal.projectIds)?.goals.push(goal)
   }
   return rows.sort((a, b) => a.direction.order - b.direction.order)
+}
+
+export type RadarOptions = NonNullable<Settings["activityRadar"]>
+export const defaultRadar: RadarOptions = { period: 7, mode: "time", hiddenIds: [] }
+
+export function radarRows(data: Source, today: string, options: RadarOptions) {
+  const hidden = new Set(options.hiddenIds)
+  return developmentMap(data, today, options.period)
+    .filter((row) => !hidden.has(row.direction.id))
+    .map((row) => ({
+      ...row,
+      value: options.mode === "tasks" ? row.tasks.length : row.minutes,
+      previous: options.mode === "tasks" ? row.previousTasks : row.previousMinutes,
+    }))
 }

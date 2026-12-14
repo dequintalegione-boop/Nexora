@@ -218,6 +218,13 @@ function validateTaskRecords(records: Record<string, unknown>[]): void {
 
 function validateSettings(value: unknown): Settings {
   if (!isRecord(value)) fail("В резервной копии отсутствуют настройки Nexora.")
+  const radar = value.activityRadar
+  if (radar !== undefined && (
+    !isRecord(radar) ||
+    (radar.mode !== "time" && radar.mode !== "tasks") ||
+    (radar.period !== 7 && radar.period !== 30 && radar.period !== 90) ||
+    !Array.isArray(radar.hiddenIds) || !radar.hiddenIds.every((id) => typeof id === "string")
+  )) fail("Проверьте настройки баланса активности в копии.")
   const focus = value.dailyFocus
   const validDay = (date: string) => Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date
   if (focus !== undefined && (!isRecord(focus) || typeof focus.date !== "string" || !validDay(focus.date) ||

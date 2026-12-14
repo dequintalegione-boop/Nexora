@@ -1,8 +1,8 @@
-import { activityPeriods, type developmentMap } from "@/lib/nexora/development"
+import { activityPeriods, type radarRows, type RadarOptions } from "@/lib/nexora/development"
 import type { DirectionColor } from "@/lib/nexora/types"
 import { parseISODate } from "@/lib/nexora/dates"
 
-type Rows = ReturnType<typeof developmentMap>
+type Rows = ReturnType<typeof radarRows>
 
 export function directionTint(color: DirectionColor) {
   return color === "warn" ? "#fbbf24" : color === "ok" ? "#4ade80" : "var(--color-accent)"
@@ -14,31 +14,40 @@ function point(angle: number, radius: number) {
 
 const date = (day: string) =>
   parseISODate(day).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })
-const minutes = (n: number) => Math.round(n).toLocaleString("ru-RU") + " мин"
+const plural = new Intl.PluralRules("ru-RU")
+export function taskCount(n: number) {
+  const form = plural.select(n)
+  return n.toLocaleString("ru-RU") + (form === "one" ? " задача" : form === "few" ? " задачи" : " задач")
+}
 
 export function ActivityRadar({
   rows,
   max,
   today,
   period,
+  mode,
 }: {
   rows: Rows
   max: number
   today: string
-  period: 7 | 30 | 90
+  period: RadarOptions["period"]
+  mode: RadarOptions["mode"]
 }) {
+  const format = mode === "tasks" ? taskCount : (n: number) => Math.round(n).toLocaleString("ru-RU") + " мин"
+  const title =
+    mode === "tasks" ? "Выполненные задачи по направлениям" : "Баланс времени по направлениям в минутах"
   const count = rows.length
   const { first, last, previousFirst, previousLast } = activityPeriods(today, period)
-  const current = rows.reduce((sum, r) => sum + r.minutes, 0)
-  const previous = rows.reduce((sum, r) => sum + r.previousMinutes, 0)
+  const current = rows.reduce((sum, r) => sum + r.value, 0)
+  const previous = rows.reduce((sum, r) => sum + r.previous, 0)
   const axes = rows.map((row, i) => {
     const angle = (2 * Math.PI * i) / count
     return {
       row,
       end: point(angle, 100),
       label: { x: point(angle, 157).x, y: point(angle, 132).y },
-      current: point(angle, (100 * row.minutes) / max),
-      previous: point(angle, (100 * row.previousMinutes) / max),
+      current: point(angle, (100 * row.value) / max),
+      previous: point(angle, (100 * row.previous) / max),
     }
   })
   // A single direction or opposing pair can only span a line. Keep the grid
@@ -61,7 +70,7 @@ export function ActivityRadar({
       <div className="relative mx-auto aspect-[5/4] w-full max-w-[440px] min-w-0">
         <svg
           role="img"
-          aria-label={`Баланс времени по направлениям в минутах. За ${period} дней — ${minutes(current)}, за предыдущие — ${minutes(previous)}. Подробности ниже.`}
+          aria-label={`${title}. За ${period} дней — ${format(current)}, за предыдущие — ${format(previous)}. Подробности ниже.`}
           viewBox="0 0 400 320"
           className="block h-full w-full"
         >
@@ -92,10 +101,10 @@ export function ActivityRadar({
           {axes.map(({ row, current, previous, end }) => (
             <g key={row.direction.id}>
               <title>
-                {row.direction.title} · {minutes(row.minutes)} · ранее {minutes(row.previousMinutes)}
+                {row.direction.title} · {format(row.value)} · ранее {format(row.previous)}
               </title>
               <circle cx={end.x} cy={end.y} r="3" fill={directionTint(row.direction.color)} />
-              {row.previousMinutes > 0 && (
+              {row.previous > 0 && (
                 <circle
                   cx={previous.x}
                   cy={previous.y}
@@ -105,7 +114,7 @@ export function ActivityRadar({
                   strokeOpacity=".75"
                 />
               )}
-              {row.minutes > 0 && (
+              {row.value > 0 && (
                 <circle
                   cx={current.x}
                   cy={current.y}
@@ -136,7 +145,7 @@ export function ActivityRadar({
                       {row.direction.title}
                     </div>
                     <strong className="block truncate tabular-nums">
-                      {Math.round(row.minutes).toLocaleString("ru-RU")}
+                      {Math.round(row.value).toLocaleString("ru-RU")}
                     </strong>
                   </>
                 )}
@@ -152,7 +161,7 @@ export function ActivityRadar({
             Сейчас
           </div>
           <strong className="my-1 block text-base text-accent tabular-nums md:text-xl">
-            {minutes(current)}
+            {format(current)}
           </strong>
           <span className="text-muted">
             {date(first)} – {date(last)}
@@ -163,13 +172,17 @@ export function ActivityRadar({
             <span className="w-5 border-t-2 border-dashed" />
             Ранее
           </div>
-          <strong className="my-1 block text-base tabular-nums md:text-xl">{minutes(previous)}</strong>
+          <strong className="my-1 block text-base tabular-nums md:text-xl">{format(previous)}</strong>
           <span className="text-muted">
             {date(previousFirst)} – {date(previousLast)}
           </span>
         </div>
         <div className="col-span-full text-muted">
-          {current || previous ? "Шкала · 0–" + minutes(max) : "Нет записей времени"}
+          {current || previous
+            ? "Шкала · 0–" + format(max)
+            : mode === "tasks"
+              ? "Нет выполненных задач"
+              : "Нет записей времени"}
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import {
   activityPeriods,
+  radarRows,
   developmentMap,
   fitsBudget,
   focusCandidate,
@@ -115,4 +116,53 @@ test("equal activity windows are adjacent across leap days and year boundaries",
     assert.equal(row.sessions.length, 2)
     assert.deepEqual(developmentMap({ ...data, directions: [] }, today, period), [])
   }
+})
+
+test("radar counts unique completed tasks by local completion date without reallocating hidden directions", () => {
+  const done = task({
+    id: "one",
+    status: "done",
+    completedAt: "2026-12-09T00:00:00",
+    projectIds: ["a", "b"],
+    directionId: "second",
+  })
+  const data = {
+    settings,
+    directions: [
+      { id: "first", order: 0 },
+      { id: "second", order: 1 },
+    ],
+    projects: [
+      { id: "a", directionId: "first" },
+      { id: "b", directionId: "second" },
+    ],
+    goals: [],
+    sessions: [],
+    tasks: [
+      done,
+      done,
+      { ...done, id: "two", directionId: undefined, completedAt: "2026-12-08T23:59:59" },
+      { ...done, id: "three", completedAt: "2026-12-02" },
+      { ...done, id: "old", completedAt: "2026-12-01" },
+      { ...done, id: "open", status: "in_progress" },
+      { ...done, id: "deleted", deletedAt: "2026-12-12" },
+      { ...done, id: "future", completedAt: "2026-12-16" },
+      { ...done, id: "missing", completedAt: undefined },
+    ],
+  } as Parameters<typeof radarRows>[0]
+  const before = structuredClone(data)
+  const read = (period: 7 | 30 | 90, hiddenIds: string[] = []) =>
+    radarRows(data, "2026-12-15", { mode: "tasks", period, hiddenIds }).map((r) => [r.value, r.previous])
+  assert.deepEqual(read(7), [
+    [0, 1],
+    [1, 1],
+  ])
+  assert.deepEqual(read(7, ["second"]), [[0, 1]])
+  assert.deepEqual(read(7, ["first", "second"]), [])
+  assert.deepEqual(read(30), [
+    [1, 0],
+    [3, 0],
+  ])
+  assert.deepEqual(read(90), read(30))
+  assert.deepEqual(data, before)
 })
