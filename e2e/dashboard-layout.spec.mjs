@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test"
 
 test.describe("Dashboard layout", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/")
+    await page.goto("./")
     await expect(page.locator("[data-dashboard-widget='progress']")).toBeVisible()
   })
 

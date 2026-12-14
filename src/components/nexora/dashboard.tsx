@@ -1,4 +1,4 @@
-import { FocusDay } from "./development"
+import { FocusDay, DevelopmentMap } from "./development"
 import { focusCandidate, fitsBudget } from "@/lib/nexora/development"
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react"
 import { endOfWeek, format, startOfWeek } from "date-fns"
@@ -503,6 +503,7 @@ export function Dashboard() {
 
       {quickTaskWidget && blocks.capture.node}
       {!quickTaskWidget && <FocusDay key={today} today={today} suggestionId={suggestion?.task.id} />}
+      {!quickTaskWidget && <DevelopmentMap today={today} />}
       <RemindersCard limit={6} />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

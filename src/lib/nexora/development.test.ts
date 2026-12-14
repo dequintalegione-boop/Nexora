@@ -1,6 +1,13 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { developmentMap, fitsBudget, focusCandidate, plannedMinutes, weekLoad } from "./development.ts"
+import {
+  activityPeriods,
+  developmentMap,
+  fitsBudget,
+  focusCandidate,
+  plannedMinutes,
+  weekLoad,
+} from "./development.ts"
 import type { Task, Settings } from "./types.ts"
 
 const settings = {} as Settings
@@ -76,4 +83,36 @@ test("map respects inclusive local days and counts each session once without est
     ],
   )
   assert.equal(developmentMap(data, "2026-12-15", 30)[0].tasks.length, 2)
+})
+
+test("equal activity windows are adjacent across leap days and year boundaries", () => {
+  assert.deepEqual(activityPeriods("2024-03-01", 7), {
+    first: "2024-02-24",
+    last: "2024-03-01",
+    previousFirst: "2024-02-17",
+    previousLast: "2024-02-23",
+  })
+  for (const period of [7, 30, 90] as const) {
+    const today = "2027-01-02"
+    const offset = (d: number) => new Date(Date.parse(today) + d * 86400000).toISOString().slice(0, 10)
+    const days = [-2 * period, 1 - 2 * period, -period, 1 - period, 0, 1]
+    const data = {
+      settings,
+      directions: [{ id: "d", order: 0 }],
+      projects: [],
+      goals: [],
+      tasks: [task({ directionId: "d", estimatedMinutes: 500 })],
+      sessions: days.map((day, i) => ({
+        kind: "focus",
+        taskId: "t",
+        startedAt: offset(day) + "T12:00:00",
+        durationMinutes: 2 ** i,
+      })),
+    } as Parameters<typeof developmentMap>[0]
+    const [row] = developmentMap(data, today, period)
+    assert.equal(row.previousMinutes, 6)
+    assert.equal(row.minutes, 24)
+    assert.equal(row.sessions.length, 2)
+    assert.deepEqual(developmentMap({ ...data, directions: [] }, today, period), [])
+  }
 })

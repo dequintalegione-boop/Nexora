@@ -11,13 +11,11 @@ async function download(page) {
   return JSON.parse(await readFile(await (await download).path(), "utf8"))
 }
 async function restore(page, backup) {
-  await page
-    .locator('input[accept*="json"]')
-    .setInputFiles({
-      name: "profile.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(backup)),
-    })
+  await page.locator('input[accept*="json"]').setInputFiles({
+    name: "profile.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(backup)),
+  })
   page.once("dialog", (d) => d.accept())
   await page.getByText("Скачать страховочную копию и восстановить", { exact: true }).click({ timeout: 4000 })
   await expect(page.getByText(/Данные восстановлены/)).toBeVisible()
@@ -74,9 +72,7 @@ test("development chart and periods at mobile width", async ({ page, baseURL }) 
   await page.setViewportSize({ width: 375, height: 812 })
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto(baseURL)
-  const open = () => focus(page).getByRole("button", { name: "Карта развития" }).click()
-  await open()
-  const map = page.getByRole("region", { name: "Карта развития" })
+  const map = page.getByRole("region", { name: "Баланс активности" })
   await expect(map).toContainText("Создайте направление")
   await dataTab(page, baseURL)
   const backup = await download(page)
@@ -120,9 +116,12 @@ test("development chart and periods at mobile width", async ({ page, baseURL }) 
   ]
   await restore(page, backup)
   await page.goto(baseURL)
-  await open()
+  const radar = map.getByRole("img", { name: /Баланс времени/ })
+  await expect(radar).toBeVisible()
+  await expect(radar).toHaveAccessibleName(/7 дней — 0 мин, за предыдущие — 20 мин/)
   await expect(map).toContainText("нет записей")
   await map.getByRole("button", { name: "30 дней" }).click()
+  await expect(radar).toHaveAccessibleName(/30 дней — 20 мин, за предыдущие — 0 мин/)
   await map.getByRole("button", { name: /Дизайн/ }).click()
   await expect(map).toContainText("Фактическое время · 20 мин")
   await expect(map).toContainText("Прототип · оценка 1 ч")
@@ -136,4 +135,78 @@ test("development chart and periods at mobile width", async ({ page, baseURL }) 
       (el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth,
     ),
   ).toBe(true)
+})
+
+test("radar is visible immediately on home and analytics with shared scale and dense axes", async ({
+  page,
+  baseURL,
+}) => {
+  await dataTab(page, baseURL)
+  const backup = await download(page)
+  const now = new Date().toISOString()
+  const base = { createdAt: now, updatedAt: now }
+  const map = page.getByRole("region", { name: "Баланс активности" })
+  for (const n of [6, 2, 18]) {
+    backup.data.directions = Array.from({ length: n }, (_, i) => ({
+      ...base,
+      id: "dir" + i,
+      title: "Длинное название направления " + i,
+      order: i,
+      color: "accent",
+    }))
+    backup.data.tasks =
+      n === 6
+        ? backup.data.directions.map((dir, i) => ({
+            ...base,
+            id: "task" + i,
+            title: dir.title,
+            directionId: dir.id,
+            status: "planned",
+            priority: "medium",
+          }))
+        : []
+    backup.data.sessions = backup.data.tasks.flatMap((t, i) =>
+      [0, 8].map((days, j) => {
+        const start = Date.now() - days * 86400000
+        const durationMinutes = (i + 1) * (j + 1) * 10
+        return {
+          ...base,
+          id: t.id + "-" + j,
+          kind: "focus",
+          taskId: t.id,
+          durationMinutes,
+          startedAt: new Date(start).toISOString(),
+          endedAt: new Date(start + durationMinutes * 60000).toISOString(),
+        }
+      }),
+    )
+    await restore(page, backup)
+    await page.goto(baseURL)
+    await expect(map.getByRole("img")).toBeVisible()
+    await expect(map.getByRole("img").locator("line")).toHaveCount(n)
+    await expect(map.locator("polygon[stroke-dasharray]")).toHaveCount(1)
+    if (n === 6) {
+      await expect(map.getByRole("img")).toHaveAccessibleName(/7 дней — 210 мин, за предыдущие — 420 мин/)
+      await expect(map).toContainText("Шкала · 0–120 мин")
+      const radii = await map
+        .locator("svg > polygon")
+        .evaluateAll((shapes) =>
+          shapes.map((shape) =>
+            Math.max(...Array.from(shape.points, (p) => Math.hypot(p.x - 200, p.y - 160))),
+          ),
+        )
+      expect(radii[0]).toBeCloseTo(50)
+      expect(radii[1]).toBeCloseTo(100)
+    } else await expect(map).toContainText("Нет записей времени")
+    await expect(map.getByRole("button", { name: /Длинное название/ })).toHaveCount(n)
+    await page.setViewportSize({ width: 320, height: 700 })
+    expect(
+      await map.evaluate(
+        (el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth,
+      ),
+    ).toBe(true)
+    await dataTab(page, baseURL)
+  }
+  await page.goto(new URL("analytics", baseURL).href)
+  await expect(map.getByRole("img")).toBeVisible()
 })

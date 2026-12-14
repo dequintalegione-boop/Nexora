@@ -1,6 +1,6 @@
 import { memo, useMemo, useRef, useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
-import { ChartNoAxesColumn, ChevronDown, Clock3, Crosshair, Play, X } from "lucide-react"
+import { ChevronDown, Clock3, Crosshair, Play, X } from "lucide-react"
 import {
   developmentMap,
   fitsBudget,
@@ -8,6 +8,7 @@ import {
   plannedMinutes,
   weekLoad,
 } from "@/lib/nexora/development"
+import { ActivityRadar, directionTint } from "./activity-radar"
 import { getGoalProgress } from "@/lib/nexora/goals-logic"
 import { dateTimeLocalDateKey, parseISODate } from "@/lib/nexora/dates"
 import { useNexora } from "@/lib/nexora/store"
@@ -39,7 +40,6 @@ export const FocusDay = memo(function FocusDay({
   const timer = useNexora((s) => s.activeTimer)
   const setTaskId = useUI((s) => s.setTaskId)
   const navigate = useNavigate()
-  const [mapOpen, setMapOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [choosing, setChoosing] = useState(false)
   const picker = useRef<HTMLDialogElement>(null)
@@ -189,16 +189,6 @@ export const FocusDay = memo(function FocusDay({
         <div className="min-w-0 border-t border-white/10 pt-4 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <h3 className="font-medium">План на 7 дней</h3>
-            <button
-              type="button"
-              className="flex items-center gap-1 text-accent"
-              aria-expanded={mapOpen}
-              onClick={() => setMapOpen(!mapOpen)}
-            >
-              <ChartNoAxesColumn size={15} />
-              Карта развития
-              <ChevronDown size={14} />
-            </button>
           </div>
           <ol className="mt-4 grid grid-cols-7 gap-1.5">
             {week.map((d, i) => {
@@ -292,12 +282,11 @@ export const FocusDay = memo(function FocusDay({
           </Button>
         )}
       </dialog>
-      {mapOpen && <DevelopmentMap today={today} />}
     </section>
   )
 })
 
-export function DevelopmentMap({ today }: { today: string }) {
+export const DevelopmentMap = memo(function DevelopmentMap({ today }: { today: string }) {
   const [period, setPeriod] = useState<7 | 30 | 90>(7)
   const [selected, select] = useState("")
   const directions = useNexora((s) => s.directions)
@@ -310,11 +299,11 @@ export function DevelopmentMap({ today }: { today: string }) {
     () => developmentMap({ directions, projects, tasks, goals, sessions, settings }, today, period),
     [directions, projects, tasks, goals, sessions, settings, today, period],
   )
-  const max = Math.max(1, ...rows.map((row) => row.minutes))
+  const max = Math.max(1, ...rows.map((row) => Math.max(row.minutes, row.previousMinutes)))
   return (
-    <Card role="region" aria-label="Карта развития" className="min-w-0 space-y-4 p-5">
+    <Card role="region" aria-label="Баланс активности" className="min-w-0 space-y-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-medium">Карта развития</h2>
+        <h2 className="text-lg font-medium">Баланс активности</h2>
         <div className="flex gap-1">
           {([7, 30, 90] as const).map((days) => (
             <button
@@ -330,8 +319,9 @@ export function DevelopmentMap({ today }: { today: string }) {
         </div>
       </div>
       <p className="text-xs text-muted">
-        Время по записям таймера без перерывов · Нажмите на направление для подробностей
+        Минуты по записям таймера без перерывов · Нажмите на направление для подробностей
       </p>
+      {rows.length > 0 && <ActivityRadar rows={rows} max={max} today={today} period={period} />}
       {!rows.length ? (
         <p>Создайте направление в разделе «Проекты»</p>
       ) : (
@@ -339,7 +329,7 @@ export function DevelopmentMap({ today }: { today: string }) {
           <p>За этот период нет записей времени и закрытых задач по направлениям.</p>
         )
       )}
-      {rows.map((row) => {
+      {rows.map((row, index) => {
         const id = row.direction.id
         const expanded = selected === id
         return (
@@ -351,10 +341,19 @@ export function DevelopmentMap({ today }: { today: string }) {
               onClick={() => select(expanded ? "" : id)}
             >
               <div className="flex flex-wrap items-center justify-between gap-1 text-sm">
-                <span className="min-w-0 [overflow-wrap:anywhere]">{row.direction.title}</span>
-                <span className="flex items-center gap-2 text-xs text-muted">
+                <span className="flex min-w-0 items-center gap-2 [overflow-wrap:anywhere]">
+                  <span
+                    aria-hidden="true"
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: directionTint(row.direction.color) }}
+                  />
+                  {rows.length > 8 ? index + 1 + ". " : ""}
+                  {row.direction.title}
+                </span>
+                <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
                   Закрыто · {row.tasks.length}
                   <strong className="text-accent">{duration(row.minutes)}</strong>
+                  <span>Ранее · {duration(row.previousMinutes)}</span>
                   <ChevronDown size={14} />
                 </span>
               </div>
@@ -396,4 +395,4 @@ export function DevelopmentMap({ today }: { today: string }) {
       })}
     </Card>
   )
-}
+})

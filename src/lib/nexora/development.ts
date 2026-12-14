@@ -46,8 +46,17 @@ export function weekLoad(tasks: Task[], today: string, settings: Settings) {
 
 type Source = Pick<Persisted, "directions" | "tasks" | "projects" | "goals" | "sessions" | "settings">
 
+export function activityPeriods(today: string, period: 7 | 30 | 90) {
+  return {
+    first: addDays(today, 1 - period),
+    last: today,
+    previousFirst: addDays(today, 1 - period * 2),
+    previousLast: addDays(today, -period),
+  }
+}
+
 export function developmentMap(data: Source, today: string, period: 7 | 30 | 90) {
-  const first = addDays(today, 1 - period)
+  const { first, previousFirst } = activityPeriods(today, period)
   const inRange = (time?: string) => {
     const date = dateTimeLocalDateKey(time)
     return date && date >= first && date <= today
@@ -56,6 +65,7 @@ export function developmentMap(data: Source, today: string, period: 7 | 30 | 90)
   const rows = data.directions.map((direction) => ({
     direction,
     minutes: 0,
+    previousMinutes: 0,
     tasks: [] as Task[],
     sessions: [] as TimeSession[],
     goals: [] as Source["goals"],
@@ -78,9 +88,12 @@ export function developmentMap(data: Source, today: string, period: 7 | 30 | 90)
       row.tasks.push(task)
   }
   for (const session of data.sessions) {
+    const day = dateTimeLocalDateKey(session.startedAt)
     if (
       session.kind === "break" ||
-      !inRange(session.startedAt) ||
+      !day ||
+      day < previousFirst ||
+      day > today ||
       !Number.isFinite(session.durationMinutes) ||
       session.durationMinutes <= 0
     )
@@ -88,6 +101,10 @@ export function developmentMap(data: Source, today: string, period: 7 | 30 | 90)
     const row =
       resolve(undefined, [session.projectId]) ?? (session.taskId ? taskRows.get(session.taskId) : undefined)
     if (!row) continue
+    if (day < first) {
+      row.previousMinutes += session.durationMinutes
+      continue
+    }
     row.minutes += session.durationMinutes
     row.sessions.push(session)
   }

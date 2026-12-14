@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test"
 
 test.describe("Analytics period ranges", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/analytics")
+    await page.goto("./analytics")
     await expect(page.getByLabel("Период аналитики")).toBeVisible()
   })
 
