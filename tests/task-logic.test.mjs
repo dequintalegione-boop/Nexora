@@ -9,6 +9,7 @@ import {
   getDependencyState,
   getTaskChildren,
   skipRecurrenceOccurrenceTask,
+  deleteCalendarRecurrenceTasks,
   updateRecurrenceSeriesTasks,
 } from "../src/lib/nexora/task-logic.ts"
 import {
@@ -688,4 +689,34 @@ test("DST gaps shift forward and repeated wall-clock hours prefer the earlier in
   )
   assert.equal(autumnOverlap, "2026-10-25T00:30:00.000Z")
   assert.equal(dateTimeLocalDateKey(autumnOverlap, "Europe/Amsterdam"), "2026-10-25")
+})
+
+
+test("delete this occurrence keeps all other dates, including past completed instances", () => {
+  const root=task("series",{scheduledDate:"2026-01-01",recurrenceStartDate:"2026-01-01",recurrenceRule:{frequency:"daily",interval:1}})
+  const saved=task("saved",{recurrenceParentId:"series",occurrenceDate:"2026-01-03",scheduledDate:"2026-01-03"})
+  const now="2026-01-02T10:00:00Z"
+  const result=deleteCalendarRecurrenceTasks([root,saved],"series","2026-01-03","single",now)
+  assert.equal(result.tasks.find(t=>t.id==="saved").deletedAt,now)
+  assert.deepEqual(expandTaskOccurrences(result.tasks,"2026-01-01","2026-01-05").map(x=>x.occurrenceDate),["2026-01-01","2026-01-02","2026-01-04","2026-01-05"])
+  const first=deleteCalendarRecurrenceTasks([root],"series","2026-01-01","single",now)
+  assert.deepEqual(expandTaskOccurrences(first.tasks,"2026-01-01","2026-01-03").map(x=>x.occurrenceDate),["2026-01-02","2026-01-03"])
+})
+
+test("stop future recurrence includes selected date and soft-deletes already saved later children", () => {
+  const root=task("series",{scheduledDate:"2026-01-01",recurrenceStartDate:"2026-01-01",recurrenceRule:{frequency:"daily",interval:1,count:20},status:"done",completedAt:"2026-01-01T10:00:00Z"})
+  const before=task("past",{recurrenceParentId:"series",occurrenceDate:"2026-01-02",scheduledDate:"2026-01-02",status:"done",completedAt:"2026-01-02T10:00:00Z"})
+  const later=task("future",{recurrenceParentId:"series",occurrenceDate:"2026-01-17",scheduledDate:"2026-01-17",recurrenceOverride:true})
+  const other=task("other")
+  const now="2026-01-02T10:00:00Z"
+  const result=deleteCalendarRecurrenceTasks([root,before,later,other],"series","2026-01-15","future",now)
+  assert.equal(result.tasks.find(t=>t.id==="series").recurrenceRule.until,"2026-01-14")
+  assert.equal(result.tasks.find(t=>t.id==="series").recurrenceRule.count,undefined)
+  assert.equal(result.tasks.find(t=>t.id==="past").completedAt,before.completedAt)
+  assert.equal(result.tasks.find(t=>t.id==="future").deletedAt,now)
+  assert.equal(result.tasks.find(t=>t.id==="other"),other)
+  const dates=expandTaskOccurrences(result.tasks,"2026-01-01","2026-01-25").map(x=>x.occurrenceDate)
+  assert.equal(dates.length,14)
+  assert.equal(dates.at(-1),"2026-01-14")
+  assert.equal(buildNextTaskOccurrence({...result.tasks[0],occurrenceDate:"2026-01-14"},now),null)
 })

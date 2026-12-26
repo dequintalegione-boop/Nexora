@@ -1635,10 +1635,13 @@
 
 .nexora-calendar-event-duration {
   margin-inline-start: auto;
+  min-width: 0;
+  max-width: 100%;
   font-size: .66rem;
   font-variant-numeric: tabular-nums;
   opacity: .8;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: end;
 }
 
 .nexora-calendar-event-time {
@@ -1904,7 +1907,7 @@
    Halo skin: the TaskNotes layout above, drawn with Nexora's design system
    (near-black base, green accent, glass panels, pill segment switch).
    ========================================================================== */
-.nexora-calendar-page {
+.nexora-calendar-page, .nexora-calendar-ctx {
   font-family: var(--font-sans);
   --nc-glass:
     linear-gradient(180deg, rgba(255, 255, 255, .055) 0%, rgba(255, 255, 255, .012) 40%),
@@ -2106,6 +2109,7 @@
   z-index: 80;
   display: flex;
   width: 14.2rem;
+  max-width: calc(100vw - 16px);
   flex-direction: column;
   gap: 1px;
   padding: .3rem;
@@ -2838,3 +2842,6 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="datetime-loca
 
 /* Pop-up windows must remain fully opaque above the calendar grid. */
 .nexora-calendar-page .nexora-quick { background: #11171d !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+.nexora-calendar-ctx button:disabled { opacity: .4; cursor: default; }
+.nexora-calendar-delete-scope { left: 50%; top: 50%; width: 19rem; transform: translate(-50%, -50%); animation: none; }

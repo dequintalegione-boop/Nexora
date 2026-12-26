@@ -18,7 +18,7 @@ import { appendProjectHistory, canSetProjectParent } from "./projects-logic"
 import { appendGoalHistory } from "./goals-logic"
 import type { TaskAutomationRule } from "./automations"
 import type { TaskCsvApplyResult, TaskCsvConflictMode } from "./task-csv"
-import { buildMaterializedTaskOccurrence, buildNextTaskOccurrence, skipRecurrenceOccurrenceTask, updateRecurrenceSeriesTasks } from "./task-logic"
+import { buildMaterializedTaskOccurrence, buildNextTaskOccurrence, deleteCalendarRecurrenceTasks, skipRecurrenceOccurrenceTask, updateRecurrenceSeriesTasks } from "./task-logic"
 import type {
   DailyEntry,
   Direction,
@@ -136,6 +136,7 @@ type Store = Persisted & {
   importTasks: (tasks: Task[], conflictMode?: TaskCsvConflictMode) => TaskCsvApplyResult
   updateTask: (id: string, patch: Partial<Task>) => void
   materializeTaskOccurrence: (occurrence: Task) => string | null
+  deleteCalendarRecurrence: (seriesId: string, occurrenceDate: string, scope: "single" | "future") => boolean
   skipVirtualTaskOccurrence: (seriesId: string, occurrenceDate: string) => boolean
   setTaskStatus: (id: string, status: TaskStatus) => void
   skipTaskOccurrence: (id: string) => boolean
@@ -636,6 +637,18 @@ export const useNexora = create<Store>()(
           })
         }
         return updatedCount
+      },
+
+      deleteCalendarRecurrence: (seriesId, occurrenceDate, scope) => {
+        const before = get().tasks.find((task) => task.id === seriesId)
+        if (!before) return false
+        const now = nowISO()
+        const result = deleteCalendarRecurrenceTasks(get().tasks, seriesId, occurrenceDate, scope, now)
+        if (!result.updatedCount) return false
+        set({tasks: result.tasks})
+        const after = result.tasks.find((task) => task.id === seriesId)!
+        publishStoreTaskEvent({ type: "task.recurrence.changed", entityId: seriesId, before, after, source: "recurrence", correlationId: nid("corr"), metadata: { seriesId, occurrenceDate, scope } })
+        return true
       },
 
       skipVirtualTaskOccurrence: (seriesId, occurrenceDate) => {
