@@ -94,6 +94,7 @@ type CalendarTimeGridProps = {
   onTaskDragStart: (event: DragEvent<HTMLButtonElement>, task: CalendarTask, rawStart: number, rawEnd: number) => void
   onTaskDragEnd: () => void
   onOpenContextMenu: (event: MouseEvent<HTMLButtonElement>, task: CalendarTask) => void
+  onSlotContextMenu: (event: MouseEvent<HTMLElement>, day: string, minutes: number | null) => void
   onTaskClick: (event: MouseEvent<HTMLButtonElement>, task: CalendarTask) => void
   onTaskKeyboardResize: (task: CalendarTask, day: string, start: number, end: number) => boolean
   onTaskKeyboardMove: (task: CalendarTask, day: string, start: number) => string | null
@@ -136,6 +137,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
     onTaskDragStart,
     onTaskDragEnd,
     onOpenContextMenu,
+    onSlotContextMenu,
     onTaskClick,
     onTaskKeyboardResize,
     onTaskKeyboardMove,
@@ -210,6 +212,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                 )}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={onAllDayDrop(day)}
+                onContextMenu={(event) => onSlotContextMenu(event, day, null)}
                 onClick={(event) => onSelectSlot(
                   day,
                   null,
@@ -342,6 +345,7 @@ export function CalendarTimeGrid(props: CalendarTimeGridProps) {
                     aria-label={`Создать задачу ${localTimeLabel(minutes)} ${day}`}
                     aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter Space"
                     onFocus={() => setFocusedSlot({ day, minutes })}
+                    onContextMenu={(event) => onSlotContextMenu(event, day, minutes)}
                     onPointerDown={(event) => onBeginTimeSelection(event, day, minutes, slotStart, slotEnd)}
                     onPointerMove={onUpdateTimeSelection}
                     onPointerUp={onFinishTimeSelection}

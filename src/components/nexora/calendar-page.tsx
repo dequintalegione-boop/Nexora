@@ -42,6 +42,8 @@ import {
   canDragCalendarTask,
   calendarTaskMatchesDirection,
   getCalendarDayScrollLeft,
+  getCalendarContextMenuPosition,
+  getCalendarPasteTask,
   getCalendarKeyboardDayMoveTarget,
   getCalendarKeyboardTaskMovePatch,
   getCalendarEventColor,
@@ -180,8 +182,23 @@ export function CalendarPage() {
   }, [panel])
 
   const [searchOpen, setSearchOpen] = useState(false)
-  const [ctxMenu, setCtxMenu] = useState<{ task: CalendarTask; x: number; y: number } | null>(null)
-  const ctxMenuTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const [ctxMenu, setCtxMenu] = useState<({ task: CalendarTask; day?: never; minutes?: never } | { task?: never; day: string; minutes: number | null }) & { x: number; y: number } | null>(null)
+  const ctxMenuTriggerRef = useRef<HTMLElement | null>(null)
+  const ctxMenuRef = useRef<HTMLDivElement | null>(null)
+  const [copiedTask, setCopiedTask] = useState<CalendarTask | null>(null)
+  const [recurrenceDelete, setRecurrenceDelete] = useState<{ task: CalendarTask; seriesId: string; date: string } | null>(null)
+  useLayoutEffect(() => {
+    const menu = ctxMenuRef.current
+    if (!ctxMenu || !menu) return
+    const place = () => {
+      const pos = getCalendarContextMenuPosition(ctxMenu.x, ctxMenu.y, menu.offsetWidth, menu.offsetHeight, document.documentElement.clientWidth, document.documentElement.clientHeight)
+      menu.style.left = `${pos.left}px`
+      menu.style.top = `${pos.top}px`
+    }
+    place()
+    window.addEventListener("resize", place)
+    return () => window.removeEventListener("resize", place)
+  }, [ctxMenu])
   const [searchQuery, setSearchQuery] = useState("")
   const [touchTaskDrag, setTouchTaskDrag] = useState<TouchTaskDrag | null>(null)
   const touchTaskDragRef = useRef<TouchTaskDrag | null>(null)
@@ -393,7 +410,7 @@ export function CalendarPage() {
   const updateTask = useNexora((s) => s.updateTask)
   const materializeTaskOccurrence = useNexora((s) => s.materializeTaskOccurrence)
   const removeTask = useNexora((s) => s.removeTask)
-  const skipVirtualTaskOccurrence = useNexora((s) => s.skipVirtualTaskOccurrence)
+  const deleteCalendarRecurrence = useNexora((s) => s.deleteCalendarRecurrence)
   const setTaskId = useUI((s) => s.setTaskId)
   const setTaskOccurrence = useUI((s) => s.setTaskOccurrence)
   const priorityLabels = getTaskPriorityLabels(settings)
@@ -525,8 +542,8 @@ export function CalendarPage() {
       savedByOccurrence.set(task.recurrenceParentId + "::" + task.occurrenceDate, task)
     }
     const savedInstances = [...savedByOccurrence.values()]
-    const occurrences = expandTaskOccurrences(tasks, firstDay, lastDay).map(({ task, isVirtual, seriesId }) => ({
-      ...task,
+    const occurrences = expandTaskOccurrences(tasks, firstDay, lastDay).map(({ task, isVirtual, seriesId, occurrenceDate }) => ({
+      ...task, occurrenceDate,
       virtualOccurrence: isVirtual,
       recurrenceSeriesId: seriesId,
     }))
@@ -586,7 +603,7 @@ export function CalendarPage() {
     )
     const occurrences = expandTaskOccurrences(tasks, recurrenceRange[0], recurrenceRange[1])
       .map((occurrence) => ({
-        ...occurrence.task,
+        ...occurrence.task, occurrenceDate: occurrence.occurrenceDate,
         virtualOccurrence: occurrence.isVirtual,
         recurrenceSeriesId: occurrence.seriesId,
       }))
@@ -1412,6 +1429,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
       onTaskDragStart={handleGridTaskDragStart}
       onTaskDragEnd={handleGridTaskDragEnd}
       onOpenContextMenu={openContextMenu}
+      onSlotContextMenu={openSlotContextMenu}
       onTaskClick={handleGridTaskClick}
       onTaskKeyboardResize={handleGridTaskKeyboardResize}
       onTaskKeyboardMove={handleGridTaskKeyboardMove}
@@ -1471,6 +1489,25 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
     panelTriggerRef.current = null
     setPanel(null)
     setCtxMenu({ task, x: event.clientX, y: event.clientY })
+  }
+
+  const openSlotContextMenu = (event: ReactMouseEvent<HTMLElement>, day: string, minutes: number | null) => {
+    if (event.defaultPrevented) return
+    event.preventDefault()
+    event.stopPropagation()
+    setShowComposer(false)
+    panelTriggerRef.current = null
+    setPanel(null)
+    ctxMenuTriggerRef.current = event.currentTarget
+    setCtxMenu({ day, minutes, x: event.clientX, y: event.clientY })
+  }
+
+  const requestCalendarDelete = (task: CalendarTask) => {
+    setCtxMenu(null)
+    const seriesId = task.recurrenceSeriesId ?? task.recurrenceParentId ?? (task.recurrenceRule || task.repeat ? task.id : undefined)
+    const date = task.occurrenceDate ?? task.recurrenceStartDate ?? task.scheduledDate ?? task.dueDate ?? dateTimeLocalDateKey(task.startAt, task.timezone)
+    if (seriesId && date) setRecurrenceDelete({ task, seriesId, date })
+    else if (!task.virtualOccurrence && window.confirm(`Переместить задачу «${task.title}» в корзину?`)) removeTask(task.id)
   }
 
   const duplicateCalendarTask = (task: CalendarTask) => {
@@ -1555,7 +1592,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
       if (event.ctrlKey || event.metaKey || event.altKey) return
       const target = event.target as HTMLElement | null
       if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return
-      if (showComposer || ctxMenu || panel) return
+      if (showComposer || ctxMenu || panel || recurrenceDelete) return
       if (event.key === "ArrowLeft") {
         event.preventDefault()
         shift(-1)
@@ -1982,6 +2019,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                     onDragOver={(event) => event.preventDefault()}
                     onDrop={handleDayDrop(day)}
                     title="Нажмите, чтобы добавить задачу"
+                    onContextMenu={(event) => openSlotContextMenu(event, day, null)}
                     onClick={(event) => selectSlot(
                       day,
                       null,
@@ -2206,6 +2244,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                             className={cn("nexora-calendar-agenda-task min-w-0 flex-1", isDoneStatus(task.status, settings) && "opacity-55 line-through", task.virtualOccurrence && "border-dashed")}
                             style={calendarTaskColorStyle(task)}
                             onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
+                            onContextMenu={(event) => openContextMenu(event, task)}
                             onClick={(event) => {
                               if (handleTouchTaskClick(event)) return
                               onEventClick(task)
@@ -2256,6 +2295,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                               className={cn("nexora-calendar-agenda-task min-w-0 flex-1", isCompleted && "opacity-55 line-through", (isDueOnly || task.virtualOccurrence) && "border-dashed")}
                               style={calendarTaskColorStyle(task)}
                               onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
+                              onContextMenu={(event) => openContextMenu(event, task)}
                               onClick={(event) => {
                                 if (handleTouchTaskClick(event)) return
                                 onEventClick(task)
@@ -2382,6 +2422,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
                             )}
                             style={calendarTaskColorStyle(task)}
                             onPointerDownCapture={() => { suppressTouchClickRef.current = false }}
+                            onContextMenu={(event) => openContextMenu(event, task)}
                             onClick={(event) => {
                               if (handleTouchTaskClick(event)) return
                               onEventClick(task)
@@ -2415,7 +2456,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
         ) : null}
       </div>
 
-      {ctxMenu ? (
+      {ctxMenu ? createPortal(
         <>
           <div
             className="nexora-quick-backdrop"
@@ -2426,11 +2467,12 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
             }}
           />
           <div
+            ref={ctxMenuRef}
             className="nexora-calendar-ctx"
             role="menu"
             style={{
-              left: Math.max(8, Math.min(ctxMenu.x, (typeof window === "undefined" ? 1200 : window.innerWidth) - 232)),
-              top: Math.max(8, Math.min(ctxMenu.y, (typeof window === "undefined" ? 800 : window.innerHeight) - 250)),
+              left: ctxMenu.x,
+              top: ctxMenu.y,
               maxHeight: "calc(100vh - 16px)",
               overflowY: "auto",
               overscrollBehavior: "contain",
@@ -2447,7 +2489,7 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
               }
 
               const items = Array.from(
-                event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'),
+                event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'),
               )
               if (items.length === 0) return
 
@@ -2464,48 +2506,38 @@ onKeyDown={(event) => handleCalendarTaskKeyboardMove(event, task, day)}
               }
             }}
           >
-            <p className="nexora-calendar-ctx-title">{ctxMenu.task.title}</p>
-            <button type="button" role="menuitem" autoFocus onClick={() => { onEventClick(ctxMenu.task); setCtxMenu(null) }}>
-              Открыть
-            </button>
-            {doneStatusId && !isDoneStatus(ctxMenu.task.status, settings) ? (
-              <button type="button" role="menuitem" onClick={() => { completeAgendaTask(ctxMenu.task); setCtxMenu(null) }}>
-                Завершить
-              </button>
-            ) : null}
-            {!activeTimer ? (
-              <button type="button" role="menuitem" onClick={() => { startAgendaTimer(ctxMenu.task); setCtxMenu(null) }}>
-                Запустить таймер
-              </button>
-            ) : null}
-            <button type="button" role="menuitem" onClick={() => { duplicateCalendarTask(ctxMenu.task); setCtxMenu(null) }}>
-              Дублировать
-            </button>
-            {ctxMenu.task.virtualOccurrence && ctxMenu.task.recurrenceParentId && ctxMenu.task.occurrenceDate ? (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  skipVirtualTaskOccurrence(ctxMenu.task.recurrenceSeriesId ?? ctxMenu.task.recurrenceParentId!, ctxMenu.task.occurrenceDate!)
-                  setCtxMenu(null)
-                }}
-              >
-                Пропустить повторение
-              </button>
-            ) : null}
-            {!ctxMenu.task.virtualOccurrence ? (
-              <button
-                type="button"
-                role="menuitem"
-                className="is-danger"
-                onClick={() => { if (window.confirm(`Переместить задачу «${ctxMenu.task.title}» в корзину?`)) removeTask(ctxMenu.task.id); setCtxMenu(null) }}
-              >
-                Удалить
-              </button>
-            ) : null}
+            {ctxMenu.task ? (() => {
+              const task = ctxMenu.task
+              return <>
+                <p className="nexora-calendar-ctx-title">{task.title}</p>
+                <button type="button" role="menuitem" autoFocus onClick={() => { onEventClick(task); setCtxMenu(null) }}>Открыть</button>
+                {doneStatusId && !isDoneStatus(task.status, settings) ? <button type="button" role="menuitem" onClick={() => { completeAgendaTask(task); setCtxMenu(null) }}>Завершить</button> : null}
+                {!activeTimer ? <button type="button" role="menuitem" onClick={() => { startAgendaTimer(task); setCtxMenu(null) }}>Запустить таймер</button> : null}
+                <button type="button" role="menuitem" onClick={() => { setCopiedTask(task); setCtxMenu(null) }}>Копировать</button>
+                <button type="button" role="menuitem" onClick={() => { duplicateCalendarTask(task); setCtxMenu(null) }}>Дублировать</button>
+                <button type="button" role="menuitem" className="is-danger" onClick={() => requestCalendarDelete(task)}>Удалить</button>
+              </>
+            })() : (() => {
+              const {day, minutes, x, y} = ctxMenu
+              return <>
+                <p className="nexora-calendar-ctx-title">{formatTimelineDay(day)} · {minutes === null ? "Весь день" : localTimeLabel(minutes)}</p>
+                <button type="button" role="menuitem" autoFocus onClick={() => { setCtxMenu(null); selectSlot(day, minutes, {x,y}, ctxMenuTriggerRef.current) }}>Создать задачу</button>
+                <button type="button" role="menuitem" disabled={!copiedTask} onClick={() => { if (copiedTask) addTask(getCalendarPasteTask(copiedTask, day, minutes)); setCtxMenu(null) }}>Вставить задачу</button>
+              </>
+            })()}
           </div>
-        </>
+        </>, document.body
       ) : null}
+
+      {recurrenceDelete ? createPortal(<>
+        <div className="nexora-quick-backdrop" onPointerDown={() => setRecurrenceDelete(null)} />
+        <div className="nexora-calendar-ctx nexora-calendar-delete-scope" role="dialog" aria-modal="true" aria-label="Удалить повторяющуюся задачу" onKeyDown={(event) => { if (event.key === "Escape") setRecurrenceDelete(null) }}>
+          <p className="nexora-calendar-ctx-title">Удалить «{recurrenceDelete.task.title}»?</p>
+          <button type="button" autoFocus onClick={() => { deleteCalendarRecurrence(recurrenceDelete.seriesId, recurrenceDelete.date, "single"); setRecurrenceDelete(null) }}>Только эту задачу</button>
+          <button type="button" className="is-danger" onClick={() => { deleteCalendarRecurrence(recurrenceDelete.seriesId, recurrenceDelete.date, "future"); setRecurrenceDelete(null) }}>Эту и все последующие</button>
+          <button type="button" onClick={() => setRecurrenceDelete(null)}>Отмена</button>
+        </div>
+      </>, document.body) : null}
 
       {showComposer ? (
         <>

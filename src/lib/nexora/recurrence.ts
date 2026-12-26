@@ -446,7 +446,7 @@ export function expandTaskOccurrences(
 
     // Keep saved instances visible even when a later series edit moves them off the new RRULE dates.
     for (const [date, savedTask] of materialized) {
-      if (renderedTaskIds.has(savedTask.id) || savedTask.deletedAt || savedTask.archived) continue
+      if (renderedTaskIds.has(savedTask.id) || savedTask.deletedAt || savedTask.archived || (savedTask.id === root.id && excluded.includes(date))) continue
       const visibleDates = [
         savedTask.scheduledDate,
         savedTask.dueDate,

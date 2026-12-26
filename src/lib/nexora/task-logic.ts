@@ -241,3 +241,48 @@ export function skipRecurrenceOccurrenceTask(
     updatedCount: 1,
   }
 }
+
+/** Delete one occurrence or stop a series at the selected occurrence (inclusive).
+ * Past materialized instances and their completion history remain intact. */
+export function deleteCalendarRecurrenceTasks(
+  tasks: Task[], seriesId: string, occurrenceDate: string, scope: "single" | "future", now: string,
+): { tasks: Task[]; updatedCount: number } {
+  const root = tasks.find((task) => task.id === seriesId && !task.deletedAt && !task.archived)
+  const rule = root?.recurrenceRule ?? (root?.repeat ? { frequency: root.repeat, interval: 1 } : undefined)
+  const start = root?.recurrenceStartDate ?? root?.occurrenceDate ?? root?.scheduledDate ?? root?.dueDate ?? dateTimeLocalDateKey(root?.startAt, root?.timezone)
+  if (!root || !rule || !start || !/^\d{4}-\d{2}-\d{2}$/.test(occurrenceDate) || occurrenceDate < start) return { tasks, updatedCount: 0 }
+  const ownDate = (task: Task) => task.occurrenceDate ?? (task.id === seriesId ? start : undefined)
+  const belongs = (task: Task) => task.id === seriesId || task.recurrenceParentId === seriesId
+  const existing = tasks.some((task) => belongs(task) && ownDate(task) === occurrenceDate && !task.deletedAt && !task.archived)
+  const occurs = getRecurrenceOccurrences(rule, start, occurrenceDate, occurrenceDate, root.skippedOccurrences ?? []).length > 0
+  if (!existing && !occurs) return { tasks, updatedCount: 0 }
+  const previousDate = shiftCalendarDays(occurrenceDate, -1)
+  const skipped = [...new Set([...(root.skippedOccurrences ?? []), occurrenceDate])].sort()
+  let nextRule = rule
+  if (scope === "future") {
+    // COUNT and UNTIL cannot coexist in exported RRULEs. Retain the old
+    // count's last eligible date if it ends earlier than the new cutoff.
+    const prior = rule.count == null ? [] : getRecurrenceOccurrences(rule, start, start, previousDate)
+    const until = [previousDate, rule.until, rule.count == null ? undefined : prior.at(-1)?.date].filter((value): value is string => Boolean(value)).sort()[0]
+    const {count: _count, ...rest} = rule
+    nextRule = { ...rest, until }
+  }
+  let updatedCount = 0
+  const updated = tasks.map((task) => {
+    if (!belongs(task) || task.deletedAt || task.archived) return task
+    const date = ownDate(task)
+    const affected = date !== undefined && (scope === "single" ? date === occurrenceDate : date >= occurrenceDate)
+    const deletePhysical = affected && (task.id !== seriesId || scope === "future" && occurrenceDate === start)
+    const keepsRule = task.id === seriesId || task.recurrenceOverride !== true && (task.recurrenceRule || task.repeat)
+    if (!keepsRule && !deletePhysical) return task
+    updatedCount += 1
+    return {
+      ...task,
+      ...(keepsRule ? {recurrenceRule: nextRule, skippedOccurrences: [...new Set([...(task.skippedOccurrences ?? []), ...skipped])].sort()} : {}),
+      ...(deletePhysical ? {deletedAt: now} : {}),
+      updatedAt: now,
+      history: [...(task.history ?? []), {at: now, change: scope === "single" ? `Удалено повторение ${occurrenceDate}` : `Повторения прекращены с ${occurrenceDate}`}].slice(-100),
+    }
+  })
+  return { tasks: updated, updatedCount }
+}

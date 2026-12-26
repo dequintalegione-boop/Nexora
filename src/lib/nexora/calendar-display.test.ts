@@ -12,6 +12,8 @@ import {
   getCalendarEventValueColor,
   normalizeCalendarEventColorMode,
   formatCalendarDuration,
+  getCalendarContextMenuPosition,
+  getCalendarPasteTask,
   formatRange,
   isTaskOnDay,
   calendarTaskMatchesDirection,
@@ -326,8 +328,42 @@ test("calendar task color overrides grouping and rejects invalid stored values",
   }
 })
 
-test("calendar duration uses the displayed range and Russian minute forms", () => {
+test("calendar duration uses the displayed range and Russian hour/minute forms", () => {
   assert.equal(formatCalendarDuration(480, 510), "30 минут")
   assert.equal(formatCalendarDuration(480, 481), "1 минута")
   assert.equal(formatCalendarDuration(480, 502), "22 минуты")
+  assert.equal(formatCalendarDuration(480, 539), "59 минут")
+  assert.equal(formatCalendarDuration(480, 540), "1 час")
+  assert.equal(formatCalendarDuration(480, 541), "1 час 1 минута")
+  assert.equal(formatCalendarDuration(480, 570), "1 час 30 минут")
+  assert.equal(formatCalendarDuration(480, 600), "2 часа")
+  assert.equal(formatCalendarDuration(480, 602), "2 часа 2 минуты")
+  assert.equal(formatCalendarDuration(480, 990), "8 часов 30 минут")
+  assert.equal(formatCalendarDuration(0, 1440), "24 часа")
+})
+
+
+test("calendar context menu anchors by cursor and flips at viewport edges", () => {
+  assert.deepEqual(getCalendarContextMenuPosition(400, 200, 220, 250, 1280, 720), {left:400,top:200})
+  assert.deepEqual(getCalendarContextMenuPosition(1250, 690, 220, 250, 1280, 720), {left:1030,top:440})
+  assert.deepEqual(getCalendarContextMenuPosition(3, 5, 220, 250, 1280, 720), {left:8,top:8})
+})
+
+test("copying a calendar occurrence pastes a standalone task retaining duration", () => {
+  const source = {...task, title:"Sleep", scheduledDate:"2026-12-20", startAt:"2026-12-20T02:00",endAt:"2026-12-20T10:30",recurrenceParentId:"root",repeat:"daily" as const,completedAt:"2026-12-20T10:30",dueDate:"2026-12-20",status:"done" as const}
+  const copy = getCalendarPasteTask(source,"2026-12-27",180)
+  assert.equal(copy.title,"Sleep")
+  assert.equal(copy.scheduledDate,"2026-12-27")
+  assert.equal(copy.startAt,"2026-12-27T03:00")
+  assert.equal(copy.endAt,"2026-12-27T11:30")
+  assert.equal(copy.status,"planned")
+  assert.equal(copy.id,undefined)
+  assert.equal(copy.repeat,undefined)
+  assert.equal(copy.recurrenceParentId,undefined)
+  assert.equal(copy.completedAt,undefined)
+  assert.equal(copy.dueDate,undefined)
+  const allday = getCalendarPasteTask(source,"2026-12-28",null)
+  assert.equal(allday.allDay,true)
+  assert.equal(allday.startAt,undefined)
+  assert.equal(source.startAt,"2026-12-20T02:00")
 })

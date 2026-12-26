@@ -229,6 +229,71 @@ test.describe("calendar browser smoke tests", () => {
     await expect.poll(() => scrollRegion.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
   })
 
+  test("context menu is near the cursor and can copy/paste tasks to a selected slot", async ({ page }) => {
+    const title = `Calendar copied task ${Date.now()}`
+    await page.locator(".nexora-calendar-period-bar").getByRole("button", { name: "Новый", exact: true }).click()
+    const composer = page.locator(".nexora-quick")
+    await composer.getByPlaceholder("Название задачи").fill(title)
+    await composer.getByLabel("Начало").fill("10:00")
+    await composer.getByLabel("Конец").fill("11:30")
+    await composer.getByRole("button", { name: "Создать" }).click()
+    await expect(composer).toHaveCount(0)
+    await page.getByRole("button", { name: "Неделя", exact: true }).click()
+    const original = page.locator(".nexora-calendar-time-grid .nexora-calendar-event").filter({hasText:title})
+    await original.scrollIntoViewIfNeeded()
+    const box = await original.boundingBox()
+    expect(box).not.toBeNull()
+    const x = box.x + box.width / 2, y = box.y + box.height / 2
+    await page.mouse.click(x,y,{button:"right"})
+    const menu=page.getByRole("menu")
+    await expect(menu).toBeVisible()
+    const menuBox=await menu.boundingBox()
+    const viewport=page.viewportSize()
+    expect(menuBox.x).toBeGreaterThanOrEqual(0)
+    expect(menuBox.x+menuBox.width).toBeLessThanOrEqual(viewport.width+1)
+    expect(Math.min(Math.abs(menuBox.x-x),Math.abs(menuBox.x+menuBox.width-x))).toBeLessThan(12)
+    expect(menuBox.y+menuBox.height).toBeLessThanOrEqual(viewport.height+1)
+    await menu.getByRole("menuitem", {name:"Копировать",exact:true}).click()
+    const day=await original.evaluate(e=>e.closest("[data-calendar-drop-grid='true']")?.getAttribute("data-calendar-drop-day"))
+    const slot=page.locator(`[data-calendar-drop-day="${day}"][data-calendar-drop-minutes="780"]`)
+    await slot.scrollIntoViewIfNeeded()
+    await slot.click({button:"right"})
+    await expect(menu.getByRole("menuitem",{name:"Создать задачу"})).toBeVisible()
+    await menu.getByRole("menuitem",{name:"Вставить задачу"}).click()
+    const both=page.locator(".nexora-calendar-time-grid .nexora-calendar-event").filter({hasText:title})
+    await expect(both).toHaveCount(2)
+    await expect(both.filter({hasText:"13:00 - 14:30"}).locator(".nexora-calendar-event-duration")).toHaveText("1 час 30 минут")
+    await expect(both.filter({hasText:"10:00 - 11:30"})).toHaveCount(1)
+  })
+
+  test("recurrence deletion offers single instance or future instances", async ({ page }) => {
+    await page.evaluate(() => {
+      const persisted=JSON.parse(localStorage.getItem("nexora-v1")??"{}")
+      const state=persisted.state??{}
+      const now=new Date(), day=(d)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`
+      const today=day(now)
+      state.tasks=[{id:"test-recurring-delete",title:"Daily series E2E",createdAt:now.toISOString(),updatedAt:now.toISOString(),status:"planned",priority:"none",scheduledDate:today,allDay:true,recurrenceStartDate:today,occurrenceDate:today,recurrenceRule:{frequency:"daily",interval:1}}]
+      state.settings={...state.settings,initialized:true,calendarShowScheduled:true}
+      localStorage.setItem("nexora-v1",JSON.stringify({...persisted,state}))
+    })
+    await page.reload()
+    await page.getByRole("button",{name:"Неделя",exact:true}).click()
+    await page.getByRole("button",{name:"Следующий период",exact:true}).click()
+    const instances=page.locator("[data-calendar-task-id]").filter({hasText:"Daily series E2E"})
+    await expect(instances).toHaveCount(7)
+    await instances.nth(1).click({button:"right"})
+    await page.getByRole("menuitem",{name:"Удалить",exact:true}).click()
+    let dialog=page.getByRole("dialog",{name:"Удалить повторяющуюся задачу"})
+    await dialog.getByRole("button",{name:"Только эту задачу"}).click()
+    await expect(instances).toHaveCount(6)
+    await instances.nth(2).click({button:"right"})
+    await page.getByRole("menuitem",{name:"Удалить",exact:true}).click()
+    await dialog.getByRole("button",{name:"Эту и все последующие"}).click()
+    await expect(instances).toHaveCount(2)
+    await page.getByRole("button",{name:"Следующий период",exact:true}).click()
+    await expect(instances).toHaveCount(0)
+  })
+
   test("moves and resizes timed events with touch pointers and discards canceled resize", async ({ browser }) => {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
@@ -254,6 +319,7 @@ test.describe("calendar browser smoke tests", () => {
       const task = touchPage.locator(".nexora-calendar-time-grid .nexora-calendar-event").filter({ hasText: title })
       await expect(task).toBeVisible()
       await expect(task.locator(".nexora-calendar-event-time")).toHaveText("10:00 - 11:00")
+      await expect(task.locator(".nexora-calendar-event-duration")).toHaveText("1 час")
 
       const day = await task.evaluate((element) =>
         element.closest("[data-calendar-drop-grid='true']")?.getAttribute("data-calendar-drop-day"),
@@ -295,6 +361,8 @@ test.describe("calendar browser smoke tests", () => {
         72,
       )
       await expect(movedTask.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:30")
+      await expect(movedTask.locator(".nexora-calendar-event-duration")).toHaveText("1 час 30 минут")
+      await expect(movedTask).toHaveAttribute("title", /1 час 30 минут/)
 
       const cancelBounds = await resizeHandle.boundingBox()
       expect(cancelBounds).not.toBeNull()
@@ -306,6 +374,8 @@ test.describe("calendar browser smoke tests", () => {
         "pointercancel",
       )
       await expect(movedTask.locator(".nexora-calendar-event-time")).toHaveText("12:00 - 13:30")
+      await expect(movedTask.locator(".nexora-calendar-event-duration")).toHaveText("1 час 30 минут")
+      await expect(movedTask).toHaveAttribute("title", /1 час 30 минут/)
     } finally {
       await context.close()
     }

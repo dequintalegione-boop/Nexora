@@ -1,6 +1,6 @@
 import { addDays, format } from "date-fns"
 import { ru } from "date-fns/locale"
-import { getCalendarDayDropPatch, isCalendarTaskDueOnlyOnDay } from "./calendar.ts"
+import { getCalendarCreatePatch, getCalendarDayDropPatch, getCalendarDropPatch, isCalendarTaskDueOnlyOnDay } from "./calendar.ts"
 import { dateTimeLocalDateKey } from "./dates.ts"
 import type { CalendarEventColorMode, Task } from "./types"
 
@@ -89,8 +89,46 @@ const calendarDurationFormatter = new Intl.NumberFormat("ru", {
   unitDisplay: "long",
 })
 
+const calendarHourFormatter = new Intl.NumberFormat("ru", {
+  style: "unit",
+  unit: "hour",
+  unitDisplay: "long",
+})
+
 export function formatCalendarDuration(start: number, end: number): string {
-  return calendarDurationFormatter.format(end - start)
+  const duration = end - start
+  if (!Number.isFinite(duration) || duration < 60) {
+    return calendarDurationFormatter.format(duration)
+  }
+  const hours = Math.floor(duration / 60)
+  const minutes = duration % 60
+  const hourLabel = calendarHourFormatter.format(hours)
+  return minutes === 0 ? hourLabel : `${hourLabel} ${calendarDurationFormatter.format(minutes)}`
+}
+
+/** Native-style anchoring: flip at an edge, then keep the entire menu in the viewport. */
+export function getCalendarContextMenuPosition(x: number, y: number, width: number, height: number, viewportWidth: number, viewportHeight: number) {
+  const gap = 8
+  const left = x + width <= viewportWidth - gap ? x : x - width
+  const top = y + height <= viewportHeight - gap ? y : y - height
+  return {
+    left: Math.max(gap, Math.min(left, viewportWidth - width - gap)),
+    top: Math.max(gap, Math.min(top, viewportHeight - height - gap)),
+  }
+}
+
+/** A paste creates a standalone planned task, not a series or a historical completion. */
+export function getCalendarPasteTask(task: Task, day: string, minutes: number | null): Partial<Task> & { title: string } {
+  const schedule = minutes === null ? { scheduledDate: day, allDay: true }
+    : task.allDay || !task.startAt ? getCalendarCreatePatch(day, minutes)
+    : getCalendarDropPatch(task, day, minutes)
+  return {
+    title: task.title, description: task.description, notes: task.notes,
+    status: "planned", priority: task.priority, calendarColor: task.calendarColor,
+    projectId: task.projectId, projectIds: task.projectIds, directionId: task.directionId,
+    tags: task.tags, contexts: task.contexts, estimatedMinutes: task.estimatedMinutes,
+    ...schedule,
+  }
 }
 
 export function monthName(year: number, month: number): string {
