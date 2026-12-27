@@ -3,7 +3,7 @@ import { useNexora } from "@/lib/nexora/store"
 import { dateTimeLocalDateKey, dateTimeLocalInputValue, dateTimeLocalNextDayStartValue, localDateTimeInputToISO, shiftDateTimeByCalendarDays } from "@/lib/nexora/dates"
 import { getCalendarEventColor } from "@/lib/nexora/calendar-display"
 import { useUI } from "@/lib/nexora/ui-store"
-import { getStatusSelectOptions, getPrioritySelectOptions, getTaskStatusDefinitions } from "@/lib/nexora/copy"
+import { getStatusSelectOptions, getPrioritySelectOptions, getTaskStatusDefinitions, isDoneStatus } from "@/lib/nexora/copy"
 import type { RecurrenceFrequency, RecurrenceRule } from "@/lib/nexora/types"
 import type { TaskStatus, Priority, Task } from "@/lib/nexora/types"
 import { Button, Card, Input, Select, Textarea } from "./ui"
@@ -118,17 +118,6 @@ export function TaskDialog() {
             }}>
               Изменить только это повторение
             </Button>
-            {completedStatusId ? (
-              <Button variant="secondary" onClick={() => {
-                const instanceId = materializeTaskOccurrence(selectedOccurrence.task)
-                if (instanceId) {
-                  setTaskStatus(instanceId, completedStatusId as TaskStatus)
-                  setTaskId(null)
-                }
-              }}>
-                Выполнить только это повторение
-              </Button>
-            ) : null}
             <Button variant="secondary" onClick={() => {
               if (skipVirtualTaskOccurrence(selectedOccurrence.seriesId, selectedOccurrence.occurrenceDate)) {
                 setTaskId(null)
@@ -140,14 +129,26 @@ export function TaskDialog() {
               Редактировать всю серию
             </Button>
           </div>
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" onClick={() => setTaskId(null)}>Закрыть</Button>
+            {completedStatusId && !isDoneStatus(selectedOccurrence.task.status, settings) ? (
+              <Button onClick={() => {
+                const instanceId = materializeTaskOccurrence(selectedOccurrence.task)
+                if (instanceId) {
+                  setTaskStatus(instanceId, completedStatusId as TaskStatus)
+                  setTaskId(null)
+                }
+              }}>
+                Отметить выполненной
+              </Button>
+            ) : null}
           </div>
         </Card>
       </div>
     )
   }
 
+  const canComplete = Boolean(completedStatusId && !isDoneStatus(task.status, settings) && !task.archived && !task.deletedAt)
   const dependencyState = getDependencyState(task, tasks)
   const children = getTaskChildren(tasks, task.id)
   const statusOptions = getStatusSelectOptions(settings, task.status)
@@ -899,8 +900,8 @@ export function TaskDialog() {
 
         </details>
 
-        <div className="flex flex-wrap justify-between gap-2 pt-2">
-          <div className="flex gap-2">
+        <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap justify-between gap-2 border-t border-white/10 bg-[#11171d] px-5 pb-2 pt-3">
+          <div className="flex flex-wrap gap-2">
             <Button variant="secondary" disabled={Boolean(activeTimer)} onClick={() => {
               startTimer({ taskId: task.id, title: task.title, kind: "focus" })
               setTaskId(null)
@@ -924,7 +925,17 @@ export function TaskDialog() {
               </Button>
             )}
           </div>
-          <Button onClick={() => setTaskId(null)}>Закрыть</Button>
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
+            <Button variant={canComplete ? "ghost" : "primary"} onClick={() => setTaskId(null)}>Закрыть</Button>
+            {canComplete && completedStatusId ? (
+              <Button onClick={() => {
+                setTaskStatus(task.id, completedStatusId as TaskStatus)
+                setTaskId(null)
+              }}>
+                Отметить выполненной
+              </Button>
+            ) : null}
+          </div>
         </div>
       </Card>
     </div>
