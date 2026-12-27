@@ -240,11 +240,15 @@ test.describe("calendar browser smoke tests", () => {
     await expect(composer).toHaveCount(0)
     await page.getByRole("button", { name: "Неделя", exact: true }).click()
     const original = page.locator(".nexora-calendar-time-grid .nexora-calendar-event").filter({hasText:title})
-    await original.scrollIntoViewIfNeeded()
-    const box = await original.boundingBox()
-    expect(box).not.toBeNull()
-    const x = box.x + box.width / 2, y = box.y + box.height / 2
-    await page.mouse.click(x,y,{button:"right"})
+    // In the last weekly column the element's full bounding-box center can
+    // be clipped by the scroll container. Click its actual visible hit area.
+    await page.evaluate(() => {
+      window.addEventListener("contextmenu", event => {
+        window.__calendarContextPoint = { x: event.clientX, y: event.clientY }
+      }, { capture: true, once: true })
+    })
+    await original.click({ button: "right" })
+    const { x, y } = await page.evaluate(() => window.__calendarContextPoint)
     const menu=page.getByRole("menu")
     await expect(menu).toBeVisible()
     const menuBox=await menu.boundingBox()
