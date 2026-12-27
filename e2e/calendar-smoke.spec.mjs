@@ -240,11 +240,15 @@ test.describe("calendar browser smoke tests", () => {
     await expect(composer).toHaveCount(0)
     await page.getByRole("button", { name: "Неделя", exact: true }).click()
     const original = page.locator(".nexora-calendar-time-grid .nexora-calendar-event").filter({hasText:title})
-    await original.scrollIntoViewIfNeeded()
-    const box = await original.boundingBox()
-    expect(box).not.toBeNull()
-    const x = box.x + box.width / 2, y = box.y + box.height / 2
-    await page.mouse.click(x,y,{button:"right"})
+    // In the last weekly column the element's full bounding-box center can
+    // be clipped by the scroll container. Click its actual visible hit area.
+    await page.evaluate(() => {
+      window.addEventListener("contextmenu", event => {
+        window.__calendarContextPoint = { x: event.clientX, y: event.clientY }
+      }, { capture: true, once: true })
+    })
+    await original.click({ button: "right" })
+    const { x, y } = await page.evaluate(() => window.__calendarContextPoint)
     const menu=page.getByRole("menu")
     await expect(menu).toBeVisible()
     const menuBox=await menu.boundingBox()
@@ -264,6 +268,54 @@ test.describe("calendar browser smoke tests", () => {
     await expect(both).toHaveCount(2)
     await expect(both.filter({hasText:"13:00 - 14:30"}).locator(".nexora-calendar-event-duration")).toHaveText("1 час 30 минут")
     await expect(both.filter({hasText:"10:00 - 11:30"})).toHaveCount(1)
+  })
+
+  test("completes tasks directly from the calendar task details", async ({ page }) => {
+    await page.evaluate(() => {
+      const storageKey = "nexora-v1"
+      const persisted = JSON.parse(localStorage.getItem(storageKey) ?? "{}")
+      const state = persisted.state ?? {}
+      const now = new Date()
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+      const common = { createdAt: now.toISOString(), updatedAt: now.toISOString(), status: "planned", priority: "none", scheduledDate: today, allDay: true }
+      state.tasks = [
+        { ...common, id: "completion-ordinary", title: "Complete ordinary E2E" },
+        { ...common, id: "completion-series", title: "Complete series E2E", recurrenceStartDate: today, occurrenceDate: today, recurrenceRule: { frequency: "daily", interval: 1 } },
+      ]
+      state.settings = { ...state.settings, initialized: true, calendarShowScheduled: true }
+      localStorage.setItem(storageKey, JSON.stringify({ ...persisted, state }))
+    })
+    await page.reload()
+    await page.getByRole("button", { name: "Неделя", exact: true }).click()
+    const ordinary = page.locator('[data-calendar-task-id="completion-ordinary"]')
+    await ordinary.click()
+    const complete = page.getByRole("button", { name: "Отметить выполненной", exact: true })
+    await expect(complete).toBeVisible()
+    await complete.click()
+    await expect(complete).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => {
+      const task = JSON.parse(localStorage.getItem("nexora-v1")).state.tasks.find(t => t.id === "completion-ordinary")
+      return [task.status, Boolean(task.completedAt)]
+    })).toEqual(["done", true])
+    await page.reload()
+    await ordinary.click()
+    await expect(page.getByRole("button", { name: "Закрыть", exact: true })).toBeVisible()
+    await expect(complete).toHaveCount(0)
+    await page.getByRole("button", { name: "Закрыть", exact: true }).click()
+
+    await page.getByRole("button", { name: "Следующий период", exact: true }).click()
+    const occurrences = page.locator("[data-calendar-task-id]").filter({ hasText: "Complete series E2E" })
+    await expect(occurrences).toHaveCount(7)
+    await occurrences.nth(1).click()
+    await expect(complete).toBeVisible()
+    await complete.click()
+    await expect(complete).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => {
+      const tasks = JSON.parse(localStorage.getItem("nexora-v1")).state.tasks
+      return [tasks.find(t => t.id === "completion-series").status, tasks.filter(t => t.recurrenceParentId === "completion-series" && t.status === "done" && t.completedAt).length]
+    })).toEqual(["planned", 1])
+    await occurrences.nth(2).click()
+    await expect(complete).toBeVisible()
   })
 
   test("recurrence deletion offers single instance or future instances", async ({ page }) => {
